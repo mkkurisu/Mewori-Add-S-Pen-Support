@@ -265,7 +265,7 @@
     <string name="settings_backup_failed">Backup operation could not be completed.</string>
 
     <string name="widget_name">Mewori Today</string>
-    <string name="widget_description">Shows today's tasks and progress on your home screen.</string>
+    <string name="widget_description">Shows today\'s tasks and progress on your home screen.</string>
     <string name="widget_no_tasks">No tasks yet for today. Tap to open Mewori.</string>
     <string name="widget_all_done">All tasks for today are done!</string>
     <string name="widget_task_progress">%1$d / %2$d completed</string>
@@ -282,7 +282,7 @@
     <string name="diary_mood_prompt">How are you feeling today?</string>
     <string name="diary_title_hint">Title (optional)…</string>
     <string name="diary_content_hint">Dear diary, write about your day…</string>
-    <string name="diary_open_planner_day">Open Day's Planner</string>
+    <string name="diary_open_planner_day">Open Day\'s Planner</string>
 
     <string name="channel_alarms_name">Task Alarms</string>
     <string name="channel_alarms_desc">Shows audible full-screen reminders on the lock screen when a task is due.</string>

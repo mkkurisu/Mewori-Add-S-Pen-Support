@@ -211,8 +211,8 @@
     <string name="cycle_duration_label">Regl süresi: %1$d gün</string>
     <string name="cycle_predicted_title">Tahmini Regl Günü</string>
 
-    <string name="onboarding_title">Mewori'ye Hoş Geldin</string>
-    <string name="onboarding_cycle_explanation">Bu seçim yalnızca isteğe bağlı regl takvimi özelliğini senin için otomatik açıp kapatmak amacıyla sorulur. Yalnızca cihazında saklanır, Ayarlar'dan istediğin zaman değiştirebilirsin.</string>
+    <string name="onboarding_title">Mewori\'ye Hoş Geldin</string>
+    <string name="onboarding_cycle_explanation">Bu seçim yalnızca isteğe bağlı regl takvimi özelliğini senin için otomatik açıp kapatmak amacıyla sorulur. Yalnızca cihazında saklanır, Ayarlar\'dan istediğin zaman değiştirebilirsin.</string>
     <string name="onboarding_option_female">Kadın (Regl takvimini aç)</string>
     <string name="onboarding_option_male">Erkek (Regl takvimini kapalı tut)</string>
     <string name="onboarding_option_skip">Şimdilik atla</string>
@@ -246,14 +246,14 @@
     <string name="search_no_results">Eşleşen not, görev veya olay bulunamadı.</string>
 
     <string name="app_lock_prompt_title">Mewori Kilidini Aç</string>
-    <string name="app_lock_prompt_subtitle">Parmak izi, yüz tanıma veya cihaz PIN'i ile doğrula.</string>
+    <string name="app_lock_prompt_subtitle">Parmak izi, yüz tanıma veya cihaz PIN\'i ile doğrula.</string>
     <string name="app_lock_screen_title">Mewori Kilitli</string>
     <string name="app_lock_screen_desc">Kişisel defterini açmak için kimliğini doğrula.</string>
     <string name="app_lock_unlock_button">Kilidi Aç</string>
 
     <string name="settings_privacy_backup_section">Gizlilik ve Yedekleme</string>
     <string name="settings_app_lock_title">Defter Kilidi</string>
-    <string name="settings_app_lock_desc">Mewori açılırken parmak izi, yüz tanıma veya cihaz PIN'i ister.</string>
+    <string name="settings_app_lock_desc">Mewori açılırken parmak izi, yüz tanıma veya cihaz PIN\'i ister.</string>
     <string name="settings_app_lock_unavailable">Önce Android ayarlarından bir ekran kilidi belirlemelisin.</string>
     <string name="settings_backup_title">Yerel Yedekleme ve Geri Yükleme</string>
     <string name="settings_backup_desc">Tüm notlarını, çizimlerini, fotoğraflarını, ses kayıtlarını ve ayarlarını tek bir ZIP dosyasına aktar.</string>
@@ -266,7 +266,7 @@
 
     <string name="widget_name">Mewori Bugün</string>
     <string name="widget_description">Bugünün görevlerini ve ilerlemesini ana ekranda gösterir.</string>
-    <string name="widget_no_tasks">Bugün için henüz görev yok. Mewori'yi açmak için dokun.</string>
+    <string name="widget_no_tasks">Bugün için henüz görev yok. Mewori\'yi açmak için dokun.</string>
     <string name="widget_all_done">Bugünün tüm görevleri tamamlandı!</string>
     <string name="widget_task_progress">%1$d / %2$d tamamlandı</string>
 
