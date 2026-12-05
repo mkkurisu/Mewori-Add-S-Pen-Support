@@ -71,6 +71,8 @@ fun CalendarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
+    val cycleColor = Color(uiState.cycleColorArgb)
+    val fertileColor = Color(uiState.fertileColorArgb)
 
     val weekdayLabels = remember(uiState.weekStartsOnMonday) {
         val locale = java.util.Locale.getDefault()
@@ -209,6 +211,8 @@ fun CalendarScreen(
                                 CalendarDayCell(
                                     day = day,
                                     onClick = { onDayClick(day.date.toEpochDay()) },
+                                    cycleColor = cycleColor,
+                                    fertileColor = fertileColor,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -252,15 +256,15 @@ fun CalendarScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             CalendarLegendItem(
-                                color = colors.alarmCoral,
+                                color = cycleColor,
                                 label = stringResource(id = R.string.cycle_legend_logged),
                             )
                             CalendarLegendItem(
-                                color = colors.alarmCoral.copy(alpha = 0.5f),
+                                color = cycleColor.copy(alpha = 0.55f),
                                 label = stringResource(id = R.string.cycle_legend_predicted),
                             )
                             CalendarLegendItem(
-                                color = colors.templateLavenderMargin,
+                                color = fertileColor,
                                 label = stringResource(id = R.string.cycle_legend_fertile),
                             )
                         }
@@ -323,7 +327,7 @@ fun CalendarScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.FavoriteBorder,
                                         contentDescription = null,
-                                        tint = colors.alarmCoral,
+                                        tint = cycleColor,
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Column {
@@ -348,7 +352,7 @@ fun CalendarScreen(
                                 Text(
                                     text = badgeText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = colors.alarmCoral,
+                                    color = cycleColor,
                                     modifier = Modifier
                                         .clip(MaterialTheme.shapes.extraSmall)
                                         .background(colors.paperElevated)
@@ -447,6 +451,8 @@ private fun CalendarLegendItem(
     label: String,
 ) {
     val colors = MeworiThemeTokens.colors
+    val cycleColor = Color(uiState.cycleColorArgb)
+    val fertileColor = Color(uiState.fertileColorArgb)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -472,6 +478,8 @@ private fun WelcomeProfileDialog(
     onSkip: () -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
+    val cycleColor = Color(uiState.cycleColorArgb)
+    val fertileColor = Color(uiState.fertileColorArgb)
 
     AlertDialog(
         onDismissRequest = onSkip,

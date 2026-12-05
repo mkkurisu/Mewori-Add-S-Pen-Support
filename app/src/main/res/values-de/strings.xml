@@ -297,4 +297,8 @@
     <string name="media_caption_add_short">Notiz…</string>
     <string name="media_caption_dialog_title">Fotonotiz</string>
     <string name="media_caption_hint">Kurze Notiz schreiben…</string>
+
+    <string name="settings_cycle_color_title">Perioden-Kalenderfarbe</string>
+    <string name="settings_cycle_color_desc">Tippe, um eine beliebige Farbe aus der Spektrum-Matrix zu wählen.</string>
+    <string name="settings_fertile_color_title">Farbe für fruchtbare Tage</string>
 </resources>

@@ -6,6 +6,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -72,6 +77,7 @@ import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.domain.model.PageTemplate
+import com.mewori.app.feature.settings.components.ColorSpectrumDialog
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -93,6 +99,7 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showPeriodDatePicker by remember { mutableStateOf(false) }
+    var pickingColorTarget by remember { mutableStateOf<String?>(null) }
     var alarmStatus by remember { mutableStateOf(AlarmPermissionHelper.checkStatus(context)) }
     var isBatteryUnrestricted by remember {
         mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context))
@@ -134,8 +141,9 @@ fun SettingsScreen(
     val oemGuidance = remember(context) { BatteryOptimizationHelper.manufacturerGuidance(context) }
     val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
     val selectedTemplate = PageTemplate.fromId(prefs.defaultTemplateId)
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+    val currentLocale = Locale.getDefault()
+    val dateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("d MMM yyyy", currentLocale)
     }
 
     val chipColors = FilterChipDefaults.filterChipColors(
@@ -480,6 +488,58 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    HorizontalDivider(color = colors.paperLine)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { pickingColorTarget = "cycle" }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.settings_cycle_color_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = stringResource(id = R.string.settings_cycle_color_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(prefs.cycleColorArgb))
+                                .border(1.5.dp, colors.paperLine, CircleShape),
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { pickingColorTarget = "fertile" }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.settings_fertile_color_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkPrimary,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(prefs.fertileColorArgb))
+                                .border(1.5.dp, colors.paperLine, CircleShape),
+                        )
+                    }
                 }
             }
 
@@ -712,6 +772,29 @@ fun SettingsScreen(
         ) {
             DatePicker(state = pickerState)
         }
+    }
+
+
+    if (pickingColorTarget == "cycle") {
+        ColorSpectrumDialog(
+            title = stringResource(id = R.string.settings_cycle_color_title),
+            initialColorArgb = prefs.cycleColorArgb,
+            onColorSelected = { argb ->
+                viewModel.onCycleColorChange(argb)
+                pickingColorTarget = null
+            },
+            onDismiss = { pickingColorTarget = null },
+        )
+    } else if (pickingColorTarget == "fertile") {
+        ColorSpectrumDialog(
+            title = stringResource(id = R.string.settings_fertile_color_title),
+            initialColorArgb = prefs.fertileColorArgb,
+            onColorSelected = { argb ->
+                viewModel.onFertileColorChange(argb)
+                pickingColorTarget = null
+            },
+            onDismiss = { pickingColorTarget = null },
+        )
     }
 }
 

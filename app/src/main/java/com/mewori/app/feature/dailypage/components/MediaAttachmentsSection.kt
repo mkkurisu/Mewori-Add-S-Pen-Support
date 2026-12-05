@@ -1,7 +1,7 @@
 package com.mewori.app.feature.dailypage.components
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import com.mewori.app.core.util.LocalBitmapCache
 import android.net.Uri
 import android.widget.MediaController
 import android.widget.VideoView
@@ -244,9 +244,7 @@ private fun MediaThumbnailCard(
         value = if (previewPath.isNullOrBlank()) {
             null
         } else {
-            withContext(Dispatchers.IO) {
-                decodeSampledBitmap(previewPath, 320)
-            }
+            LocalBitmapCache.loadSampled(previewPath, 320)
         }
     }
 
@@ -474,9 +472,7 @@ fun MediaViewerDialog(
             when (attachment.type) {
                 MediaType.PHOTO -> {
                     val bitmap by produceState<Bitmap?>(initialValue = null, attachment.filePath) {
-                        value = withContext(Dispatchers.IO) {
-                            decodeSampledBitmap(attachment.filePath, 1600)
-                        }
+                        value = LocalBitmapCache.loadSampled(attachment.filePath, 1600)
                     }
                     var scale by remember { mutableFloatStateOf(1f) }
                     var offsetX by remember { mutableFloatStateOf(0f) }
@@ -532,6 +528,9 @@ fun MediaViewerDialog(
                                     start()
                                 }
                             }
+                        },
+                        onRelease = { videoView ->
+                            runCatching { videoView.stopPlayback() }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -605,16 +604,3 @@ fun MediaViewerDialog(
     }
 }
 
-private fun decodeSampledBitmap(path: String, maxDimension: Int): Bitmap? {
-    val file = File(path)
-    if (!file.exists()) return null
-    return runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(path, bounds)
-        var sample = 1
-        while ((bounds.outWidth / sample) > maxDimension || (bounds.outHeight / sample) > maxDimension) {
-            sample *= 2
-        }
-        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
-    }.getOrNull()
-}

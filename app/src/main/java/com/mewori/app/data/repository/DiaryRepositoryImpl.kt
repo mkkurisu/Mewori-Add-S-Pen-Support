@@ -7,6 +7,7 @@ import com.mewori.app.domain.model.DiaryEntry
 import com.mewori.app.domain.repository.DailyPageRepository
 import com.mewori.app.domain.repository.DiaryRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,7 +19,7 @@ class DiaryRepositoryImpl @Inject constructor(
 ) : DiaryRepository {
 
     override fun observeAllEntries(): Flow<List<DiaryEntry>> {
-        return diaryEntryDao.observeAll().map { entities ->
+        return diaryEntryDao.observeAll().distinctUntilChanged().map { entities ->
             entities.map { it.toDomain() }
         }
     }

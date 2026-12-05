@@ -31,23 +31,27 @@ fun CalendarDayCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showMoodColors: Boolean = true,
+    cycleColor: Color? = null,
+    fertileColor: Color? = null,
 ) {
     val colors = MeworiThemeTokens.colors
     val shape = MaterialTheme.shapes.small
     val moodTint = day.mood?.let { Color(it.colorArgb).copy(alpha = 0.28f) }
+    val activeCycleColor = cycleColor ?: colors.alarmCoral
+    val activeFertileColor = fertileColor ?: colors.templateLavenderMargin
 
     val backgroundColor = when {
         day.isToday -> colors.sakuraSoft
         showMoodColors && moodTint != null -> moodTint
-        day.isPeriodDay -> colors.alarmCoral.copy(alpha = 0.22f)
-        day.isPredictedPeriodDay -> colors.sakuraSoft.copy(alpha = 0.45f)
-        day.isFertileDay -> colors.softLavender.copy(alpha = 0.5f)
+        day.isPeriodDay -> activeCycleColor.copy(alpha = 0.22f)
+        day.isPredictedPeriodDay -> activeCycleColor.copy(alpha = 0.11f)
+        day.isFertileDay -> activeFertileColor.copy(alpha = 0.14f)
         else -> Color.Transparent
     }
 
     val textColor = when {
         day.isToday -> colors.sakuraDeep
-        day.isPeriodDay -> colors.alarmCoral
+        day.isPeriodDay -> activeCycleColor
         day.isCurrentMonth -> colors.inkPrimary
         else -> colors.inkMuted.copy(alpha = 0.55f)
     }
@@ -56,7 +60,7 @@ fun CalendarDayCell(
         day.isToday -> Modifier.border(width = 1.5.dp, color = colors.sakuraPink, shape = shape)
         day.isPredictedPeriodDay && !day.isPeriodDay -> Modifier.border(
             width = 1.dp,
-            color = colors.alarmCoral.copy(alpha = 0.5f),
+            color = activeCycleColor.copy(alpha = 0.6f),
             shape = shape,
         )
         else -> Modifier
@@ -115,7 +119,7 @@ fun CalendarDayCell(
                             .size(5.dp)
                             .clip(CircleShape)
                             .background(
-                                if (day.isPeriodDay) colors.alarmCoral else colors.alarmCoral.copy(alpha = 0.55f),
+                                if (day.isPeriodDay) activeCycleColor else activeCycleColor.copy(alpha = 0.55f),
                             ),
                     )
                 } else if (day.isFertileDay) {
@@ -123,7 +127,7 @@ fun CalendarDayCell(
                         modifier = Modifier
                             .size(5.dp)
                             .clip(CircleShape)
-                            .background(colors.templateLavenderMargin),
+                            .background(activeFertileColor),
                     )
                 }
             }

@@ -3,13 +3,13 @@ package com.mewori.app.core.util
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.ConcurrentHashMap
 
 data class LinkPreviewData(
     val url: String,
@@ -22,7 +22,7 @@ data class LinkPreviewData(
 object LinkPreviewFetcher {
 
     private val urlRegex = Regex("""https?://[^\s<>"'\)\]]+""", RegexOption.IGNORE_CASE)
-    private val cache = ConcurrentHashMap<String, LinkPreviewData>()
+    private val cache = LruCache<String, LinkPreviewData>(24)
 
     fun extractUrls(text: String, maxCount: Int = 3): List<String> {
         if (text.isBlank()) return emptyList()
@@ -47,7 +47,7 @@ object LinkPreviewFetcher {
             description = url,
         )
         if (!allowNetwork) return fallback
-        cache[url]?.let { return it }
+        cache.get(url)?.let { return it }
 
         val fetched = withContext(Dispatchers.IO) {
             runCatching {
@@ -97,7 +97,7 @@ object LinkPreviewFetcher {
             }.getOrDefault(fallback)
         }
 
-        cache[url] = fetched
+        cache.put(url, fetched)
         return fetched
     }
 

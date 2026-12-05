@@ -1,6 +1,6 @@
 package com.mewori.app.feature.dailypage.components
 
-import android.graphics.BitmapFactory
+import com.mewori.app.core.util.LocalBitmapCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -52,16 +52,7 @@ fun NotebookPaperSurface(
         value = if (backgroundImagePath.isNullOrBlank()) {
             null
         } else {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val file = File(backgroundImagePath)
-                    if (file.exists()) {
-                        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-                    } else {
-                        null
-                    }
-                }.getOrNull()
-            }
+            LocalBitmapCache.loadSampled(backgroundImagePath, 1400)?.asImageBitmap()
         }
     }
 

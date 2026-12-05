@@ -125,11 +125,12 @@ fun UpcomingEventsScreen(
         if (permissionStatus.allGranted) showPermissionDialog = false
     }
 
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMM yyyy, EEE", Locale.getDefault())
+    val currentLocale = Locale.getDefault()
+    val dateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
     }
-    val shortDateFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+    val shortDateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("d MMM", currentLocale)
     }
 
     Scaffold(

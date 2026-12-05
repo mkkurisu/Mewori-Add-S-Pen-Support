@@ -6,6 +6,7 @@ import com.mewori.app.core.util.CalendarGridBuilder
 import com.mewori.app.core.util.CycleCalculator
 import com.mewori.app.core.util.CyclePeriodWindow
 import com.mewori.app.core.util.CycleStatus
+import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.CalendarDay
 import com.mewori.app.domain.model.DailyMood
@@ -37,6 +38,8 @@ data class CalendarUiState(
     val nextPredictedCycle: CyclePeriodWindow? = null,
     val cycleStatus: CycleStatus? = null,
     val cycleTrackingEnabled: Boolean = false,
+    val cycleColorArgb: Long = UserPreferences.DEFAULT_CYCLE_COLOR_ARGB,
+    val fertileColorArgb: Long = UserPreferences.DEFAULT_FERTILE_COLOR_ARGB,
     val showOnboarding: Boolean = false,
     val unreadNotificationCount: Int = 0,
 ) {
@@ -161,6 +164,8 @@ class CalendarViewModel @Inject constructor(
                 nextPredictedCycle = nextPredicted,
                 cycleStatus = cycleStatus,
                 cycleTrackingEnabled = prefs.cycleTrackingEnabled,
+                cycleColorArgb = prefs.cycleColorArgb,
+                fertileColorArgb = prefs.fertileColorArgb,
                 showOnboarding = !prefs.onboardingCompleted,
                 unreadNotificationCount = unreadCount,
             )

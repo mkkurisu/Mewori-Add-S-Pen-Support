@@ -43,4 +43,11 @@ data class UserPreferences(
     val lastPeriodStartEpochDay: Long? = null,
     val cycleLengthDays: Int = 28,
     val periodDurationDays: Int = 5,
-)
+    val cycleColorArgb: Long = DEFAULT_CYCLE_COLOR_ARGB,
+    val fertileColorArgb: Long = DEFAULT_FERTILE_COLOR_ARGB,
+) {
+    companion object {
+        const val DEFAULT_CYCLE_COLOR_ARGB: Long = 0xFFD63864L
+        const val DEFAULT_FERTILE_COLOR_ARGB: Long = 0xFF7E57C2L
+    }
+}

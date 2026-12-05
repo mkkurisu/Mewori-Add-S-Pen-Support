@@ -297,4 +297,8 @@
     <string name="media_caption_add_short">Not ekle…</string>
     <string name="media_caption_dialog_title">Fotoğraf Notu</string>
     <string name="media_caption_hint">Kısa bir not yaz…</string>
+
+    <string name="settings_cycle_color_title">Regl Takvimi Rengi</string>
+    <string name="settings_cycle_color_desc">Spektrum matrisinden istediğin rengi seçmek için dokun.</string>
+    <string name="settings_fertile_color_title">Doğurgan Dönem Rengi</string>
 </resources>

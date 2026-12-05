@@ -37,6 +37,8 @@ class UserPreferencesDataStore @Inject constructor(
         val LAST_PERIOD_START_EPOCH_DAY = longPreferencesKey("last_period_start_epoch_day")
         val CYCLE_LENGTH_DAYS = intPreferencesKey("cycle_length_days")
         val PERIOD_DURATION_DAYS = intPreferencesKey("period_duration_days")
+        val CYCLE_COLOR_ARGB = longPreferencesKey("cycle_color_argb")
+        val FERTILE_COLOR_ARGB = longPreferencesKey("fertile_color_argb")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -76,13 +78,13 @@ class UserPreferencesDataStore @Inject constructor(
                 lastPeriodStartEpochDay = prefs[Keys.LAST_PERIOD_START_EPOCH_DAY],
                 cycleLengthDays = (prefs[Keys.CYCLE_LENGTH_DAYS] ?: 28).coerceIn(21, 45),
                 periodDurationDays = (prefs[Keys.PERIOD_DURATION_DAYS] ?: 5).coerceIn(2, 10),
+                cycleColorArgb = prefs[Keys.CYCLE_COLOR_ARGB] ?: UserPreferences.DEFAULT_CYCLE_COLOR_ARGB,
+                fertileColorArgb = prefs[Keys.FERTILE_COLOR_ARGB] ?: UserPreferences.DEFAULT_FERTILE_COLOR_ARGB,
             )
         }
 
     suspend fun setDefaultTemplateId(templateId: String) {
-        dataStore.edit { prefs ->
-            prefs[Keys.DEFAULT_TEMPLATE_ID] = templateId
-        }
+        dataStore.edit { prefs -> prefs[Keys.DEFAULT_TEMPLATE_ID] = templateId }
     }
 
     suspend fun setDefaultFontAssetName(fontAssetName: String?) {
@@ -96,33 +98,23 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun setWeekStartsOnMonday(startsOnMonday: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.WEEK_STARTS_ON_MONDAY] = startsOnMonday
-        }
+        dataStore.edit { prefs -> prefs[Keys.WEEK_STARTS_ON_MONDAY] = startsOnMonday }
     }
 
     suspend fun setBatteryGuideDismissed(dismissed: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.BATTERY_GUIDE_DISMISSED] = dismissed
-        }
+        dataStore.edit { prefs -> prefs[Keys.BATTERY_GUIDE_DISMISSED] = dismissed }
     }
 
     suspend fun setPageTurnStyle(style: PageTurnStyle) {
-        dataStore.edit { prefs ->
-            prefs[Keys.PAGE_TURN_STYLE] = style.name
-        }
+        dataStore.edit { prefs -> prefs[Keys.PAGE_TURN_STYLE] = style.name }
     }
 
     suspend fun setPageTurnSoundEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.PAGE_TURN_SOUND_ENABLED] = enabled
-        }
+        dataStore.edit { prefs -> prefs[Keys.PAGE_TURN_SOUND_ENABLED] = enabled }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        dataStore.edit { prefs ->
-            prefs[Keys.THEME_MODE] = mode.name
-        }
+        dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {
@@ -137,21 +129,15 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun setShowCornerCat(show: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.SHOW_CORNER_CAT] = show
-        }
+        dataStore.edit { prefs -> prefs[Keys.SHOW_CORNER_CAT] = show }
     }
 
     suspend fun setLinkPreviewsEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.LINK_PREVIEWS_ENABLED] = enabled
-        }
+        dataStore.edit { prefs -> prefs[Keys.LINK_PREVIEWS_ENABLED] = enabled }
     }
 
     suspend fun setAppLockEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.APP_LOCK_ENABLED] = enabled
-        }
+        dataStore.edit { prefs -> prefs[Keys.APP_LOCK_ENABLED] = enabled }
     }
 
     suspend fun completeOnboarding(enableCycleTracking: Boolean) {
@@ -162,9 +148,7 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun setCycleTrackingEnabled(enabled: Boolean) {
-        dataStore.edit { prefs ->
-            prefs[Keys.CYCLE_TRACKING_ENABLED] = enabled
-        }
+        dataStore.edit { prefs -> prefs[Keys.CYCLE_TRACKING_ENABLED] = enabled }
     }
 
     suspend fun setLastPeriodStartEpochDay(epochDay: Long?) {
@@ -178,14 +162,18 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun setCycleLengthDays(days: Int) {
-        dataStore.edit { prefs ->
-            prefs[Keys.CYCLE_LENGTH_DAYS] = days.coerceIn(21, 45)
-        }
+        dataStore.edit { prefs -> prefs[Keys.CYCLE_LENGTH_DAYS] = days.coerceIn(21, 45) }
     }
 
     suspend fun setPeriodDurationDays(days: Int) {
-        dataStore.edit { prefs ->
-            prefs[Keys.PERIOD_DURATION_DAYS] = days.coerceIn(2, 10)
-        }
+        dataStore.edit { prefs -> prefs[Keys.PERIOD_DURATION_DAYS] = days.coerceIn(2, 10) }
+    }
+
+    suspend fun setCycleColorArgb(colorArgb: Long) {
+        dataStore.edit { prefs -> prefs[Keys.CYCLE_COLOR_ARGB] = colorArgb }
+    }
+
+    suspend fun setFertileColorArgb(colorArgb: Long) {
+        dataStore.edit { prefs -> prefs[Keys.FERTILE_COLOR_ARGB] = colorArgb }
     }
 }

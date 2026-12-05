@@ -396,8 +396,8 @@ fun DailyPageScreen(
         voiceNoteAudioPickerLauncher.launch(AlarmSoundPickerHelper.buildSafAudioPickerIntent())
     }
 
-    val formattedDate = remember(uiState.date) {
-        val currentLocale = Locale.getDefault()
+    val currentLocale = Locale.getDefault()
+    val formattedDate = remember(uiState.date, currentLocale) {
         val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
         uiState.date.format(formatter)
     }

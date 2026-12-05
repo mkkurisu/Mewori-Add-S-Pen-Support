@@ -297,4 +297,8 @@
     <string name="media_caption_add_short">Add note…</string>
     <string name="media_caption_dialog_title">Photo Note</string>
     <string name="media_caption_hint">Write a short caption…</string>
+
+    <string name="settings_cycle_color_title">Period Calendar Color</string>
+    <string name="settings_cycle_color_desc">Tap to pick any color from the spectrum matrix.</string>
+    <string name="settings_fertile_color_title">Fertile Window Color</string>
 </resources>

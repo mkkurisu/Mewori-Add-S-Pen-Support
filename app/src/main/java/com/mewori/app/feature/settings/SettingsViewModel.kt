@@ -105,6 +105,18 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun onCycleColorChange(colorArgb: Long) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setCycleColorArgb(colorArgb)
+        }
+    }
+
+    fun onFertileColorChange(colorArgb: Long) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setFertileColorArgb(colorArgb)
+        }
+    }
+
     fun onPeriodDurationChange(days: Int) {
         viewModelScope.launch {
             userPreferencesDataStore.setPeriodDurationDays(days)

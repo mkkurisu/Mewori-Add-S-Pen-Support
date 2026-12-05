@@ -62,8 +62,9 @@ fun SearchScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMM yyyy, EEE", Locale.getDefault())
+    val currentLocale = Locale.getDefault()
+    val dateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
     }
 
     Scaffold(

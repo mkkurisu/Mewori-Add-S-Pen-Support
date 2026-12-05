@@ -30,6 +30,14 @@ import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.PenToolType
 import com.mewori.app.domain.model.StrokePoint
 
+private data class CachedStrokePath(
+    val width: Float,
+    val height: Float,
+    val pointCount: Int,
+    val path: Path,
+    val avgPressure: Float,
+)
+
 @Composable
 fun DrawingCanvasLayer(
     strokes: List<DrawingStroke>,
@@ -46,6 +54,7 @@ fun DrawingCanvasLayer(
     var pendingErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var optimisticAddedStrokes by remember { mutableStateOf<List<DrawingStroke>>(emptyList()) }
     var optimisticErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    val pathCache = remember { HashMap<Long, CachedStrokePath>() }
 
     LaunchedEffect(strokes) {
         val persistedIds = strokes.map { it.id }.toSet()
@@ -54,6 +63,10 @@ fun DrawingCanvasLayer(
         }
         if (optimisticErasedIds.isNotEmpty()) {
             optimisticErasedIds = optimisticErasedIds.filter { it in persistedIds }.toSet()
+        }
+        if (pathCache.size > 120) {
+            val activeIds = persistedIds + optimisticAddedStrokes.map { it.id }
+            pathCache.keys.retainAll(activeIds)
         }
     }
 
@@ -197,18 +210,18 @@ fun DrawingCanvasLayer(
     ) {
         strokes.forEach { stroke ->
             if (stroke.id !in hiddenIds) {
-                drawStroke(stroke)
+                drawCachedStroke(stroke, pathCache)
             }
         }
 
         optimisticAddedStrokes.forEach { stroke ->
             if (stroke.id !in persistedIds && stroke.id !in hiddenIds) {
-                drawStroke(stroke)
+                drawCachedStroke(stroke, pathCache)
             }
         }
 
         if (activePoints.isNotEmpty() && !(activeTool == PenToolType.ERASER && eraseWholeStroke)) {
-            drawStroke(
+            drawLiveStroke(
                 DrawingStroke(
                     id = 0L,
                     tool = activeTool,
@@ -222,37 +235,78 @@ fun DrawingCanvasLayer(
     }
 }
 
-private fun DrawScope.drawStroke(stroke: DrawingStroke) {
+private fun DrawScope.drawCachedStroke(
+    stroke: DrawingStroke,
+    cache: HashMap<Long, CachedStrokePath>,
+) {
     if (stroke.points.isEmpty()) return
+    val w = size.width
+    val h = size.height
+    val existing = cache[stroke.id]
+    val entry = if (
+        existing != null &&
+        existing.width == w &&
+        existing.height == h &&
+        existing.pointCount == stroke.points.size
+    ) {
+        existing
+    } else {
+        val built = buildStrokePath(stroke.points, w, h)
+        cache[stroke.id] = built
+        built
+    }
+    renderStrokePath(stroke, entry.path, entry.avgPressure)
+}
 
-    val width = size.width
-    val height = size.height
+private fun DrawScope.drawLiveStroke(stroke: DrawingStroke) {
+    if (stroke.points.isEmpty()) return
+    val built = buildStrokePath(stroke.points, size.width, size.height)
+    renderStrokePath(stroke, built.path, built.avgPressure)
+}
 
+private fun buildStrokePath(
+    points: List<StrokePoint>,
+    width: Float,
+    height: Float,
+): CachedStrokePath {
+    var pressureSum = 0f
     val path = Path().apply {
-        val first = stroke.points.first()
+        val first = points[0]
+        pressureSum += first.pressure
         moveTo(first.x * width, first.y * height)
-        if (stroke.points.size == 1) {
+        if (points.size == 1) {
             lineTo(first.x * width + 0.5f, first.y * height + 0.5f)
         } else {
-            for (i in 1 until stroke.points.size) {
-                val prev = stroke.points[i - 1]
-                val curr = stroke.points[i]
+            for (i in 1 until points.size) {
+                val prev = points[i - 1]
+                val curr = points[i]
+                pressureSum += curr.pressure
                 val prevX = prev.x * width
                 val prevY = prev.y * height
                 val currX = curr.x * width
                 val currY = curr.y * height
-                val midX = (prevX + currX) / 2f
-                val midY = (prevY + currY) / 2f
-                quadraticTo(prevX, prevY, midX, midY)
+                quadraticTo(prevX, prevY, (prevX + currX) * 0.5f, (prevY + currY) * 0.5f)
             }
-            val last = stroke.points.last()
+            val last = points[points.size - 1]
             lineTo(last.x * width, last.y * height)
         }
     }
+    val avgPressure = (pressureSum / points.size.toFloat()).coerceIn(0.6f, 1.4f)
+    return CachedStrokePath(
+        width = width,
+        height = height,
+        pointCount = points.size,
+        path = path,
+        avgPressure = avgPressure,
+    )
+}
 
-    val avgPressure = stroke.points.map { it.pressure }.average().toFloat().coerceIn(0.6f, 1.4f)
+private fun DrawScope.renderStrokePath(
+    stroke: DrawingStroke,
+    path: Path,
+    avgPressure: Float,
+) {
     val strokePx = stroke.strokeWidthDp.dp.toPx() * avgPressure
-
     val (drawColor, blendMode, cap) = when (stroke.tool) {
         PenToolType.PEN -> Triple(
             Color(stroke.colorArgb).copy(alpha = stroke.alpha),
