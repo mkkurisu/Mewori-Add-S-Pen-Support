@@ -8,7 +8,12 @@ import com.mewori.app.core.navigation.DiaryEntryRoute
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DiaryEntry
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
+import com.mewori.app.domain.model.VoiceNoteItem
 import com.mewori.app.domain.repository.DiaryRepository
+import com.mewori.app.domain.repository.MediaAttachmentRepository
+import com.mewori.app.domain.repository.VoiceNoteRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +30,11 @@ data class DiaryEntryUiState(
     val epochDay: Long = LocalDate.now().toEpochDay(),
     val date: LocalDate = LocalDate.now(),
     val entry: DiaryEntry = DiaryEntry(epochDay = LocalDate.now().toEpochDay()),
+    val mediaAttachments: List<MediaAttachment> = emptyList(),
+    val voiceNotes: List<VoiceNoteItem> = emptyList(),
     val hasPersistedEntry: Boolean = false,
     val defaultFontAssetName: String? = null,
+    val showCornerCat: Boolean = true,
     val isLoading: Boolean = true,
 )
 
@@ -35,6 +43,8 @@ data class DiaryEntryUiState(
 class DiaryEntryViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val diaryRepository: DiaryRepository,
+    private val mediaAttachmentRepository: MediaAttachmentRepository,
+    private val voiceNoteRepository: VoiceNoteRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
 ) : ViewModel() {
 
@@ -45,14 +55,19 @@ class DiaryEntryViewModel @Inject constructor(
         .flatMapLatest { epochDay ->
             combine(
                 diaryRepository.observeEntry(epochDay),
+                mediaAttachmentRepository.observeAttachments(epochDay),
+                voiceNoteRepository.observeVoiceNotes(epochDay),
                 userPreferencesDataStore.preferencesFlow,
-            ) { persisted, prefs ->
+            ) { persisted, allMedia, voiceNotes, prefs ->
                 DiaryEntryUiState(
                     epochDay = epochDay,
                     date = LocalDate.ofEpochDay(epochDay),
                     entry = persisted ?: DiaryEntry(epochDay = epochDay),
+                    mediaAttachments = allMedia.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
+                    voiceNotes = voiceNotes,
                     hasPersistedEntry = persisted != null,
                     defaultFontAssetName = prefs.defaultFontAssetName,
+                    showCornerCat = prefs.showCornerCat,
                     isLoading = false,
                 )
             }
@@ -95,5 +110,56 @@ class DiaryEntryViewModel @Inject constructor(
         viewModelScope.launch {
             diaryRepository.deleteEntry(epochDay)
         }
+    }
+
+    fun onAddMedia(type: MediaType, filePath: String, thumbnailPath: String? = null) {
+        val epochDay = epochDayFlow.value
+        viewModelScope.launch {
+            mediaAttachmentRepository.addAttachment(
+                MediaAttachment(
+                    epochDay = epochDay,
+                    pageIndex = DIARY_MEDIA_PAGE_INDEX,
+                    type = type,
+                    filePath = filePath,
+                    thumbnailPath = thumbnailPath,
+                ),
+            )
+        }
+    }
+
+    fun onUpdateMediaCaption(id: Long, caption: String) {
+        viewModelScope.launch {
+            mediaAttachmentRepository.updateCaption(id, caption)
+        }
+    }
+
+    fun onDeleteMedia(item: MediaAttachment) {
+        viewModelScope.launch {
+            mediaAttachmentRepository.deleteAttachment(item)
+        }
+    }
+
+    fun onAddVoiceNote(title: String, filePath: String, durationMillis: Long) {
+        val epochDay = epochDayFlow.value
+        viewModelScope.launch {
+            voiceNoteRepository.addVoiceNote(
+                VoiceNoteItem(
+                    epochDay = epochDay,
+                    title = title,
+                    filePath = filePath,
+                    durationMillis = durationMillis,
+                ),
+            )
+        }
+    }
+
+    fun onDeleteVoiceNote(item: VoiceNoteItem) {
+        viewModelScope.launch {
+            voiceNoteRepository.deleteVoiceNote(item)
+        }
+    }
+
+    companion object {
+        const val DIARY_MEDIA_PAGE_INDEX = -1
     }
 }

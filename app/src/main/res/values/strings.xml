@@ -301,4 +301,9 @@
     <string name="settings_cycle_color_title">Period Calendar Color</string>
     <string name="settings_cycle_color_desc">Tap to pick any color from the spectrum matrix.</string>
     <string name="settings_fertile_color_title">Fertile Window Color</string>
+    <string name="diary_stat_total">Entries</string>
+    <string name="diary_stat_this_month">This month</string>
+    <string name="diary_stat_top_mood">Top mood</string>
+    <string name="diary_word_count">%1$d words</string>
+    <string name="diary_memories_section">Photos &amp; Voice Notes</string>
 </resources>

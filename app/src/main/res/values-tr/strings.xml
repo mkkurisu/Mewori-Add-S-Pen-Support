@@ -301,4 +301,9 @@
     <string name="settings_cycle_color_title">Regl Takvimi Rengi</string>
     <string name="settings_cycle_color_desc">Spektrum matrisinden istediğin rengi seçmek için dokun.</string>
     <string name="settings_fertile_color_title">Doğurgan Dönem Rengi</string>
+    <string name="diary_stat_total">Kayıt</string>
+    <string name="diary_stat_this_month">Bu ay</string>
+    <string name="diary_stat_top_mood">En sık ruh hali</string>
+    <string name="diary_word_count">%1$d kelime</string>
+    <string name="diary_memories_section">Fotoğraflar &amp; Sesli Notlar</string>
 </resources>

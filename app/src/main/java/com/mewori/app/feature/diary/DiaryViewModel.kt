@@ -12,11 +12,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
 
 data class DiaryFeedUiState(
     val todayEpochDay: Long = LocalDate.now().toEpochDay(),
     val selectedMoodFilter: DailyMood? = null,
+    val totalEntries: Int = 0,
+    val thisMonthEntries: Int = 0,
+    val topMood: DailyMood? = null,
     val entries: List<DiaryEntry> = emptyList(),
     val moodCounts: Map<DailyMood, Int> = emptyMap(),
 )
@@ -41,10 +45,18 @@ class DiaryViewModel @Inject constructor(
             .mapNotNull { it.mood }
             .groupingBy { it }
             .eachCount()
+        val currentMonth = YearMonth.now()
+        val thisMonthCount = allEntries.count {
+            YearMonth.from(LocalDate.ofEpochDay(it.epochDay)) == currentMonth
+        }
+        val topMood = counts.maxByOrNull { it.value }?.key
 
         DiaryFeedUiState(
             todayEpochDay = LocalDate.now().toEpochDay(),
             selectedMoodFilter = selectedMood,
+            totalEntries = allEntries.size,
+            thisMonthEntries = thisMonthCount,
+            topMood = topMood,
             entries = filtered,
             moodCounts = counts,
         )

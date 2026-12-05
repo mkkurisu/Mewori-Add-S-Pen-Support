@@ -1,8 +1,15 @@
 package com.mewori.app.feature.calendar
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,18 +49,24 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.feature.calendar.components.CalendarDayCell
 import com.mewori.app.feature.calendar.components.CalendarMonthHeader
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -71,11 +84,27 @@ fun CalendarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
+    val context = LocalContext.current
     val cycleColor = Color(uiState.cycleColorArgb)
     val fertileColor = Color(uiState.fertileColorArgb)
 
-    val weekdayLabels = remember(uiState.weekStartsOnMonday) {
-        val locale = java.util.Locale.getDefault()
+    val pageTurnSoundPlayer = remember { PageTurnSoundPlayer(context) }
+    DisposableEffect(Unit) {
+        onDispose { pageTurnSoundPlayer.release() }
+    }
+
+    fun switchMonthPrevious() {
+        if (uiState.pageTurnSoundEnabled) pageTurnSoundPlayer.play()
+        viewModel.onPreviousMonth()
+    }
+
+    fun switchMonthNext() {
+        if (uiState.pageTurnSoundEnabled) pageTurnSoundPlayer.play()
+        viewModel.onNextMonth()
+    }
+
+    val currentLocale = java.util.Locale.getDefault()
+    val weekdayLabels = remember(uiState.weekStartsOnMonday, currentLocale) {
         val order = if (uiState.weekStartsOnMonday) {
             listOf(
                 java.time.DayOfWeek.MONDAY,
@@ -97,7 +126,7 @@ fun CalendarScreen(
                 java.time.DayOfWeek.SATURDAY,
             )
         }
-        order.map { it.getDisplayName(java.time.format.TextStyle.SHORT, locale) }
+        order.map { it.getDisplayName(java.time.format.TextStyle.SHORT, currentLocale) }
     }
 
     Scaffold(
@@ -172,13 +201,34 @@ fun CalendarScreen(
             CalendarMonthHeader(
                 displayedMonth = uiState.displayedMonth,
                 showJumpToToday = !uiState.isCurrentMonthDisplayed,
-                onPreviousMonth = viewModel::onPreviousMonth,
-                onNextMonth = viewModel::onNextMonth,
-                onJumpToToday = viewModel::onJumpToToday,
+                onPreviousMonth = ::switchMonthPrevious,
+                onNextMonth = ::switchMonthNext,
+                onJumpToToday = {
+                    if (uiState.pageTurnSoundEnabled) pageTurnSoundPlayer.play()
+                    viewModel.onJumpToToday()
+                },
             )
 
+            var dragTotalX by remember { mutableFloatStateOf(0f) }
+
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(uiState.displayedMonth, uiState.pageTurnSoundEnabled) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragTotalX = 0f },
+                            onHorizontalDrag = { _, dragAmount -> dragTotalX += dragAmount },
+                            onDragEnd = {
+                                if (dragTotalX < -90f) {
+                                    switchMonthNext()
+                                } else if (dragTotalX > 90f) {
+                                    switchMonthPrevious()
+                                }
+                                dragTotalX = 0f
+                            },
+                            onDragCancel = { dragTotalX = 0f },
+                        )
+                    },
                 shape = MaterialTheme.shapes.large,
                 color = colors.paperSurface,
                 border = BorderStroke(1.dp, colors.paperLine),
@@ -204,17 +254,35 @@ fun CalendarScreen(
                         }
                     }
 
-                    val weeks = remember(uiState.days) { uiState.days.chunked(7) }
-                    weeks.forEach { week ->
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            week.forEach { day ->
-                                CalendarDayCell(
-                                    day = day,
-                                    onClick = { onDayClick(day.date.toEpochDay()) },
-                                    cycleColor = cycleColor,
-                                    fertileColor = fertileColor,
-                                    modifier = Modifier.weight(1f),
-                                )
+                    AnimatedContent(
+                        targetState = uiState.displayedMonth to uiState.days,
+                        contentKey = { it.first },
+                        transitionSpec = {
+                            val forward = targetState.first.isAfter(initialState.first)
+                            if (forward) {
+                                (slideInHorizontally { it / 4 } + fadeIn()) togetherWith
+                                    (slideOutHorizontally { -it / 4 } + fadeOut())
+                            } else {
+                                (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith
+                                    (slideOutHorizontally { it / 4 } + fadeOut())
+                            }
+                        },
+                        label = "calendar_month_swipe",
+                    ) { (_, monthDays) ->
+                        val weeks = remember(monthDays) { monthDays.chunked(7) }
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            weeks.forEach { week ->
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    week.forEach { day ->
+                                        CalendarDayCell(
+                                            day = day,
+                                            onClick = { onDayClick(day.date.toEpochDay()) },
+                                            cycleColor = cycleColor,
+                                            fertileColor = fertileColor,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -313,7 +381,7 @@ fun CalendarScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.small)
-                                    .background(colors.sakuraSoft.copy(alpha = 0.5f))
+                                    .background(cycleColor.copy(alpha = 0.14f))
                                     .clickable(onClick = onUpcomingClick)
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -451,8 +519,6 @@ private fun CalendarLegendItem(
     label: String,
 ) {
     val colors = MeworiThemeTokens.colors
-    val cycleColor = Color(uiState.cycleColorArgb)
-    val fertileColor = Color(uiState.fertileColorArgb)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -478,8 +544,6 @@ private fun WelcomeProfileDialog(
     onSkip: () -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
-    val cycleColor = Color(uiState.cycleColorArgb)
-    val fertileColor = Color(uiState.fertileColorArgb)
 
     AlertDialog(
         onDismissRequest = onSkip,

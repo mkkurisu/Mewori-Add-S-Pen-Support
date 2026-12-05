@@ -100,6 +100,39 @@ fun DiaryScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            if (uiState.totalEntries > 0) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = colors.paperSurface,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DiaryStatPill(
+                            value = uiState.totalEntries.toString(),
+                            label = stringResource(id = R.string.diary_stat_total),
+                        )
+                        DiaryStatPill(
+                            value = uiState.thisMonthEntries.toString(),
+                            label = stringResource(id = R.string.diary_stat_this_month),
+                        )
+                        DiaryStatPill(
+                            value = uiState.topMood?.emoji ?: "✨",
+                            label = uiState.topMood?.let { stringResource(id = it.labelRes) }
+                                ?: stringResource(id = R.string.diary_stat_top_mood),
+                        )
+                    }
+                }
+            }
+
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -181,6 +214,26 @@ fun DiaryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DiaryStatPill(
+    value: String,
+    label: String,
+) {
+    val colors = MeworiThemeTokens.colors
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = colors.sakuraDeep,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.inkSecondary,
+        )
     }
 }
 

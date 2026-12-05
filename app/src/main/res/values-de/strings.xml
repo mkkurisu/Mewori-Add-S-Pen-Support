@@ -301,4 +301,9 @@
     <string name="settings_cycle_color_title">Perioden-Kalenderfarbe</string>
     <string name="settings_cycle_color_desc">Tippe, um eine beliebige Farbe aus der Spektrum-Matrix zu wählen.</string>
     <string name="settings_fertile_color_title">Farbe für fruchtbare Tage</string>
+    <string name="diary_stat_total">Einträge</string>
+    <string name="diary_stat_this_month">Diesen Monat</string>
+    <string name="diary_stat_top_mood">Häufigste Stimmung</string>
+    <string name="diary_word_count">%1$d Wörter</string>
+    <string name="diary_memories_section">Fotos &amp; Sprachnotizen</string>
 </resources>

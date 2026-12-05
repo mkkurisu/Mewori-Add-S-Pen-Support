@@ -1,6 +1,15 @@
 package com.mewori.app.feature.diary
 
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,25 +48,46 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.alarm.AlarmSoundPickerHelper
+import com.mewori.app.core.media.VoiceNotePlayer
+import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.util.AssetFontLoader
+import com.mewori.app.core.util.LocalPhotoStorage
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
+import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
+import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
+import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.MoodSelectorBar
+import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private enum class DiaryCameraMode {
+    PHOTO,
+    VIDEO,
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,12 +100,167 @@ fun DiaryEntryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    val formattedDate = remember(uiState.date) {
-        uiState.date.format(DateTimeFormatter.ofPattern("d MMM yyyy, EEE", Locale.getDefault()))
+    val voiceRecorder = remember { VoiceNoteRecorder(context) }
+    val voicePlayer = remember { VoiceNotePlayer() }
+    var isRecording by remember { mutableStateOf(false) }
+    var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
+    var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            voiceRecorder.stopAndRelease()
+            voicePlayer.stop()
+        }
+    }
+
+    val currentLocale = Locale.getDefault()
+    val dayNumberText = remember(uiState.date) {
+        String.format(Locale.getDefault(), "%02d", uiState.date.dayOfMonth)
+    }
+    val monthYearText = remember(uiState.date, currentLocale) {
+        uiState.date.format(DateTimeFormatter.ofPattern("MMMM yyyy", currentLocale))
+    }
+    val weekdayText = remember(uiState.date, currentLocale) {
+        uiState.date.format(DateTimeFormatter.ofPattern("EEEE", currentLocale))
     }
     val activeFontFamily = remember(uiState.defaultFontAssetName) {
         AssetFontLoader.resolveFontFamily(context, uiState.defaultFontAssetName)
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val savedPath = LocalPhotoStorage.importNotePhoto(context, uri, epochDay)
+                if (savedPath != null) {
+                    viewModel.onAddMedia(type = MediaType.PHOTO, filePath = savedPath)
+                }
+            }
+        }
+    }
+
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val imported = LocalPhotoStorage.importNoteVideo(context, uri, epochDay)
+                if (imported != null) {
+                    viewModel.onAddMedia(
+                        type = MediaType.VIDEO,
+                        filePath = imported.first,
+                        thumbnailPath = imported.second,
+                    )
+                }
+            }
+        }
+    }
+
+    val takePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val savedPath = LocalPhotoStorage.importNotePhoto(context, uri, epochDay)
+                if (savedPath != null) {
+                    viewModel.onAddMedia(type = MediaType.PHOTO, filePath = savedPath)
+                }
+            }
+        }
+    }
+
+    val captureVideoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CaptureVideo(),
+    ) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val imported = LocalPhotoStorage.importNoteVideo(context, uri, epochDay)
+                if (imported != null) {
+                    viewModel.onAddMedia(
+                        type = MediaType.VIDEO,
+                        filePath = imported.first,
+                        thumbnailPath = imported.second,
+                    )
+                }
+            }
+        }
+    }
+
+    fun launchCamera(mode: DiaryCameraMode) {
+        pendingCameraMode = mode
+        if (mode == DiaryCameraMode.VIDEO) {
+            val (uri, _) = LocalPhotoStorage.createCameraVideoUri(context)
+            pendingCameraUri = uri
+            captureVideoLauncher.launch(uri)
+        } else {
+            val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
+            pendingCameraUri = uri
+            takePhotoLauncher.launch(uri)
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) launchCamera(pendingCameraMode)
+    }
+
+    fun requestCamera(mode: DiaryCameraMode) {
+        pendingCameraMode = mode
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            launchCamera(mode)
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            isRecording = voiceRecorder.startRecording(uiState.epochDay)
+        }
+    }
+
+    val voiceAudioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data
+            if (uri != null) {
+                val title = AlarmSoundPickerHelper.resolveSoundTitle(context, uri)
+                val epochDay = uiState.epochDay
+                scope.launch {
+                    val copiedPath = LocalPhotoStorage.importAudioFile(context, uri, epochDay)
+                    if (copiedPath != null) {
+                        viewModel.onAddVoiceNote(title = title, filePath = copiedPath, durationMillis = 0L)
+                    }
+                }
+            }
+        }
+    }
+
+    val audioMediaPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        voiceAudioPickerLauncher.launch(AlarmSoundPickerHelper.buildSafAudioPickerIntent())
     }
 
     val pageKey = uiState.epochDay
@@ -110,6 +296,10 @@ fun DiaryEntryScreen(
         }
     }
 
+    val wordCount = remember(localContent) {
+        localContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = colors.paperCream,
@@ -117,8 +307,8 @@ fun DiaryEntryScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = formattedDate,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(id = R.string.diary_title),
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.inkPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -179,8 +369,71 @@ fun DiaryEntryScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = colors.paperSurface,
+                border = BorderStroke(
+                    width = 1.2.dp,
+                    color = localMood?.let { Color(it.colorArgb).copy(alpha = 0.7f) } ?: colors.paperLine,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = dayNumberText,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = colors.sakuraDeep,
+                        )
+                        Column {
+                            Text(
+                                text = monthYearText,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = weekdayText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                    }
+
+                    localMood?.let { mood ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(mood.colorArgb).copy(alpha = 0.3f))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Text(text = mood.emoji, style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = stringResource(id = mood.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.inkPrimary,
+                            )
+                        }
+                    }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(id = R.string.diary_mood_prompt),
@@ -195,8 +448,98 @@ fun DiaryEntryScreen(
                         localMood = mood
                         viewModel.onSaveEntry(localTitle, localContent, mood)
                     },
-                    modifier = Modifier.padding(start = 0.dp),
                 )
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = colors.paperSurface,
+                border = BorderStroke(1.dp, colors.paperLine),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (uiState.showCornerCat) {
+                        BlackCatCornerSticker(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 6.dp, bottom = 2.dp)
+                                .size(width = 66.dp, height = 74.dp),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            if (localTitle.isEmpty()) {
+                                Text(
+                                    text = stringResource(id = R.string.diary_title_hint),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = activeFontFamily,
+                                    ),
+                                    color = colors.inkMuted,
+                                )
+                            }
+                            BasicTextField(
+                                value = localTitle,
+                                onValueChange = {
+                                    hasLocalEdits = true
+                                    localTitle = it
+                                },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = activeFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.inkPrimary,
+                                ),
+                                cursorBrush = SolidColor(colors.sakuraDeep),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+
+                        HorizontalDivider(color = colors.paperLine)
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 210.dp),
+                        ) {
+                            if (localContent.isEmpty()) {
+                                Text(
+                                    text = stringResource(id = R.string.diary_content_hint),
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = activeFontFamily,
+                                    ),
+                                    color = colors.inkMuted,
+                                )
+                            }
+                            BasicTextField(
+                                value = localContent,
+                                onValueChange = {
+                                    hasLocalEdits = true
+                                    localContent = it
+                                },
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = activeFontFamily,
+                                    color = colors.inkPrimary,
+                                ),
+                                cursorBrush = SolidColor(colors.sakuraDeep),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 210.dp),
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(id = R.string.diary_word_count, wordCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                        )
+                    }
+                }
             }
 
             Surface(
@@ -208,66 +551,102 @@ fun DiaryEntryScreen(
                     .padding(horizontal = 16.dp),
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (localTitle.isEmpty()) {
-                            Text(
-                                text = stringResource(id = R.string.diary_title_hint),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = activeFontFamily,
-                                ),
-                                color = colors.inkMuted,
-                            )
-                        }
-                        BasicTextField(
-                            value = localTitle,
-                            onValueChange = {
-                                hasLocalEdits = true
-                                localTitle = it
-                            },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = activeFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.inkPrimary,
-                            ),
-                            cursorBrush = SolidColor(colors.sakuraDeep),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    Text(
+                        text = stringResource(id = R.string.diary_memories_section),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.inkPrimary,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
 
-                    HorizontalDivider(color = colors.paperLine)
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(340.dp),
-                    ) {
-                        if (localContent.isEmpty()) {
-                            Text(
-                                text = stringResource(id = R.string.diary_content_hint),
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = activeFontFamily,
-                                ),
-                                color = colors.inkMuted,
+                    MediaAttachmentsSection(
+                        attachments = uiState.mediaAttachments,
+                        onPickPhoto = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                             )
-                        }
-                        BasicTextField(
-                            value = localContent,
-                            onValueChange = {
-                                hasLocalEdits = true
-                                localContent = it
-                            },
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = activeFontFamily,
-                                color = colors.inkPrimary,
-                            ),
-                            cursorBrush = SolidColor(colors.sakuraDeep),
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                        },
+                        onPickVideo = {
+                            videoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                            )
+                        },
+                        onCapturePhoto = { requestCamera(DiaryCameraMode.PHOTO) },
+                        onCaptureVideo = { requestCamera(DiaryCameraMode.VIDEO) },
+                        onOpenAttachment = { viewingMedia = it },
+                        onUpdateCaption = viewModel::onUpdateMediaCaption,
+                        onDeleteAttachment = viewModel::onDeleteMedia,
+                        modifier = Modifier.padding(start = 0.dp),
+                    )
+
+                    VoiceNotesSection(
+                        voiceNotes = uiState.voiceNotes,
+                        isRecording = isRecording,
+                        playingVoiceNoteId = playingVoiceNoteId,
+                        onToggleRecord = {
+                            if (isRecording) {
+                                val result = voiceRecorder.stopRecording()
+                                isRecording = false
+                                if (result != null) {
+                                    val timeLabel = LocalTime.now()
+                                        .format(DateTimeFormatter.ofPattern("HH:mm"))
+                                    viewModel.onAddVoiceNote(
+                                        title = context.getString(R.string.voice_note_default_title, timeLabel),
+                                        filePath = result.filePath,
+                                        durationMillis = result.durationMillis,
+                                    )
+                                }
+                            } else {
+                                val hasMic = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasMic) {
+                                    isRecording = voiceRecorder.startRecording(uiState.epochDay)
+                                } else {
+                                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                        },
+                        onAttachAudioFile = {
+                            val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                Manifest.permission.READ_MEDIA_AUDIO
+                            } else {
+                                Manifest.permission.READ_EXTERNAL_STORAGE
+                            }
+                            val granted = ContextCompat.checkSelfPermission(
+                                context,
+                                audioPerm,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (granted) {
+                                voiceAudioPickerLauncher.launch(
+                                    AlarmSoundPickerHelper.buildSafAudioPickerIntent(),
+                                )
+                            } else {
+                                audioMediaPermissionLauncher.launch(audioPerm)
+                            }
+                        },
+                        onTogglePlay = { item ->
+                            if (playingVoiceNoteId == item.id) {
+                                voicePlayer.stop()
+                                playingVoiceNoteId = null
+                            } else {
+                                val started = voicePlayer.play(item.filePath) {
+                                    playingVoiceNoteId = null
+                                }
+                                playingVoiceNoteId = if (started) item.id else null
+                            }
+                        },
+                        onDeleteVoiceNote = { item ->
+                            if (playingVoiceNoteId == item.id) {
+                                voicePlayer.stop()
+                                playingVoiceNoteId = null
+                            }
+                            viewModel.onDeleteVoiceNote(item)
+                        },
+                    )
                 }
             }
 
@@ -297,5 +676,14 @@ fun DiaryEntryScreen(
                 }
             }
         }
+    }
+
+    viewingMedia?.let { media ->
+        val latest = uiState.mediaAttachments.firstOrNull { it.id == media.id } ?: media
+        MediaViewerDialog(
+            attachment = latest,
+            onUpdateCaption = { caption -> viewModel.onUpdateMediaCaption(latest.id, caption) },
+            onDismiss = { viewingMedia = null },
+        )
     }
 }
