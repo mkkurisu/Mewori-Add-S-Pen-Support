@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,18 @@ fun DrawingCanvasLayer(
 ) {
     val activePoints = remember { mutableStateListOf<StrokePoint>() }
     var pendingErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var optimisticAddedStrokes by remember { mutableStateOf<List<DrawingStroke>>(emptyList()) }
+    var optimisticErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+
+    LaunchedEffect(strokes) {
+        val persistedIds = strokes.map { it.id }.toSet()
+        if (optimisticAddedStrokes.isNotEmpty()) {
+            optimisticAddedStrokes = optimisticAddedStrokes.filterNot { it.id in persistedIds }
+        }
+        if (optimisticErasedIds.isNotEmpty()) {
+            optimisticErasedIds = optimisticErasedIds.filter { it in persistedIds }.toSet()
+        }
+    }
 
     val currentStrokes by rememberUpdatedState(strokes)
     val currentTool by rememberUpdatedState(activeTool)
@@ -129,6 +142,7 @@ fun DrawingCanvasLayer(
                 when {
                     tool == PenToolType.ERASER && currentEraseWhole -> {
                         if (erasedIds.isNotEmpty()) {
+                            optimisticErasedIds = optimisticErasedIds + erasedIds
                             currentOnEraseWhole(erasedIds)
                         }
                     }
@@ -139,29 +153,29 @@ fun DrawingCanvasLayer(
                             hitRadiusNorm = hitRadiusNorm,
                         )
                         if (touchedAny) {
-                            currentOnComplete(
-                                DrawingStroke(
-                                    id = System.nanoTime(),
-                                    tool = tool,
-                                    colorArgb = currentColor,
-                                    strokeWidthDp = currentWidth,
-                                    alpha = tool.defaultAlpha,
-                                    points = collectedPoints,
-                                ),
-                            )
-                        }
-                    }
-                    else -> {
-                        currentOnComplete(
-                            DrawingStroke(
+                            val eraserStroke = DrawingStroke(
                                 id = System.nanoTime(),
                                 tool = tool,
                                 colorArgb = currentColor,
                                 strokeWidthDp = currentWidth,
                                 alpha = tool.defaultAlpha,
                                 points = collectedPoints,
-                            ),
+                            )
+                            optimisticAddedStrokes = optimisticAddedStrokes + eraserStroke
+                            currentOnComplete(eraserStroke)
+                        }
+                    }
+                    else -> {
+                        val newStroke = DrawingStroke(
+                            id = System.nanoTime(),
+                            tool = tool,
+                            colorArgb = currentColor,
+                            strokeWidthDp = currentWidth,
+                            alpha = tool.defaultAlpha,
+                            points = collectedPoints,
                         )
+                        optimisticAddedStrokes = optimisticAddedStrokes + newStroke
+                        currentOnComplete(newStroke)
                     }
                 }
             }
@@ -169,6 +183,9 @@ fun DrawingCanvasLayer(
     } else {
         Modifier
     }
+
+    val hiddenIds = pendingErasedIds + optimisticErasedIds
+    val persistedIds = remember(strokes) { strokes.map { it.id }.toSet() }
 
     Canvas(
         modifier = modifier
@@ -179,7 +196,13 @@ fun DrawingCanvasLayer(
             .then(gestureModifier),
     ) {
         strokes.forEach { stroke ->
-            if (stroke.id !in pendingErasedIds) {
+            if (stroke.id !in hiddenIds) {
+                drawStroke(stroke)
+            }
+        }
+
+        optimisticAddedStrokes.forEach { stroke ->
+            if (stroke.id !in persistedIds && stroke.id !in hiddenIds) {
                 drawStroke(stroke)
             }
         }
