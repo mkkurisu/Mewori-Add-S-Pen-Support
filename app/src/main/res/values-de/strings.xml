@@ -283,4 +283,15 @@
     <string name="diary_title_hint">Titel (optional)…</string>
     <string name="diary_content_hint">Liebes Tagebuch, wie war dein Tag…</string>
     <string name="diary_open_planner_day">Tagesplaner öffnen</string>
+
+    <string name="voice_note_default_title">Sprachnotiz (%1$s)</string>
+    <string name="channel_alarms_name">Aufgaben-Alarme</string>
+    <string name="channel_alarms_desc">Zeigt hörbare Vollbild-Erinnerungen auf dem Sperrbildschirm, wenn eine Aufgabe fällig ist.</string>
+    <string name="channel_missed_name">Verpasste Erinnerungen</string>
+    <string name="channel_missed_desc">Übersicht geschlossener oder verpasster Aufgaben-Alarme.</string>
+    <string name="battery_guide_xiaomi">Aktiviere auf Xiaomi- / Redmi-Geräten unter Einstellungen &gt; Apps &gt; Mewori &gt; Energiesparmodus „Keine Beschränkungen“ und „Autostart“.</string>
+    <string name="battery_guide_samsung">Wähle auf Samsung-Geräten unter Einstellungen &gt; Apps &gt; Mewori &gt; Akku „Nicht eingeschränkt“, damit Alarme pünktlich klingeln.</string>
+    <string name="battery_guide_huawei">Wechsle auf Huawei- / Honor-Geräten unter Akku &gt; App-Start für Mewori auf manuelle Verwaltung und erlaube Hintergrundaktivität.</string>
+    <string name="battery_guide_oppo">Erlaube auf Oppo- / Realme- / OnePlus-Geräten unter App-Verwaltung &gt; Mewori &gt; Akkunutzung Hintergrundaktivität und Autostart.</string>
+    <string name="battery_guide_generic">Setze Mewori in den Akku-Optimierungseinstellungen auf „Nicht eingeschränkt“, damit Alarme im Ruhezustand nicht verzögert werden.</string>
 </resources>

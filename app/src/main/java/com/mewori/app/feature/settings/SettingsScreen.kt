@@ -131,7 +131,7 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val oemGuidance = remember { BatteryOptimizationHelper.manufacturerGuidance() }
+    val oemGuidance = remember(context) { BatteryOptimizationHelper.manufacturerGuidance(context) }
     val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
     val selectedTemplate = PageTemplate.fromId(prefs.defaultTemplateId)
     val dateFormatter = remember {

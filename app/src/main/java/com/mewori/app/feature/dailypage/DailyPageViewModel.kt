@@ -9,7 +9,6 @@ import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.navigation.DailyPageRoute
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
-import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DailyPage
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.DrawingStroke
@@ -325,13 +324,6 @@ class DailyPageViewModel @Inject constructor(
         val epochDay = selectedEpochDayFlow.value
         viewModelScope.launch {
             dailyPageRepository.updateBackgroundImage(epochDay, imagePath)
-        }
-    }
-
-    fun onSelectMood(mood: DailyMood?) {
-        val epochDay = selectedEpochDayFlow.value
-        viewModelScope.launch {
-            dailyPageRepository.updateMood(epochDay, mood?.id)
         }
     }
 

@@ -283,4 +283,15 @@
     <string name="diary_title_hint">Başlık (isteğe bağlı)…</string>
     <string name="diary_content_hint">Sevgili günlük, bugün neler oldu…</string>
     <string name="diary_open_planner_day">Günün Planlayıcısına Geç</string>
+
+    <string name="voice_note_default_title">Sesli Not (%1$s)</string>
+    <string name="channel_alarms_name">Görev Alarmları</string>
+    <string name="channel_alarms_desc">Görev saati geldiğinde kilit ekranında sesli ve tam ekran hatırlatma gösterir.</string>
+    <string name="channel_missed_name">Kaçırılan Hatırlatmalar</string>
+    <string name="channel_missed_desc">Kapatılan veya kaçırılan görev alarmlarının özeti.</string>
+    <string name="battery_guide_xiaomi">Xiaomi / Redmi cihazlarda Ayarlar &gt; Uygulamalar &gt; Mewori &gt; Pil tasarrufu bölümünden Kısıtlama yok ve Otomatik başlatma seçeneklerini açman önerilir.</string>
+    <string name="battery_guide_samsung">Samsung cihazlarda Ayarlar &gt; Uygulamalar &gt; Mewori &gt; Pil ekranında Kısıtlanmamış seçeneğini seçmen alarmların zamanında çalmasını sağlar.</string>
+    <string name="battery_guide_huawei">Huawei / Honor cihazlarda Pil &gt; Uygulama başlatma bölümünden Mewori için manuel yönetime geçip arka planda çalışmaya izin ver.</string>
+    <string name="battery_guide_oppo">Oppo / Realme / OnePlus cihazlarda Uygulama Yönetimi &gt; Mewori &gt; Pil kullanımı altından arka plan etkinliğine ve otomatik başlatmaya izin ver.</string>
+    <string name="battery_guide_generic">Alarmların telefon uyku modundayken gecikmemesi için Pil Optimizasyonu ayarından Mewori için Kısıtlanmamış seçeneğini etkinleştir.</string>
 </resources>

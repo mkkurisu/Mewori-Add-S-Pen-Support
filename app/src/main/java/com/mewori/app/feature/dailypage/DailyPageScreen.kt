@@ -634,7 +634,7 @@ fun DailyPageScreen(
                                             val timeLabel = LocalTime.now()
                                                 .format(DateTimeFormatter.ofPattern("HH:mm"))
                                             viewModel.onAddVoiceNote(
-                                                title = "Sesli Not ($timeLabel)",
+                                                title = context.getString(R.string.voice_note_default_title, timeLabel),
                                                 filePath = result.filePath,
                                                 durationMillis = result.durationMillis,
                                             )

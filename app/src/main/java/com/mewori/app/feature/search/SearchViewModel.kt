@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 enum class SearchResultType {
+    DIARY,
     NOTE,
     TASK,
     EVENT,
@@ -89,7 +90,7 @@ class SearchViewModel @Inject constructor(
                     results += SearchResultItem(
                         key = "diary_${d.epochDay}",
                         epochDay = d.epochDay,
-                        type = SearchResultType.NOTE,
+                        type = SearchResultType.DIARY,
                         title = d.title.ifBlank {
                             d.content.lineSequence().firstOrNull { it.isNotBlank() }?.take(60) ?: ""
                         },

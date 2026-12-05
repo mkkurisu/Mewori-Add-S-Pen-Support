@@ -172,6 +172,9 @@ fun MeworiNavHost(
                     onOpenDayClick = { epochDay ->
                         navController.navigate(DailyPageRoute(epochDay = epochDay))
                     },
+                    onOpenDiaryClick = { epochDay ->
+                        navController.navigate(DiaryEntryRoute(epochDay = epochDay))
+                    },
                 )
             }
 

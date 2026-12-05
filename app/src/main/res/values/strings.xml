@@ -283,4 +283,15 @@
     <string name="diary_title_hint">Title (optional)…</string>
     <string name="diary_content_hint">Dear diary, write about your day…</string>
     <string name="diary_open_planner_day">Open Day's Planner</string>
+
+    <string name="voice_note_default_title">Voice Note (%1$s)</string>
+    <string name="channel_alarms_name">Task Alarms</string>
+    <string name="channel_alarms_desc">Shows audible full-screen reminders on the lock screen when a task is due.</string>
+    <string name="channel_missed_name">Missed Reminders</string>
+    <string name="channel_missed_desc">Summary of dismissed or missed task alarms.</string>
+    <string name="battery_guide_xiaomi">On Xiaomi / Redmi devices, go to Settings &gt; Apps &gt; Mewori &gt; Battery saver and enable No restrictions and Autostart.</string>
+    <string name="battery_guide_samsung">On Samsung devices, go to Settings &gt; Apps &gt; Mewori &gt; Battery and choose Unrestricted so alarms ring on time.</string>
+    <string name="battery_guide_huawei">On Huawei / Honor devices, open Battery &gt; App launch, switch Mewori to manual management, and allow background activity.</string>
+    <string name="battery_guide_oppo">On Oppo / Realme / OnePlus devices, open App Management &gt; Mewori &gt; Battery usage and allow background activity and auto-launch.</string>
+    <string name="battery_guide_generic">To prevent delayed alarms while asleep, set Mewori to Unrestricted under Battery Optimization settings.</string>
 </resources>

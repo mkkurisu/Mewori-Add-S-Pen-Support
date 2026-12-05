@@ -4,17 +4,16 @@
   <img src="docs/assets/mewori_logo.png" alt="Mewori" width="144" />
 </p>
 
-An offline Android planner and notebook with a warm pastel look. No accounts, no cloud sync, no tracking — everything stays in a local database on your phone.
+A local-first Android planner, notebook, and diary with a warm pastel look. No accounts, no cloud sync, no tracking — your notes, drawings, photos, and memories stay on your device.
 
-Available in **Turkish**, **English**, and **German** (follows your device language automatically).
+Available in **Turkish**, **English**, and **German** (with in-app language and theme switching).
 
 ## What it does
-- Monthly calendar with today highlight, activity dots, and upcoming special days.
-- Daily ruled notebook page with checkboxes, free-form text notes, and custom `.ttf` fonts (`assets/fonts/`).
-- Exact alarms (`setAlarmClock`) with lock-screen full-screen alerts, per-task ringtones or local audio files, reboot rescheduling, and a missed/past alarms log.
-- Recurring special days with custom labels, repeat rules (one-time, daily, weekly, monthly, yearly), and countdown reminders.
-- 5 page templates, gallery/camera background photos, quick voice notes, stickers (drag, pinch-zoom, rotate), and a drawing canvas (pen, pencil, highlighter, eraser, undo/redo).
-- Automatic light and dark theme based on system settings.
+- **Calendar & Mood Map:** Monthly calendar with activity dots, color-coded daily moods, planned event highlights, and optional period/cycle tracking.
+- **Multi-Page Daily Planner:** Ruled/dotted/grid/pastel pages with tasks, exact alarms (`setAlarmClock`) and full-screen alerts, voice notes, Polaroid-framed photos & videos, link preview cards, stickers (drag, pinch, rotate, flip, resize), and a drawing canvas (pen, pencil, highlighter, whole-stroke eraser, undo/redo). Choose between 3D horizontal page flip or vertical scroll with a soft paper-rustle sound.
+- **Dedicated Diary Tab:** Calm chronological memory feed with 6 moods, mood filtering, and a distraction-free journal editor synced with the calendar mood map.
+- **Planned & Upcoming Hub:** Manage one-time or repeating reminders (daily, weekly, monthly, yearly) and optional cycle tracking with cycle day, phase, and estimated dates.
+- **Search, Security, Backup & Widget:** Instant search across notes, diary entries, tasks, events, and `#tags`; optional fingerprint/PIN notebook lock; full local `.zip` backup & restore; and a pastel **Mewori Today** home-screen widget.
 
 ## Stack
 Kotlin, Jetpack Compose, Material 3, Hilt, Room, DataStore, Coroutines/Flow.  

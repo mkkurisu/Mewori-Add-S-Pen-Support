@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Search
@@ -55,6 +56,7 @@ import java.util.Locale
 fun SearchScreen(
     onBackClick: () -> Unit,
     onOpenDayClick: (Long) -> Unit,
+    onOpenDiaryClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -192,12 +194,14 @@ fun SearchScreen(
                     ) { item ->
                         val dateText = LocalDate.ofEpochDay(item.epochDay).format(dateFormatter)
                         val icon = when (item.type) {
+                            SearchResultType.DIARY -> Icons.Outlined.Book
                             SearchResultType.NOTE -> Icons.Outlined.Description
                             SearchResultType.TASK -> Icons.Outlined.CheckCircle
                             SearchResultType.EVENT -> Icons.Rounded.Star
                         }
                         val tint = when (item.type) {
-                            SearchResultType.NOTE -> colors.sakuraDeep
+                            SearchResultType.DIARY -> colors.sakuraDeep
+                            SearchResultType.NOTE -> colors.sakuraPink
                             SearchResultType.TASK -> colors.inkSecondary
                             SearchResultType.EVENT -> colors.sparkleGold
                         }
@@ -208,7 +212,13 @@ fun SearchScreen(
                             border = BorderStroke(1.dp, colors.paperLine),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onOpenDayClick(item.epochDay) },
+                                .clickable {
+                                    if (item.type == SearchResultType.DIARY) {
+                                        onOpenDiaryClick(item.epochDay)
+                                    } else {
+                                        onOpenDayClick(item.epochDay)
+                                    }
+                                },
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),

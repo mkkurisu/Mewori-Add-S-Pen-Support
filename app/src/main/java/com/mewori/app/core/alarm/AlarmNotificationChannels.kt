@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
+import com.mewori.app.R
 
 object AlarmNotificationChannels {
     const val ALARM_CHANNEL_ID = "mewori_alarm_channel"
@@ -20,10 +21,10 @@ object AlarmNotificationChannels {
 
         val alarmChannel = NotificationChannel(
             ALARM_CHANNEL_ID,
-            "Görev Alarmları",
+            context.getString(R.string.channel_alarms_name),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Görev saati geldiğinde kilit ekranında sesli ve tam ekran hatırlatma gösterir."
+            description = context.getString(R.string.channel_alarms_desc)
             setSound(null, alarmAudioAttributes)
             enableVibration(true)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -32,10 +33,10 @@ object AlarmNotificationChannels {
 
         val missedChannel = NotificationChannel(
             MISSED_ALARM_CHANNEL_ID,
-            "Kaçırılan Hatırlatmalar",
+            context.getString(R.string.channel_missed_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Kapatılan veya kaçırılan görev alarmlarının özeti."
+            description = context.getString(R.string.channel_missed_desc)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
 
