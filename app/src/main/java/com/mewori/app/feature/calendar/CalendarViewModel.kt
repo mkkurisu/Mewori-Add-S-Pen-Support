@@ -3,6 +3,9 @@ package com.mewori.app.feature.calendar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mewori.app.core.util.CalendarGridBuilder
+import com.mewori.app.core.util.CycleCalculator
+import com.mewori.app.core.util.CyclePeriodWindow
+import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.CalendarDay
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.repository.AlarmHistoryRepository
@@ -26,6 +29,8 @@ data class CalendarUiState(
     val weekStartsOnMonday: Boolean = true,
     val days: List<CalendarDay> = emptyList(),
     val upcomingSpecialDays: List<SpecialDay> = emptyList(),
+    val nextPredictedCycle: CyclePeriodWindow? = null,
+    val cycleTrackingEnabled: Boolean = false,
     val unreadNotificationCount: Int = 0,
 ) {
     val isCurrentMonthDisplayed: Boolean
@@ -38,6 +43,7 @@ class CalendarViewModel @Inject constructor(
     private val calendarRepository: CalendarRepository,
     private val specialDayRepository: SpecialDayRepository,
     private val alarmHistoryRepository: AlarmHistoryRepository,
+    private val userPreferencesDataStore: UserPreferencesDataStore,
 ) : ViewModel() {
 
     private val displayedMonthFlow = MutableStateFlow(YearMonth.now())
@@ -46,14 +52,45 @@ class CalendarViewModel @Inject constructor(
     val uiState: StateFlow<CalendarUiState> = combine(
         displayedMonthFlow,
         todayFlow,
-        calendarRepository.observeWeekStartsOnMonday(),
-    ) { month, today, weekStartsOnMonday ->
-        Triple(month, today, weekStartsOnMonday)
-    }.flatMapLatest { (month, today, weekStartsOnMonday) ->
+        userPreferencesDataStore.preferencesFlow,
+    ) { month, today, prefs ->
+        Triple(month, today, prefs)
+    }.flatMapLatest { (month, today, prefs) ->
         val (gridStart, gridEnd) = CalendarGridBuilder.gridDateRange(
             yearMonth = month,
-            weekStartsOnMonday = weekStartsOnMonday,
+            weekStartsOnMonday = prefs.weekStartsOnMonday,
         )
+        val loggedPeriodDays = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.loggedPeriodEpochDays(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                periodDurationDays = prefs.periodDurationDays,
+            )
+        } else {
+            emptySet()
+        }
+        val predictedPeriodDays = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.predictedPeriodEpochDaysInRange(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                rangeStartEpochDay = gridStart.toEpochDay(),
+                rangeEndEpochDay = gridEnd.toEpochDay(),
+            )
+        } else {
+            emptySet()
+        }
+        val nextPredicted = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.upcomingPredictedWindows(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                fromDate = today,
+                count = 1,
+            ).firstOrNull()
+        } else {
+            null
+        }
+
         combine(
             calendarRepository.observeActiveEpochDays(
                 startEpochDay = gridStart.toEpochDay(),
@@ -69,15 +106,19 @@ class CalendarViewModel @Inject constructor(
             CalendarUiState(
                 displayedMonth = month,
                 today = today,
-                weekStartsOnMonday = weekStartsOnMonday,
+                weekStartsOnMonday = prefs.weekStartsOnMonday,
                 days = CalendarGridBuilder.buildMonthDays(
                     yearMonth = month,
                     today = today,
                     activeEpochDays = activeDays,
                     specialEpochDays = specialDays,
-                    weekStartsOnMonday = weekStartsOnMonday,
+                    periodEpochDays = loggedPeriodDays,
+                    predictedPeriodEpochDays = predictedPeriodDays,
+                    weekStartsOnMonday = prefs.weekStartsOnMonday,
                 ),
                 upcomingSpecialDays = upcomingSpecialDays,
+                nextPredictedCycle = nextPredicted,
+                cycleTrackingEnabled = prefs.cycleTrackingEnabled,
                 unreadNotificationCount = unreadCount,
             )
         }

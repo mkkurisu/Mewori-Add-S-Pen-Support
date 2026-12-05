@@ -57,6 +57,36 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun onLinkPreviewsChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setLinkPreviewsEnabled(enabled)
+        }
+    }
+
+    fun onCycleTrackingChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setCycleTrackingEnabled(enabled)
+        }
+    }
+
+    fun onLastPeriodStartChange(epochDay: Long) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setLastPeriodStartEpochDay(epochDay)
+        }
+    }
+
+    fun onCycleLengthChange(days: Int) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setCycleLengthDays(days)
+        }
+    }
+
+    fun onPeriodDurationChange(days: Int) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPeriodDurationDays(days)
+        }
+    }
+
     fun onWeekStartsOnMondayChange(startsOnMonday: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setWeekStartsOnMonday(startsOnMonday)

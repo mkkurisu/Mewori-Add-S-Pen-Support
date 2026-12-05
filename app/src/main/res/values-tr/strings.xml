@@ -187,4 +187,27 @@
     <string name="cd_sticker_reset">Çıkartmayı sıfırla</string>
     <string name="cd_sticker_scale_down">Küçült</string>
     <string name="cd_sticker_scale_up">Büyüt</string>
+
+    <string name="cd_upcoming_events">Planlanan olaylar ve hatırlatıcılar</string>
+    <string name="upcoming_title">Planlananlar ve Yaklaşanlar</string>
+    <string name="upcoming_add_event">Planlı Olay Ekle</string>
+    <string name="upcoming_see_all">Tümünü Gör</string>
+    <string name="upcoming_empty_title">Henüz planlanan bir olay yok</string>
+    <string name="upcoming_empty_desc">Doğum günleri, tekrarlayan hatırlatıcılar veya önemli tarihler eklemek için + tuşuna dokun.</string>
+
+    <string name="settings_link_previews_title">Link Önizlemeleri</string>
+    <string name="settings_link_previews_desc">Notlara yapıştırılan bağlantılar için çerçeveli önizleme kartı gösterir.</string>
+    <string name="settings_wellness_section">Kişisel ve Döngü</string>
+    <string name="settings_cycle_tracking_title">Regl Takibi</string>
+    <string name="settings_cycle_tracking_desc">Son ve tahmini regl günlerini takvimde ve yaklaşanlar ekranında işaretler.</string>
+
+    <string name="cycle_card_title">Regl Takvimi</string>
+    <string name="cycle_last_start_label">Son regl başlangıcı: %1$s</string>
+    <string name="cycle_last_start_short">Son Regl Başlangıcı</string>
+    <string name="cycle_not_set">Henüz seçilmedi</string>
+    <string name="cycle_started_today">Bugün Başladı</string>
+    <string name="cycle_pick_date">Tarih Seç</string>
+    <string name="cycle_length_label">Döngü süresi: %1$d gün</string>
+    <string name="cycle_duration_label">Regl süresi: %1$d gün</string>
+    <string name="cycle_predicted_title">Tahmini Regl Günü</string>
 </resources>

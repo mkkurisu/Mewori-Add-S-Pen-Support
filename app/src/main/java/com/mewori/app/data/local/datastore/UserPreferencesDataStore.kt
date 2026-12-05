@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.mewori.app.data.local.db.entity.DailyPageEntity
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +30,11 @@ class UserPreferencesDataStore @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
+        val LINK_PREVIEWS_ENABLED = booleanPreferencesKey("link_previews_enabled")
+        val CYCLE_TRACKING_ENABLED = booleanPreferencesKey("cycle_tracking_enabled")
+        val LAST_PERIOD_START_EPOCH_DAY = longPreferencesKey("last_period_start_epoch_day")
+        val CYCLE_LENGTH_DAYS = intPreferencesKey("cycle_length_days")
+        val PERIOD_DURATION_DAYS = intPreferencesKey("period_duration_days")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -60,6 +67,11 @@ class UserPreferencesDataStore @Inject constructor(
                 themeMode = themeMode,
                 appLanguage = appLanguage,
                 showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
+                linkPreviewsEnabled = prefs[Keys.LINK_PREVIEWS_ENABLED] ?: true,
+                cycleTrackingEnabled = prefs[Keys.CYCLE_TRACKING_ENABLED] ?: false,
+                lastPeriodStartEpochDay = prefs[Keys.LAST_PERIOD_START_EPOCH_DAY],
+                cycleLengthDays = (prefs[Keys.CYCLE_LENGTH_DAYS] ?: 28).coerceIn(21, 45),
+                periodDurationDays = (prefs[Keys.PERIOD_DURATION_DAYS] ?: 5).coerceIn(2, 10),
             )
         }
 
@@ -123,6 +135,40 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setShowCornerCat(show: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.SHOW_CORNER_CAT] = show
+        }
+    }
+
+    suspend fun setLinkPreviewsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LINK_PREVIEWS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setCycleTrackingEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.CYCLE_TRACKING_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setLastPeriodStartEpochDay(epochDay: Long?) {
+        dataStore.edit { prefs ->
+            if (epochDay == null) {
+                prefs.remove(Keys.LAST_PERIOD_START_EPOCH_DAY)
+            } else {
+                prefs[Keys.LAST_PERIOD_START_EPOCH_DAY] = epochDay
+            }
+        }
+    }
+
+    suspend fun setCycleLengthDays(days: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.CYCLE_LENGTH_DAYS] = days.coerceIn(21, 45)
+        }
+    }
+
+    suspend fun setPeriodDurationDays(days: Int) {
+        dataStore.edit { prefs ->
+            prefs[Keys.PERIOD_DURATION_DAYS] = days.coerceIn(2, 10)
         }
     }
 }

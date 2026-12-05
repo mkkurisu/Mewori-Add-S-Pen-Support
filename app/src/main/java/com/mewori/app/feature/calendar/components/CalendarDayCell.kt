@@ -36,19 +36,26 @@ fun CalendarDayCell(
 
     val backgroundColor = when {
         day.isToday -> colors.sakuraSoft
+        day.isPeriodDay -> colors.alarmCoral.copy(alpha = 0.22f)
+        day.isPredictedPeriodDay -> colors.sakuraSoft.copy(alpha = 0.5f)
         else -> Color.Transparent
     }
 
     val textColor = when {
         day.isToday -> colors.sakuraDeep
+        day.isPeriodDay -> colors.alarmCoral
         day.isCurrentMonth -> colors.inkPrimary
         else -> colors.inkMuted.copy(alpha = 0.55f)
     }
 
-    val borderModifier = if (day.isToday) {
-        Modifier.border(width = 1.5.dp, color = colors.sakuraPink, shape = shape)
-    } else {
-        Modifier
+    val borderModifier = when {
+        day.isToday -> Modifier.border(width = 1.5.dp, color = colors.sakuraPink, shape = shape)
+        day.isPredictedPeriodDay && !day.isPeriodDay -> Modifier.border(
+            width = 1.dp,
+            color = colors.alarmCoral.copy(alpha = 0.5f),
+            shape = shape,
+        )
+        else -> Modifier
     }
 
     Box(
@@ -68,7 +75,7 @@ fun CalendarDayCell(
             Text(
                 text = day.date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (day.isToday || day.isPeriodDay) FontWeight.Bold else FontWeight.Medium,
                 ),
                 color = textColor,
             )
@@ -96,6 +103,16 @@ fun CalendarDayCell(
                             .size(5.dp)
                             .clip(CircleShape)
                             .background(colors.sparkleGold),
+                    )
+                }
+                if (day.isPeriodDay || day.isPredictedPeriodDay) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (day.isPeriodDay) colors.alarmCoral else colors.alarmCoral.copy(alpha = 0.55f),
+                            ),
                     )
                 }
             }

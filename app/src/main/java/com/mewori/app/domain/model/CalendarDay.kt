@@ -9,6 +9,8 @@ data class CalendarDay(
     val isToday: Boolean,
     val hasContent: Boolean,
     val hasSpecialDay: Boolean = false,
+    val isPeriodDay: Boolean = false,
+    val isPredictedPeriodDay: Boolean = false,
 )
 
 data class CalendarMonthData(

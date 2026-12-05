@@ -36,10 +36,8 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -92,6 +90,7 @@ import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
+import com.mewori.app.feature.dailypage.components.LinkPreviewCards
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
@@ -442,21 +441,6 @@ fun DailyPageScreen(
                             tint = colors.inkPrimary,
                         )
                     }
-                    IconButton(onClick = viewModel::onOpenNewSpecialDayEditor) {
-                        Icon(
-                            imageVector = if (uiState.specialDays.isNotEmpty()) {
-                                Icons.Rounded.Star
-                            } else {
-                                Icons.Outlined.StarBorder
-                            },
-                            contentDescription = stringResource(id = R.string.cd_special_day),
-                            tint = if (uiState.specialDays.isNotEmpty()) {
-                                colors.sparkleGold
-                            } else {
-                                colors.inkPrimary
-                            },
-                        )
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = colors.paperCream,
@@ -727,6 +711,7 @@ fun DailyPageScreen(
                                 ExtraDailyPageContent(
                                     extraPage = extraPage,
                                     pageMedia = pageMedia,
+                                    linkPreviewsEnabled = uiState.linkPreviewsEnabled,
                                     activeFontFamily = activeFontFamily,
                                     isDrawMode = isDrawMode,
                                     onPickNotePhoto = {
@@ -1083,6 +1068,13 @@ private fun MainDailyPageContent(
                 )
             }
         }
+
+        item(key = "link_previews") {
+            LinkPreviewCards(
+                noteText = uiState.page.noteText,
+                allowNetworkFetch = uiState.linkPreviewsEnabled,
+            )
+        }
     }
 }
 
@@ -1090,6 +1082,7 @@ private fun MainDailyPageContent(
 private fun ExtraDailyPageContent(
     extraPage: ExtraPage,
     pageMedia: List<MediaAttachment>,
+    linkPreviewsEnabled: Boolean,
     activeFontFamily: FontFamily,
     isDrawMode: Boolean,
     onPickNotePhoto: () -> Unit,
@@ -1145,5 +1138,10 @@ private fun ExtraDailyPageContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        LinkPreviewCards(
+            noteText = extraPage.noteText,
+            allowNetworkFetch = linkPreviewsEnabled,
+        )
     }
 }

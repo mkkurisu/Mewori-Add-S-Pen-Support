@@ -1,0 +1,221 @@
+package com.mewori.app.feature.upcoming
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.mewori.app.core.alarm.AlarmScheduler
+import com.mewori.app.core.util.CycleCalculator
+import com.mewori.app.core.util.CyclePeriodWindow
+import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.SpecialDayRepeat
+import com.mewori.app.domain.repository.SpecialDayRepository
+import com.mewori.app.feature.dailypage.SpecialDayEditorState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+sealed interface UpcomingTimelineItem {
+    val sortEpochDay: Long
+
+    data class PlannedEvent(
+        val specialDay: SpecialDay,
+        override val sortEpochDay: Long,
+    ) : UpcomingTimelineItem
+
+    data class PredictedCycle(
+        val window: CyclePeriodWindow,
+        override val sortEpochDay: Long = window.startEpochDay,
+    ) : UpcomingTimelineItem
+}
+
+data class UpcomingEventsUiState(
+    val today: LocalDate = LocalDate.now(),
+    val timelineItems: List<UpcomingTimelineItem> = emptyList(),
+    val cycleTrackingEnabled: Boolean = false,
+    val lastPeriodStartEpochDay: Long? = null,
+    val cycleLengthDays: Int = 28,
+    val periodDurationDays: Int = 5,
+    val editorEpochDay: Long = LocalDate.now().toEpochDay(),
+    val editorState: SpecialDayEditorState = SpecialDayEditorState(),
+)
+
+@HiltViewModel
+class UpcomingEventsViewModel @Inject constructor(
+    private val specialDayRepository: SpecialDayRepository,
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val alarmScheduler: AlarmScheduler,
+) : ViewModel() {
+
+    private val editorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
+    private val editorStateFlow = MutableStateFlow(SpecialDayEditorState())
+
+    val uiState: StateFlow<UpcomingEventsUiState> = combine(
+        specialDayRepository.observeUpcoming(fromEpochDay = LocalDate.now().toEpochDay(), limit = 50),
+        userPreferencesDataStore.preferencesFlow,
+        editorEpochDayFlow,
+        editorStateFlow,
+    ) { upcomingEvents, prefs, editorEpochDay, editorState ->
+        val today = LocalDate.now()
+        val eventItems = upcomingEvents.map { event ->
+            val nextDate = event.nextOccurrenceFrom(today)
+            UpcomingTimelineItem.PlannedEvent(
+                specialDay = event,
+                sortEpochDay = nextDate.toEpochDay(),
+            )
+        }
+
+        val cycleItems = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.upcomingPredictedWindows(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                fromDate = today,
+                count = 3,
+            ).map { window -> UpcomingTimelineItem.PredictedCycle(window = window) }
+        } else {
+            emptyList()
+        }
+
+        UpcomingEventsUiState(
+            today = today,
+            timelineItems = (eventItems + cycleItems).sortedBy { it.sortEpochDay },
+            cycleTrackingEnabled = prefs.cycleTrackingEnabled,
+            lastPeriodStartEpochDay = prefs.lastPeriodStartEpochDay,
+            cycleLengthDays = prefs.cycleLengthDays,
+            periodDurationDays = prefs.periodDurationDays,
+            editorEpochDay = editorEpochDay,
+            editorState = editorState,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = UpcomingEventsUiState(),
+    )
+
+    fun onOpenNewEventEditor() {
+        editorEpochDayFlow.value = LocalDate.now().toEpochDay()
+        editorStateFlow.value = SpecialDayEditorState(isVisible = true)
+    }
+
+    fun onOpenEditEventEditor(specialDay: SpecialDay) {
+        editorEpochDayFlow.value = specialDay.epochDay
+        editorStateFlow.value = SpecialDayEditorState(
+            isVisible = true,
+            editingId = specialDay.id,
+            title = specialDay.title,
+            categoryLabel = specialDay.categoryLabel,
+            repeatRule = specialDay.repeatRule,
+            remindMe = specialDay.remindMe,
+            remindDaysBefore = specialDay.remindDaysBefore,
+            remindHour = specialDay.remindHour,
+            remindMinute = specialDay.remindMinute,
+            titleError = false,
+        )
+    }
+
+    fun onDismissEditor() {
+        editorStateFlow.value = SpecialDayEditorState()
+    }
+
+    fun onEditorEpochDayChange(epochDay: Long) {
+        editorEpochDayFlow.value = epochDay
+    }
+
+    fun onEditorTitleChange(title: String) {
+        editorStateFlow.update { it.copy(title = title, titleError = false) }
+    }
+
+    fun onEditorCategoryChange(label: String) {
+        editorStateFlow.update { it.copy(categoryLabel = label) }
+    }
+
+    fun onEditorRepeatChange(repeat: SpecialDayRepeat) {
+        editorStateFlow.update { it.copy(repeatRule = repeat) }
+    }
+
+    fun onEditorRemindMeChange(remindMe: Boolean) {
+        editorStateFlow.update { it.copy(remindMe = remindMe) }
+    }
+
+    fun onEditorDaysBeforeChange(days: Int) {
+        editorStateFlow.update { it.copy(remindDaysBefore = days) }
+    }
+
+    fun onEditorRemindTimeChange(hour: Int, minute: Int) {
+        editorStateFlow.update { it.copy(remindHour = hour, remindMinute = minute) }
+    }
+
+    fun onSaveEvent() {
+        val current = editorStateFlow.value
+        val trimmedTitle = current.title.trim()
+        if (trimmedTitle.isEmpty()) {
+            editorStateFlow.update { it.copy(titleError = true) }
+            return
+        }
+        val cleanCategory = current.categoryLabel.trim().ifEmpty { "Özel Gün" }
+        val epochDay = editorEpochDayFlow.value
+
+        viewModelScope.launch {
+            val existing = current.editingId?.let { specialDayRepository.getById(it) }
+            val toSave = if (existing != null) {
+                existing.copy(
+                    epochDay = epochDay,
+                    title = trimmedTitle,
+                    categoryLabel = cleanCategory,
+                    repeatRule = current.repeatRule,
+                    remindMe = current.remindMe,
+                    remindDaysBefore = current.remindDaysBefore,
+                    remindHour = current.remindHour,
+                    remindMinute = current.remindMinute,
+                )
+            } else {
+                SpecialDay(
+                    epochDay = epochDay,
+                    title = trimmedTitle,
+                    categoryLabel = cleanCategory,
+                    repeatRule = current.repeatRule,
+                    remindMe = current.remindMe,
+                    remindDaysBefore = current.remindDaysBefore,
+                    remindHour = current.remindHour,
+                    remindMinute = current.remindMinute,
+                )
+            }
+            val savedId = specialDayRepository.save(toSave)
+            val effectiveId = if (toSave.id != 0L) toSave.id else savedId
+            alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
+            editorStateFlow.value = SpecialDayEditorState()
+        }
+    }
+
+    fun onDeleteEvent(id: Long) {
+        viewModelScope.launch {
+            alarmScheduler.cancelSpecialDayReminders(id)
+            specialDayRepository.delete(id)
+        }
+    }
+
+    fun onSetLastPeriodStart(epochDay: Long) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setLastPeriodStartEpochDay(epochDay)
+        }
+    }
+
+    fun onSetCycleLength(days: Int) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setCycleLengthDays(days)
+        }
+    }
+
+    fun onSetPeriodDuration(days: Int) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPeriodDurationDays(days)
+        }
+    }
+}

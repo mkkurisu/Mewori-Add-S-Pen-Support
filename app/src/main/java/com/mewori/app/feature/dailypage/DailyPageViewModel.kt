@@ -95,6 +95,7 @@ data class DailyPageUiState(
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
     val showCornerCat: Boolean = true,
+    val linkPreviewsEnabled: Boolean = true,
     val tasks: List<TaskItem> = emptyList(),
     val specialDays: List<SpecialDay> = emptyList(),
     val stickers: List<PlacedSticker> = emptyList(),
@@ -132,6 +133,7 @@ private data class PageSettingsBundle(
     val pageTurnStyle: PageTurnStyle,
     val pageTurnSoundEnabled: Boolean,
     val showCornerCat: Boolean,
+    val linkPreviewsEnabled: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -186,6 +188,7 @@ class DailyPageViewModel @Inject constructor(
                     pageTurnStyle = prefs.pageTurnStyle,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
                     showCornerCat = prefs.showCornerCat,
+                    linkPreviewsEnabled = prefs.linkPreviewsEnabled,
                 )
             }
 
@@ -213,6 +216,7 @@ class DailyPageViewModel @Inject constructor(
                     pageTurnStyle = pageSettings.pageTurnStyle,
                     pageTurnSoundEnabled = pageSettings.pageTurnSoundEnabled,
                     showCornerCat = pageSettings.showCornerCat,
+                    linkPreviewsEnabled = pageSettings.linkPreviewsEnabled,
                     tasks = tasks,
                     specialDays = specialDays,
                     stickers = creative.stickers,

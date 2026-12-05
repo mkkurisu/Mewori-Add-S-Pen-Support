@@ -16,12 +16,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -35,8 +40,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +72,11 @@ import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -78,6 +90,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    var showPeriodDatePicker by remember { mutableStateOf(false) }
     var alarmStatus by remember { mutableStateOf(AlarmPermissionHelper.checkStatus(context)) }
     var isBatteryUnrestricted by remember {
         mutableStateOf(BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context))
@@ -103,6 +116,9 @@ fun SettingsScreen(
     val oemGuidance = remember { BatteryOptimizationHelper.manufacturerGuidance() }
     val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
     val selectedTemplate = PageTemplate.fromId(prefs.defaultTemplateId)
+    val dateFormatter = remember {
+        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+    }
 
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = colors.sakuraSoft,
@@ -319,6 +335,134 @@ fun SettingsScreen(
                     checked = prefs.showCornerCat,
                     onCheckedChange = viewModel::onShowCornerCatChange,
                 )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_link_previews_title),
+                    description = stringResource(id = R.string.settings_link_previews_desc),
+                    checked = prefs.linkPreviewsEnabled,
+                    onCheckedChange = viewModel::onLinkPreviewsChange,
+                )
+            }
+
+            SettingsSectionCard(title = stringResource(id = R.string.settings_wellness_section)) {
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_cycle_tracking_title),
+                    description = stringResource(id = R.string.settings_cycle_tracking_desc),
+                    checked = prefs.cycleTrackingEnabled,
+                    onCheckedChange = viewModel::onCycleTrackingChange,
+                )
+
+                if (prefs.cycleTrackingEnabled) {
+                    HorizontalDivider(color = colors.paperLine)
+
+                    val lastDateText = prefs.lastPeriodStartEpochDay?.let {
+                        LocalDate.ofEpochDay(it).format(dateFormatter)
+                    } ?: stringResource(id = R.string.cycle_not_set)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.cycle_last_start_short),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = lastDateText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { showPeriodDatePicker = true },
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, colors.sakuraPink),
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.cycle_pick_date),
+                                color = colors.sakuraDeep,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.cycle_length_label, prefs.cycleLengthDays),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkPrimary,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { viewModel.onCycleLengthChange(prefs.cycleLengthDays - 1) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Remove,
+                                    contentDescription = null,
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.onCycleLengthChange(prefs.cycleLengthDays + 1) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.cycle_duration_label, prefs.periodDurationDays),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkPrimary,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = { viewModel.onPeriodDurationChange(prefs.periodDurationDays - 1) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Remove,
+                                    contentDescription = null,
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.onPeriodDurationChange(prefs.periodDurationDays + 1) },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = colors.inkPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             SettingsSectionCard(title = stringResource(id = R.string.settings_calendar_section)) {
@@ -427,6 +571,37 @@ fun SettingsScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+
+    if (showPeriodDatePicker) {
+        val initialMillis = (prefs.lastPeriodStartEpochDay ?: LocalDate.now().toEpochDay()) * 86_400_000L
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showPeriodDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val picked = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                                .toEpochDay()
+                            viewModel.onLastPeriodStartChange(picked)
+                        }
+                        showPeriodDatePicker = false
+                    },
+                ) {
+                    Text(text = stringResource(id = R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPeriodDatePicker = false }) {
+                    Text(text = stringResource(id = R.string.action_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }

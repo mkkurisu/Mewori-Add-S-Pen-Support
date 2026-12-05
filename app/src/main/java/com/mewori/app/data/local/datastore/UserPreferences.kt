@@ -36,4 +36,9 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showCornerCat: Boolean = true,
+    val linkPreviewsEnabled: Boolean = true,
+    val cycleTrackingEnabled: Boolean = false,
+    val lastPeriodStartEpochDay: Long? = null,
+    val cycleLengthDays: Int = 28,
+    val periodDurationDays: Int = 5,
 )

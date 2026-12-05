@@ -15,10 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material3.DropdownMenu
@@ -180,8 +185,8 @@ fun MediaAttachmentsSection(
 
         if (attachments.isNotEmpty()) {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 4.dp, end = 8.dp),
             ) {
                 items(
                     items = attachments,
@@ -221,77 +226,143 @@ private fun MediaThumbnailCard(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.paperElevated,
-        border = BorderStroke(1.dp, colors.paperLine),
+    val tiltDegrees = remember(attachment.id) {
+        if (attachment.id % 2L == 0L) -1.8f else 1.6f
+    }
+    val tapeColor = remember(attachment.id, colors) {
+        when ((attachment.id % 3L).toInt()) {
+            0 -> colors.sakuraPink.copy(alpha = 0.72f)
+            1 -> colors.softLavender.copy(alpha = 0.85f)
+            else -> colors.softMint.copy(alpha = 0.85f)
+        }
+    }
+
+    Box(
         modifier = Modifier
-            .size(104.dp)
-            .clickable(onClick = onClick),
+            .padding(top = 4.dp)
+            .graphicsLayer { rotationZ = tiltDegrees },
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            val loaded = bitmap
-            if (loaded != null) {
-                Image(
-                    bitmap = loaded.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.paperElevated,
+            border = BorderStroke(1.2.dp, colors.sakuraPink.copy(alpha = 0.55f)),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .width(114.dp)
+                .clickable(onClick = onClick),
+        ) {
+            Column(
+                modifier = Modifier.padding(start = 7.dp, end = 7.dp, top = 9.dp, bottom = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(colors.sakuraSoft.copy(alpha = 0.45f)),
-                    contentAlignment = Alignment.Center,
+                        .size(100.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                ) {
+                    val loaded = bitmap
+                    if (loaded != null) {
+                        Image(
+                            bitmap = loaded.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colors.sakuraSoft.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (attachment.type == MediaType.VIDEO) {
+                                    Icons.Outlined.Videocam
+                                } else {
+                                    Icons.Outlined.PhotoLibrary
+                                },
+                                contentDescription = null,
+                                tint = colors.sakuraDeep,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                    }
+
+                    if (attachment.type == MediaType.VIDEO) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayCircleFilled,
+                                contentDescription = stringResource(id = R.string.cd_play_video),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp),
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .clickable(onClick = onDelete),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(id = R.string.cd_delete_media),
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(
                         imageVector = if (attachment.type == MediaType.VIDEO) {
                             Icons.Outlined.Videocam
                         } else {
-                            Icons.Outlined.PhotoLibrary
+                            Icons.Rounded.AutoAwesome
                         },
                         contentDescription = null,
-                        tint = colors.sakuraDeep,
-                        modifier = Modifier.size(30.dp),
+                        tint = colors.sakuraDeep.copy(alpha = 0.8f),
+                        modifier = Modifier.size(12.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            id = if (attachment.type == MediaType.VIDEO) {
+                                R.string.media_add_video
+                            } else {
+                                R.string.media_add_photo
+                            },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.inkMuted,
                     )
                 }
-            }
-
-            if (attachment.type == MediaType.VIDEO) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayCircleFilled,
-                        contentDescription = stringResource(id = R.string.cd_play_video),
-                        tint = Color.White,
-                        modifier = Modifier.size(38.dp),
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(5.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .clickable(onClick = onDelete),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(id = R.string.cd_delete_media),
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp),
-                )
             }
         }
+
+        Box(
+            modifier = Modifier
+                .offset(y = (-5).dp)
+                .width(38.dp)
+                .height(11.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(tapeColor),
+        )
     }
 }
 

@@ -187,4 +187,27 @@
     <string name="cd_sticker_reset">Reset sticker</string>
     <string name="cd_sticker_scale_down">Make smaller</string>
     <string name="cd_sticker_scale_up">Make larger</string>
+
+    <string name="cd_upcoming_events">Planned events &amp; reminders</string>
+    <string name="upcoming_title">Planned &amp; Upcoming</string>
+    <string name="upcoming_add_event">Add Planned Event</string>
+    <string name="upcoming_see_all">See All</string>
+    <string name="upcoming_empty_title">No planned events yet</string>
+    <string name="upcoming_empty_desc">Tap + to add birthdays, repeating reminders, or important dates.</string>
+
+    <string name="settings_link_previews_title">Link Previews</string>
+    <string name="settings_link_previews_desc">Show framed preview cards for URLs pasted into notes.</string>
+    <string name="settings_wellness_section">Personal &amp; Cycle</string>
+    <string name="settings_cycle_tracking_title">Cycle Tracking</string>
+    <string name="settings_cycle_tracking_desc">Mark logged and predicted period days on the calendar and upcoming view.</string>
+
+    <string name="cycle_card_title">Cycle Tracker</string>
+    <string name="cycle_last_start_label">Last period start: %1$s</string>
+    <string name="cycle_last_start_short">Last Period Start</string>
+    <string name="cycle_not_set">Not set yet</string>
+    <string name="cycle_started_today">Started Today</string>
+    <string name="cycle_pick_date">Pick Date</string>
+    <string name="cycle_length_label">Cycle length: %1$d days</string>
+    <string name="cycle_duration_label">Period duration: %1$d days</string>
+    <string name="cycle_predicted_title">Estimated Period</string>
 </resources>

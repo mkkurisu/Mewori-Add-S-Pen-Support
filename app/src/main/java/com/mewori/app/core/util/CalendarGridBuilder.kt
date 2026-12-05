@@ -24,6 +24,8 @@ object CalendarGridBuilder {
         today: LocalDate,
         activeEpochDays: Set<Long>,
         specialEpochDays: Set<Long> = emptySet(),
+        periodEpochDays: Set<Long> = emptySet(),
+        predictedPeriodEpochDays: Set<Long> = emptySet(),
         weekStartsOnMonday: Boolean = true,
     ): List<CalendarDay> {
         val (gridStart, gridEnd) = gridDateRange(yearMonth, weekStartsOnMonday)
@@ -37,6 +39,8 @@ object CalendarGridBuilder {
                 isToday = current == today,
                 hasContent = epochDay in activeEpochDays,
                 hasSpecialDay = epochDay in specialEpochDays,
+                isPeriodDay = epochDay in periodEpochDays,
+                isPredictedPeriodDay = epochDay in predictedPeriodEpochDays,
             )
             current = current.plusDays(1)
         }

@@ -10,6 +10,7 @@ import com.mewori.app.feature.calendar.CalendarScreen
 import com.mewori.app.feature.dailypage.DailyPageScreen
 import com.mewori.app.feature.notifications.NotificationsScreen
 import com.mewori.app.feature.settings.SettingsScreen
+import com.mewori.app.feature.upcoming.UpcomingEventsScreen
 
 @Composable
 fun MeworiNavHost(
@@ -26,6 +27,9 @@ fun MeworiNavHost(
                 onDayClick = { epochDay ->
                     navController.navigate(DailyPageRoute(epochDay = epochDay))
                 },
+                onUpcomingClick = {
+                    navController.navigate(UpcomingRoute)
+                },
                 onNotificationsClick = {
                     navController.navigate(NotificationsRoute)
                 },
@@ -38,6 +42,15 @@ fun MeworiNavHost(
         composable<DailyPageRoute> {
             DailyPageScreen(
                 onBackClick = { navController.popBackStack() },
+            )
+        }
+
+        composable<UpcomingRoute> {
+            UpcomingEventsScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenDayClick = { epochDay ->
+                    navController.navigate(DailyPageRoute(epochDay = epochDay))
+                },
             )
         }
 

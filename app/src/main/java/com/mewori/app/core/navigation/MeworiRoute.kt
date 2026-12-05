@@ -11,6 +11,9 @@ data class DailyPageRoute(
 )
 
 @Serializable
+data object UpcomingRoute
+
+@Serializable
 data object NotificationsRoute
 
 @Serializable

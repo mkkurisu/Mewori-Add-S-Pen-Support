@@ -187,4 +187,27 @@
     <string name="cd_sticker_reset">Sticker zurücksetzen</string>
     <string name="cd_sticker_scale_down">Verkleinern</string>
     <string name="cd_sticker_scale_up">Vergrößern</string>
+
+    <string name="cd_upcoming_events">Geplante Ereignisse &amp; Erinnerungen</string>
+    <string name="upcoming_title">Geplant &amp; Anstehend</string>
+    <string name="upcoming_add_event">Ereignis hinzufügen</string>
+    <string name="upcoming_see_all">Alle anzeigen</string>
+    <string name="upcoming_empty_title">Noch keine geplanten Ereignisse</string>
+    <string name="upcoming_empty_desc">Tippe auf +, um Geburtstage, wiederkehrende Erinnerungen oder wichtige Termine anzulegen.</string>
+
+    <string name="settings_link_previews_title">Link-Vorschauen</string>
+    <string name="settings_link_previews_desc">Zeigt gerahmte Vorschaukarten für Links in Notizen an.</string>
+    <string name="settings_wellness_section">Persönlich &amp; Zyklus</string>
+    <string name="settings_cycle_tracking_title">Zyklus-Tracking</string>
+    <string name="settings_cycle_tracking_desc">Markiert letzte und voraussichtliche Periodentage im Kalender und in der Übersicht.</string>
+
+    <string name="cycle_card_title">Zykluskalender</string>
+    <string name="cycle_last_start_label">Letzter Periodenbeginn: %1$s</string>
+    <string name="cycle_last_start_short">Letzter Periodenbeginn</string>
+    <string name="cycle_not_set">Noch nicht festgelegt</string>
+    <string name="cycle_started_today">Heute begonnen</string>
+    <string name="cycle_pick_date">Datum wählen</string>
+    <string name="cycle_length_label">Zykluslänge: %1$d Tage</string>
+    <string name="cycle_duration_label">Periodendauer: %1$d Tage</string>
+    <string name="cycle_predicted_title">Voraussichtliche Periode</string>
 </resources>
