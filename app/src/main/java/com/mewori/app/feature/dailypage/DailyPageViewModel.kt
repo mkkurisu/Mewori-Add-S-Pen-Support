@@ -12,6 +12,8 @@ import com.mewori.app.domain.model.DailyPage
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
 import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.domain.model.PenToolType
@@ -23,6 +25,7 @@ import com.mewori.app.domain.model.TaskItem
 import com.mewori.app.domain.model.VoiceNoteItem
 import com.mewori.app.domain.repository.DailyPageRepository
 import com.mewori.app.domain.repository.ExtraPageRepository
+import com.mewori.app.domain.repository.MediaAttachmentRepository
 import com.mewori.app.domain.repository.PageDrawingRepository
 import com.mewori.app.domain.repository.SpecialDayRepository
 import com.mewori.app.domain.repository.StickerRepository
@@ -96,6 +99,7 @@ data class DailyPageUiState(
     val specialDays: List<SpecialDay> = emptyList(),
     val stickers: List<PlacedSticker> = emptyList(),
     val voiceNotes: List<VoiceNoteItem> = emptyList(),
+    val mediaAttachments: List<MediaAttachment> = emptyList(),
     val editorState: TaskEditorState = TaskEditorState(),
     val specialDayEditorState: SpecialDayEditorState = SpecialDayEditorState(),
     val drawingState: DrawingUiState = DrawingUiState(),
@@ -120,6 +124,7 @@ private data class CreativeBundle(
     val extraPages: List<ExtraPage>,
     val stickers: List<PlacedSticker>,
     val voiceNotes: List<VoiceNoteItem>,
+    val mediaAttachments: List<MediaAttachment>,
 )
 
 private data class PageSettingsBundle(
@@ -140,6 +145,7 @@ class DailyPageViewModel @Inject constructor(
     private val pageDrawingRepository: PageDrawingRepository,
     private val stickerRepository: StickerRepository,
     private val voiceNoteRepository: VoiceNoteRepository,
+    private val mediaAttachmentRepository: MediaAttachmentRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val alarmScheduler: AlarmScheduler,
 ) : ViewModel() {
@@ -166,8 +172,9 @@ class DailyPageViewModel @Inject constructor(
                 extraPageRepository.observeExtraPages(epochDay),
                 stickerRepository.observeStickers(epochDay),
                 voiceNoteRepository.observeVoiceNotes(epochDay),
-            ) { mainStrokes, extraPages, stickers, voiceNotes ->
-                CreativeBundle(mainStrokes, extraPages, stickers, voiceNotes)
+                mediaAttachmentRepository.observeAttachments(epochDay),
+            ) { mainStrokes, extraPages, stickers, voiceNotes, media ->
+                CreativeBundle(mainStrokes, extraPages, stickers, voiceNotes, media)
             }
 
             val pageSettingsFlow = combine(
@@ -210,6 +217,7 @@ class DailyPageViewModel @Inject constructor(
                     specialDays = specialDays,
                     stickers = creative.stickers,
                     voiceNotes = creative.voiceNotes,
+                    mediaAttachments = creative.mediaAttachments,
                     editorState = editor,
                     specialDayEditorState = specialEditor,
                     drawingState = controls.copy(strokes = activeStrokes),
@@ -265,8 +273,35 @@ class DailyPageViewModel @Inject constructor(
         viewModelScope.launch {
             extraPageRepository.deletePage(epochDay, extraPage.pageIndex)
             stickerRepository.deleteStickersForPage(epochDay, extraPage.pageIndex)
+            mediaAttachmentRepository.deleteAttachmentsForPage(epochDay, extraPage.pageIndex)
             activePageSlotFlow.value = (slot - 1).coerceAtLeast(0)
             drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
+        }
+    }
+
+    fun onAddMediaAttachment(
+        type: MediaType,
+        filePath: String,
+        thumbnailPath: String? = null,
+    ) {
+        val state = uiState.value
+        val activePageIndex = state.pageIndexForSlot(state.activePageSlot)
+        viewModelScope.launch {
+            mediaAttachmentRepository.addAttachment(
+                MediaAttachment(
+                    epochDay = state.epochDay,
+                    pageIndex = activePageIndex,
+                    type = type,
+                    filePath = filePath,
+                    thumbnailPath = thumbnailPath,
+                ),
+            )
+        }
+    }
+
+    fun onDeleteMediaAttachment(item: MediaAttachment) {
+        viewModelScope.launch {
+            mediaAttachmentRepository.deleteAttachment(item)
         }
     }
 
@@ -418,6 +453,7 @@ class DailyPageViewModel @Inject constructor(
                     normalizedY = 0.45f,
                     scale = 1.0f,
                     rotationDegrees = 0f,
+                    flipX = false,
                 ),
             )
         }

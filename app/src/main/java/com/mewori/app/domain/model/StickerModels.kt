@@ -25,6 +25,7 @@ data class PlacedSticker(
     val normalizedY: Float = 0.45f,
     val scale: Float = 1.0f,
     val rotationDegrees: Float = 0f,
+    val flipX: Boolean = false,
 )
 
 object StickerCatalog {

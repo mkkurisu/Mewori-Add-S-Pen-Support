@@ -10,6 +10,7 @@ import com.mewori.app.data.local.db.MeworiDatabase
 import com.mewori.app.data.local.db.dao.AlarmHistoryDao
 import com.mewori.app.data.local.db.dao.DailyPageDao
 import com.mewori.app.data.local.db.dao.ExtraPageDao
+import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
@@ -68,6 +69,10 @@ object LocalStorageModule {
 
     @Provides
     fun provideExtraPageDao(database: MeworiDatabase): ExtraPageDao = database.extraPageDao()
+
+    @Provides
+    fun provideMediaAttachmentDao(database: MeworiDatabase): MediaAttachmentDao =
+        database.mediaAttachmentDao()
 
     @Provides
     @Singleton

@@ -2,6 +2,7 @@ package com.mewori.app.domain.repository
 
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
+import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.VoiceNoteItem
 import kotlinx.coroutines.flow.Flow
@@ -30,4 +31,11 @@ interface ExtraPageRepository {
     suspend fun updateNoteText(epochDay: Long, pageIndex: Int, noteText: String)
     suspend fun saveStrokes(epochDay: Long, pageIndex: Int, strokes: List<DrawingStroke>)
     suspend fun deletePage(epochDay: Long, pageIndex: Int)
+}
+
+interface MediaAttachmentRepository {
+    fun observeAttachments(epochDay: Long): Flow<List<MediaAttachment>>
+    suspend fun addAttachment(item: MediaAttachment): Long
+    suspend fun deleteAttachment(item: MediaAttachment)
+    suspend fun deleteAttachmentsForPage(epochDay: Long, pageIndex: Int)
 }

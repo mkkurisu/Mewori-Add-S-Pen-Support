@@ -1,18 +1,24 @@
 package com.mewori.app.data.repository
 
+import com.mewori.app.core.util.LocalPhotoStorage
 import com.mewori.app.data.local.db.dao.ExtraPageDao
+import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
 import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import com.mewori.app.data.local.db.entity.ExtraPageEntity
+import com.mewori.app.data.local.db.entity.MediaAttachmentEntity
 import com.mewori.app.data.local.db.entity.PageDrawingEntity
 import com.mewori.app.data.local.db.entity.StickerPlacementEntity
 import com.mewori.app.data.local.db.entity.VoiceNoteEntity
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
 import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.VoiceNoteItem
 import com.mewori.app.domain.repository.ExtraPageRepository
+import com.mewori.app.domain.repository.MediaAttachmentRepository
 import com.mewori.app.domain.repository.PageDrawingRepository
 import com.mewori.app.domain.repository.StickerRepository
 import com.mewori.app.domain.repository.VoiceNoteRepository
@@ -78,6 +84,7 @@ class StickerRepositoryImpl @Inject constructor(
                     normalizedY = entity.normalizedY,
                     scale = entity.scale,
                     rotationDegrees = entity.rotationDegrees,
+                    flipX = entity.flipX,
                 )
             }
         }
@@ -94,6 +101,7 @@ class StickerRepositoryImpl @Inject constructor(
                 normalizedY = sticker.normalizedY,
                 scale = sticker.scale,
                 rotationDegrees = sticker.rotationDegrees,
+                flipX = sticker.flipX,
             ),
         )
     }
@@ -221,5 +229,53 @@ class ExtraPageRepositoryImpl @Inject constructor(
 
     override suspend fun deletePage(epochDay: Long, pageIndex: Int) {
         extraPageDao.deletePage(epochDay, pageIndex)
+    }
+}
+
+@Singleton
+class MediaAttachmentRepositoryImpl @Inject constructor(
+    private val mediaAttachmentDao: MediaAttachmentDao,
+) : MediaAttachmentRepository {
+
+    override fun observeAttachments(epochDay: Long): Flow<List<MediaAttachment>> {
+        return mediaAttachmentDao.observeByEpochDay(epochDay).map { entities ->
+            entities.map { entity ->
+                MediaAttachment(
+                    id = entity.id,
+                    epochDay = entity.epochDay,
+                    pageIndex = entity.pageIndex,
+                    type = MediaType.fromRaw(entity.mediaType),
+                    filePath = entity.filePath,
+                    thumbnailPath = entity.thumbnailPath,
+                    createdAtMillis = entity.createdAtMillis,
+                )
+            }
+        }
+    }
+
+    override suspend fun addAttachment(item: MediaAttachment): Long {
+        return mediaAttachmentDao.insert(
+            MediaAttachmentEntity(
+                epochDay = item.epochDay,
+                pageIndex = item.pageIndex,
+                mediaType = item.type.name,
+                filePath = item.filePath,
+                thumbnailPath = item.thumbnailPath,
+                createdAtMillis = item.createdAtMillis,
+            ),
+        )
+    }
+
+    override suspend fun deleteAttachment(item: MediaAttachment) {
+        mediaAttachmentDao.deleteById(item.id)
+        LocalPhotoStorage.deleteLocalFiles(item.filePath, item.thumbnailPath)
+    }
+
+    override suspend fun deleteAttachmentsForPage(epochDay: Long, pageIndex: Int) {
+        val items = mediaAttachmentDao.getByPage(epochDay, pageIndex)
+        mediaAttachmentDao.deleteByPage(epochDay, pageIndex)
+        items.forEach { entity ->
+            LocalPhotoStorage.deleteLocalFiles(entity.filePath, entity.thumbnailPath)
+        }
     }
 }

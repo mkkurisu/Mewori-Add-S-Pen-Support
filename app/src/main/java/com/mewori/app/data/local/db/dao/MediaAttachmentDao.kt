@@ -1,0 +1,27 @@
+package com.mewori.app.data.local.db.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.mewori.app.data.local.db.entity.MediaAttachmentEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface MediaAttachmentDao {
+
+    @Query("SELECT * FROM media_attachments WHERE epoch_day = :epochDay ORDER BY created_at_millis ASC")
+    fun observeByEpochDay(epochDay: Long): Flow<List<MediaAttachmentEntity>>
+
+    @Query("SELECT * FROM media_attachments WHERE epoch_day = :epochDay AND page_index = :pageIndex")
+    suspend fun getByPage(epochDay: Long, pageIndex: Int): List<MediaAttachmentEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(entity: MediaAttachmentEntity): Long
+
+    @Query("DELETE FROM media_attachments WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM media_attachments WHERE epoch_day = :epochDay AND page_index = :pageIndex")
+    suspend fun deleteByPage(epochDay: Long, pageIndex: Int)
+}

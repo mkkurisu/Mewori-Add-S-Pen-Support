@@ -1,0 +1,411 @@
+package com.mewori.app.feature.dailypage.components
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.widget.MediaController
+import android.widget.VideoView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayCircleFilled
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.mewori.app.R
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
+import com.mewori.app.ui.theme.MeworiThemeTokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Composable
+fun MediaAttachmentsSection(
+    attachments: List<MediaAttachment>,
+    onPickPhoto: () -> Unit,
+    onPickVideo: () -> Unit,
+    onCapturePhoto: () -> Unit,
+    onCaptureVideo: () -> Unit,
+    onOpenAttachment: (MediaAttachment) -> Unit,
+    onDeleteAttachment: (MediaAttachment) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MeworiThemeTokens.colors
+    var showCameraMenu by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 52.dp, end = 16.dp, top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onPickPhoto,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, colors.paperLine),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PhotoLibrary,
+                    contentDescription = null,
+                    tint = colors.sakuraDeep,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(id = R.string.media_add_photo),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.inkPrimary,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+
+            OutlinedButton(
+                onClick = onPickVideo,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, colors.paperLine),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Videocam,
+                    contentDescription = null,
+                    tint = colors.sakuraDeep,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(id = R.string.media_add_video),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.inkPrimary,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+
+            Box {
+                Surface(
+                    shape = CircleShape,
+                    color = colors.sakuraSoft,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    IconButton(onClick = { showCameraMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.PhotoCamera,
+                            contentDescription = stringResource(id = R.string.cd_camera_media),
+                            tint = colors.sakuraDeep,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                DropdownMenu(
+                    expanded = showCameraMenu,
+                    onDismissRequest = { showCameraMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(id = R.string.media_take_photo)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.PhotoCamera,
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            showCameraMenu = false
+                            onCapturePhoto()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(id = R.string.media_record_video)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Videocam,
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = {
+                            showCameraMenu = false
+                            onCaptureVideo()
+                        },
+                    )
+                }
+            }
+        }
+
+        if (attachments.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(end = 8.dp),
+            ) {
+                items(
+                    items = attachments,
+                    key = { it.id },
+                ) { item ->
+                    MediaThumbnailCard(
+                        attachment = item,
+                        onClick = { onOpenAttachment(item) },
+                        onDelete = { onDeleteAttachment(item) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaThumbnailCard(
+    attachment: MediaAttachment,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    val previewPath = if (attachment.type == MediaType.VIDEO) {
+        attachment.thumbnailPath
+    } else {
+        attachment.filePath
+    }
+
+    val bitmap by produceState<Bitmap?>(initialValue = null, previewPath) {
+        value = if (previewPath.isNullOrBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                decodeSampledBitmap(previewPath, 320)
+            }
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.paperElevated,
+        border = BorderStroke(1.dp, colors.paperLine),
+        modifier = Modifier
+            .size(104.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val loaded = bitmap
+            if (loaded != null) {
+                Image(
+                    bitmap = loaded.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.sakuraSoft.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (attachment.type == MediaType.VIDEO) {
+                            Icons.Outlined.Videocam
+                        } else {
+                            Icons.Outlined.PhotoLibrary
+                        },
+                        contentDescription = null,
+                        tint = colors.sakuraDeep,
+                        modifier = Modifier.size(30.dp),
+                    )
+                }
+            }
+
+            if (attachment.type == MediaType.VIDEO) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayCircleFilled,
+                        contentDescription = stringResource(id = R.string.cd_play_video),
+                        tint = Color.White,
+                        modifier = Modifier.size(38.dp),
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(id = R.string.cd_delete_media),
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MediaViewerDialog(
+    attachment: MediaAttachment,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.94f)),
+        ) {
+            when (attachment.type) {
+                MediaType.PHOTO -> {
+                    val bitmap by produceState<Bitmap?>(initialValue = null, attachment.filePath) {
+                        value = withContext(Dispatchers.IO) {
+                            decodeSampledBitmap(attachment.filePath, 1600)
+                        }
+                    }
+                    var scale by remember { mutableFloatStateOf(1f) }
+                    var offsetX by remember { mutableFloatStateOf(0f) }
+                    var offsetY by remember { mutableFloatStateOf(0f) }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    val nextScale = (scale * zoom).coerceIn(1f, 4f)
+                                    scale = nextScale
+                                    if (nextScale > 1f) {
+                                        offsetX += pan.x
+                                        offsetY += pan.y
+                                    } else {
+                                        offsetX = 0f
+                                        offsetY = 0f
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val loaded = bitmap
+                        if (loaded != null) {
+                            Image(
+                                bitmap = loaded.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                        translationX = offsetX
+                                        translationY = offsetY
+                                    },
+                            )
+                        }
+                    }
+                }
+
+                MediaType.VIDEO -> {
+                    AndroidView(
+                        factory = { ctx ->
+                            VideoView(ctx).apply {
+                                val controller = MediaController(ctx)
+                                controller.setAnchorView(this)
+                                setMediaController(controller)
+                                setVideoURI(Uri.fromFile(File(attachment.filePath)))
+                                setOnPreparedListener { mp ->
+                                    mp.isLooping = false
+                                    start()
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.Center),
+                    )
+                }
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f)),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(id = R.string.action_close),
+                    tint = Color.White,
+                )
+            }
+        }
+    }
+}
+
+private fun decodeSampledBitmap(path: String, maxDimension: Int): Bitmap? {
+    val file = File(path)
+    if (!file.exists()) return null
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while ((bounds.outWidth / sample) > maxDimension || (bounds.outHeight / sample) > maxDimension) {
+            sample *= 2
+        }
+        BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
+}

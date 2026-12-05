@@ -172,4 +172,19 @@
     <string name="settings_about_section">About</string>
     <string name="settings_version_label">Mewori v%1$s</string>
     <string name="settings_offline_note">100% offline. Your notes, drawings, and voice memos stay only on your device.</string>
+
+    <string name="media_add_photo">Photo</string>
+    <string name="media_add_video">Video</string>
+    <string name="media_take_photo">Take Photo</string>
+    <string name="media_record_video">Record Video</string>
+    <string name="cd_camera_media">Camera</string>
+    <string name="cd_play_video">Play video</string>
+    <string name="cd_delete_media">Delete media</string>
+
+    <string name="cd_sticker_rotate_left">Rotate left</string>
+    <string name="cd_sticker_rotate_right">Rotate right</string>
+    <string name="cd_sticker_flip">Flip horizontally</string>
+    <string name="cd_sticker_reset">Reset sticker</string>
+    <string name="cd_sticker_scale_down">Make smaller</string>
+    <string name="cd_sticker_scale_up">Make larger</string>
 </resources>

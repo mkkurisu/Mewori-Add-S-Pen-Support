@@ -3,6 +3,7 @@ package com.mewori.app.core.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -13,9 +14,11 @@ import java.io.FileOutputStream
 object LocalPhotoStorage {
 
     private const val FOLDER_NAME = "page_images"
+    private const val NOTE_MEDIA_FOLDER = "note_media"
     private const val VOICE_FOLDER_NAME = "voice_notes"
     private const val CAMERA_CACHE_FOLDER = "camera_captures"
     private const val MAX_DIMENSION_PX = 1600
+    private const val MAX_THUMB_PX = 480
 
     fun createCameraCaptureUri(context: Context): Pair<Uri, File> {
         val cacheDir = File(context.cacheDir, CAMERA_CACHE_FOLDER).apply { mkdirs() }
@@ -28,14 +31,26 @@ object LocalPhotoStorage {
         return uri to photoFile
     }
 
+    fun createCameraVideoUri(context: Context): Pair<Uri, File> {
+        val cacheDir = File(context.cacheDir, CAMERA_CACHE_FOLDER).apply { mkdirs() }
+        val videoFile = File(cacheDir, "vid_${System.currentTimeMillis()}.mp4")
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            videoFile,
+        )
+        return uri to videoFile
+    }
+
     suspend fun importPickedImage(
         context: Context,
         sourceUri: Uri,
         epochDay: Long,
+        folderName: String = FOLDER_NAME,
     ): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val dir = File(context.filesDir, FOLDER_NAME).apply { mkdirs() }
-            val targetFile = File(dir, "day_${epochDay}_${System.currentTimeMillis()}.jpg")
+            val dir = File(context.filesDir, folderName).apply { mkdirs() }
+            val targetFile = File(dir, "img_${epochDay}_${System.currentTimeMillis()}.jpg")
 
             val boundsOptions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(sourceUri)?.use { stream ->
@@ -58,6 +73,37 @@ object LocalPhotoStorage {
             }
             bitmap.recycle()
             targetFile.absolutePath
+        }.getOrNull()
+    }
+
+    suspend fun importNotePhoto(
+        context: Context,
+        sourceUri: Uri,
+        epochDay: Long,
+    ): String? = importPickedImage(context, sourceUri, epochDay, NOTE_MEDIA_FOLDER)
+
+    suspend fun importNoteVideo(
+        context: Context,
+        sourceUri: Uri,
+        epochDay: Long,
+    ): Pair<String, String?>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.filesDir, NOTE_MEDIA_FOLDER).apply { mkdirs() }
+            val ts = System.currentTimeMillis()
+            val targetFile = File(dir, "vid_${epochDay}_$ts.mp4")
+
+            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    input.copyTo(output)
+                }
+            } ?: return@withContext null
+
+            val thumbPath = extractVideoThumbnail(
+                videoPath = targetFile.absolutePath,
+                targetDir = dir,
+                fileName = "thumb_${epochDay}_$ts.jpg",
+            )
+            targetFile.absolutePath to thumbPath
         }.getOrNull()
     }
 
@@ -84,6 +130,56 @@ object LocalPhotoStorage {
             val file = File(path)
             if (file.exists()) file.delete()
         }
+    }
+
+    suspend fun deleteLocalFiles(vararg paths: String?) = withContext(Dispatchers.IO) {
+        paths.forEach { path ->
+            if (!path.isNullOrBlank()) {
+                runCatching {
+                    val file = File(path)
+                    if (file.exists()) file.delete()
+                }
+            }
+        }
+    }
+
+    private fun extractVideoThumbnail(
+        videoPath: String,
+        targetDir: File,
+        fileName: String,
+    ): String? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(videoPath)
+            val frame = retriever.getFrameAtTime(500_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: retriever.frameAtTime
+                ?: return null
+            val scaled = scaleBitmapDown(frame, MAX_THUMB_PX)
+            val thumbFile = File(targetDir, fileName)
+            FileOutputStream(thumbFile).use { out ->
+                scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            }
+            if (scaled !== frame) scaled.recycle()
+            frame.recycle()
+            thumbFile.absolutePath
+        } catch (_: Throwable) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun scaleBitmapDown(bitmap: Bitmap, maxDim: Int): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= maxDim && h <= maxDim) return bitmap
+        val ratio = maxDim.toFloat() / maxOf(w, h).toFloat()
+        return Bitmap.createScaledBitmap(
+            bitmap,
+            (w * ratio).toInt().coerceAtLeast(1),
+            (h * ratio).toInt().coerceAtLeast(1),
+            true,
+        )
     }
 
     private fun calculateInSampleSize(width: Int, height: Int, maxDimension: Int): Int {

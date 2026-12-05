@@ -172,4 +172,19 @@
     <string name="settings_about_section">Hakkında</string>
     <string name="settings_version_label">Mewori v%1$s</string>
     <string name="settings_offline_note">Tamamen çevrimdışı çalışır. Notların, çizimlerin ve ses kayıtların yalnızca cihazında saklanır.</string>
+
+    <string name="media_add_photo">Fotoğraf</string>
+    <string name="media_add_video">Video</string>
+    <string name="media_take_photo">Fotoğraf Çek</string>
+    <string name="media_record_video">Video Çek</string>
+    <string name="cd_camera_media">Kamera</string>
+    <string name="cd_play_video">Videoyu oynat</string>
+    <string name="cd_delete_media">Medyayı sil</string>
+
+    <string name="cd_sticker_rotate_left">Sola döndür</string>
+    <string name="cd_sticker_rotate_right">Sağa döndür</string>
+    <string name="cd_sticker_flip">Yatay çevir</string>
+    <string name="cd_sticker_reset">Çıkartmayı sıfırla</string>
+    <string name="cd_sticker_scale_down">Küçült</string>
+    <string name="cd_sticker_scale_up">Büyüt</string>
 </resources>

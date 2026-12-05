@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,12 +24,24 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.RotateLeft
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Flip
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -63,6 +75,7 @@ fun StickerPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
+    val isDarkTheme = MeworiThemeTokens.isDarkTheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -86,37 +99,41 @@ fun StickerPickerSheet(
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.height(240.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
             ) {
                 items(
                     items = StickerCatalog.allStickers,
                     key = { it.id },
-                ) { sticker ->
+                ) { asset ->
                     Surface(
                         shape = MaterialTheme.shapes.medium,
                         color = colors.paperElevated,
                         border = BorderStroke(1.dp, colors.paperLine),
-                        modifier = Modifier.clickable {
-                            onSelectSticker(sticker)
-                            onDismiss()
-                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onSelectSticker(asset)
+                                onDismiss()
+                            },
                     ) {
                         Column(
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Image(
-                                painter = painterResource(id = sticker.drawableRes),
-                                contentDescription = stringResource(id = sticker.labelRes),
-                                modifier = Modifier.size(56.dp),
+                                painter = painterResource(id = asset.resolveDrawableRes(isDarkTheme)),
+                                contentDescription = stringResource(id = asset.labelRes),
+                                modifier = Modifier.size(58.dp),
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = stringResource(id = sticker.labelRes),
-                                style = MaterialTheme.typography.labelSmall,
+                                text = stringResource(id = asset.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
                                 color = colors.inkSecondary,
                             )
                         }
@@ -138,6 +155,8 @@ fun StickerCanvasLayer(
     if (stickers.isEmpty()) return
 
     var selectedStickerId by remember { mutableStateOf<Long?>(null) }
+    val colors = MeworiThemeTokens.colors
+    val isDarkTheme = MeworiThemeTokens.isDarkTheme
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -157,7 +176,6 @@ fun StickerCanvasLayer(
                 mutableFloatStateOf(placed.rotationDegrees)
             }
 
-            val colors = MeworiThemeTokens.colors
             val offsetX = (normX * containerW - halfBasePx).roundToInt()
             val offsetY = (normY * containerH - halfBasePx).roundToInt()
 
@@ -192,13 +210,13 @@ fun StickerCanvasLayer(
                                         },
                                     )
                                 }
-                                .pointerInput(placed.id, containerW, containerH) {
+                                .pointerInput(placed.id, placed.flipX, containerW, containerH) {
                                     detectTransformGestures { _, pan, zoom, rotationChange ->
                                         selectedStickerId = placed.id
                                         normX = (normX + pan.x / containerW).coerceIn(0.05f, 0.95f)
                                         normY = (normY + pan.y / containerH).coerceIn(0.05f, 0.95f)
                                         scale = (scale * zoom).coerceIn(0.45f, 2.5f)
-                                        rotation = (rotation + rotationChange) % 360f
+                                        rotation = normalizeAngle(rotation + rotationChange)
                                         onStickerTransformed(
                                             placed.copy(
                                                 normalizedX = normX,
@@ -216,11 +234,14 @@ fun StickerCanvasLayer(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(id = asset.resolveDrawableRes(MeworiThemeTokens.isDarkTheme)),
+                    painter = painterResource(id = asset.resolveDrawableRes(isDarkTheme)),
                     contentDescription = stringResource(id = asset.labelRes),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(6.dp),
+                        .padding(6.dp)
+                        .graphicsLayer {
+                            scaleX = if (placed.flipX) -1f else 1f
+                        },
                 )
 
                 if (isSelected) {
@@ -246,5 +267,241 @@ fun StickerCanvasLayer(
                 }
             }
         }
+
+        val activeSticker = if (isEditable) {
+            stickers.firstOrNull { it.id == selectedStickerId }
+        } else {
+            null
+        }
+
+        if (activeSticker != null) {
+            StickerControlBar(
+                sticker = activeSticker,
+                onUpdate = onStickerTransformed,
+                onDelete = {
+                    selectedStickerId = null
+                    onDeleteSticker(activeSticker.id)
+                },
+                onDone = { selectedStickerId = null },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
     }
+}
+
+@Composable
+private fun StickerControlBar(
+    sticker: PlacedSticker,
+    onUpdate: (PlacedSticker) -> Unit,
+    onDelete: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MeworiThemeTokens.colors
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = colors.paperSurface.copy(alpha = 0.96f),
+        border = BorderStroke(1.dp, colors.paperLine),
+        shadowElevation = 6.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(
+                        onClick = {
+                            onUpdate(
+                                sticker.copy(
+                                    rotationDegrees = normalizeAngle(sticker.rotationDegrees - 15f),
+                                ),
+                            )
+                        },
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.RotateLeft,
+                            contentDescription = stringResource(id = R.string.cd_sticker_rotate_left),
+                            tint = colors.inkPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            onUpdate(
+                                sticker.copy(
+                                    rotationDegrees = normalizeAngle(sticker.rotationDegrees + 15f),
+                                ),
+                            )
+                        },
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.RotateRight,
+                            contentDescription = stringResource(id = R.string.cd_sticker_rotate_right),
+                            tint = colors.inkPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = { onUpdate(sticker.copy(flipX = !sticker.flipX)) },
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (sticker.flipX) colors.sakuraSoft else colors.paperSurface,
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Flip,
+                            contentDescription = stringResource(id = R.string.cd_sticker_flip),
+                            tint = if (sticker.flipX) colors.sakuraDeep else colors.inkPrimary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            onUpdate(
+                                sticker.copy(
+                                    scale = 1.0f,
+                                    rotationDegrees = 0f,
+                                    flipX = false,
+                                ),
+                            )
+                        },
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(id = R.string.cd_sticker_reset),
+                            tint = colors.inkSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(id = R.string.cd_delete_sticker),
+                            tint = colors.alarmCoral,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onDone,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.sakuraDeep),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = stringResource(id = R.string.action_ok),
+                            tint = colors.paperElevated,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                IconButton(
+                    onClick = {
+                        onUpdate(sticker.copy(scale = (sticker.scale - 0.15f).coerceIn(0.45f, 2.5f)))
+                    },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = stringResource(id = R.string.cd_sticker_scale_down),
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Slider(
+                    value = sticker.scale.coerceIn(0.45f, 2.5f),
+                    onValueChange = { next ->
+                        onUpdate(sticker.copy(scale = next.coerceIn(0.45f, 2.5f)))
+                    },
+                    valueRange = 0.45f..2.5f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.sakuraDeep,
+                        activeTrackColor = colors.sakuraDeep,
+                        inactiveTrackColor = colors.paperLine,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = {
+                        onUpdate(sticker.copy(scale = (sticker.scale + 0.15f).coerceIn(0.45f, 2.5f)))
+                    },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(id = R.string.cd_sticker_scale_up),
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "${sticker.rotationDegrees.roundToInt()}°",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.inkSecondary,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+                Slider(
+                    value = normalizeAngle(sticker.rotationDegrees),
+                    onValueChange = { next ->
+                        onUpdate(sticker.copy(rotationDegrees = normalizeAngle(next)))
+                    },
+                    valueRange = -180f..180f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.sakuraDeep,
+                        activeTrackColor = colors.sakuraPink,
+                        inactiveTrackColor = colors.paperLine,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+private fun normalizeAngle(angle: Float): Float {
+    var result = angle % 360f
+    if (result > 180f) result -= 360f
+    if (result < -180f) result += 360f
+    return result
 }

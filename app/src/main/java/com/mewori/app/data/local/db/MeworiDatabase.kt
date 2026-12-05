@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import com.mewori.app.data.local.db.dao.AlarmHistoryDao
 import com.mewori.app.data.local.db.dao.DailyPageDao
 import com.mewori.app.data.local.db.dao.ExtraPageDao
+import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
@@ -13,6 +14,7 @@ import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import com.mewori.app.data.local.db.entity.AlarmHistoryEntity
 import com.mewori.app.data.local.db.entity.DailyPageEntity
 import com.mewori.app.data.local.db.entity.ExtraPageEntity
+import com.mewori.app.data.local.db.entity.MediaAttachmentEntity
 import com.mewori.app.data.local.db.entity.PageDrawingEntity
 import com.mewori.app.data.local.db.entity.SpecialDayEntity
 import com.mewori.app.data.local.db.entity.StickerPlacementEntity
@@ -29,8 +31,9 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
         StickerPlacementEntity::class,
         VoiceNoteEntity::class,
         ExtraPageEntity::class,
+        MediaAttachmentEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class MeworiDatabase : RoomDatabase() {
@@ -42,6 +45,7 @@ abstract class MeworiDatabase : RoomDatabase() {
     abstract fun stickerPlacementDao(): StickerPlacementDao
     abstract fun voiceNoteDao(): VoiceNoteDao
     abstract fun extraPageDao(): ExtraPageDao
+    abstract fun mediaAttachmentDao(): MediaAttachmentDao
 
     companion object {
         const val DATABASE_NAME = "mewori.db"

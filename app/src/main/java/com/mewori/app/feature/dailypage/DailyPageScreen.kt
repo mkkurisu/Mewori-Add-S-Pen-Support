@@ -87,9 +87,13 @@ import com.mewori.app.core.util.LocalPhotoStorage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.ExtraPage
+import com.mewori.app.domain.model.MediaAttachment
+import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
+import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
+import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
 import com.mewori.app.feature.dailypage.components.PageStyleSheet
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
@@ -107,6 +111,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
+private enum class PendingCameraTarget {
+    PAGE_BACKGROUND,
+    NOTE_PHOTO,
+    NOTE_VIDEO,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DailyPageScreen(
@@ -122,6 +132,7 @@ fun DailyPageScreen(
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showStyleSheet by remember { mutableStateOf(false) }
     var showStickerSheet by remember { mutableStateOf(false) }
+    var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
     var permissionStatus by remember { mutableStateOf(AlarmPermissionHelper.checkStatus(context)) }
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
@@ -131,6 +142,7 @@ fun DailyPageScreen(
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
 
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCameraTarget by remember { mutableStateOf(PendingCameraTarget.PAGE_BACKGROUND) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -250,21 +262,102 @@ fun DailyPageScreen(
         }
     }
 
+    val notePhotoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val savedPath = LocalPhotoStorage.importNotePhoto(context, uri, epochDay)
+                if (savedPath != null) {
+                    viewModel.onAddMediaAttachment(type = MediaType.PHOTO, filePath = savedPath)
+                }
+            }
+        }
+    }
+
+    val noteVideoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val imported = LocalPhotoStorage.importNoteVideo(context, uri, epochDay)
+                if (imported != null) {
+                    viewModel.onAddMediaAttachment(
+                        type = MediaType.VIDEO,
+                        filePath = imported.first,
+                        thumbnailPath = imported.second,
+                    )
+                }
+            }
+        }
+    }
+
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
     ) { success ->
         val uri = pendingCameraUri
+        val target = pendingCameraTarget
         pendingCameraUri = null
         if (success && uri != null) {
-            val previousPath = uiState.page.backgroundImageUri
+            val epochDay = uiState.epochDay
+            when (target) {
+                PendingCameraTarget.PAGE_BACKGROUND -> {
+                    val previousPath = uiState.page.backgroundImageUri
+                    scope.launch {
+                        val savedPath = LocalPhotoStorage.importPickedImage(context, uri, epochDay)
+                        if (savedPath != null) {
+                            viewModel.onBackgroundImageChanged(savedPath)
+                            LocalPhotoStorage.deleteLocalImage(previousPath)
+                        }
+                    }
+                }
+
+                PendingCameraTarget.NOTE_PHOTO -> {
+                    scope.launch {
+                        val savedPath = LocalPhotoStorage.importNotePhoto(context, uri, epochDay)
+                        if (savedPath != null) {
+                            viewModel.onAddMediaAttachment(type = MediaType.PHOTO, filePath = savedPath)
+                        }
+                    }
+                }
+
+                PendingCameraTarget.NOTE_VIDEO -> Unit
+            }
+        }
+    }
+
+    val captureVideoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CaptureVideo(),
+    ) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) {
             val epochDay = uiState.epochDay
             scope.launch {
-                val savedPath = LocalPhotoStorage.importPickedImage(context, uri, epochDay)
-                if (savedPath != null) {
-                    viewModel.onBackgroundImageChanged(savedPath)
-                    LocalPhotoStorage.deleteLocalImage(previousPath)
+                val imported = LocalPhotoStorage.importNoteVideo(context, uri, epochDay)
+                if (imported != null) {
+                    viewModel.onAddMediaAttachment(
+                        type = MediaType.VIDEO,
+                        filePath = imported.first,
+                        thumbnailPath = imported.second,
+                    )
                 }
             }
+        }
+    }
+
+    fun launchCameraForTarget(target: PendingCameraTarget) {
+        pendingCameraTarget = target
+        if (target == PendingCameraTarget.NOTE_VIDEO) {
+            val (uri, _) = LocalPhotoStorage.createCameraVideoUri(context)
+            pendingCameraUri = uri
+            captureVideoLauncher.launch(uri)
+        } else {
+            val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
+            pendingCameraUri = uri
+            takePictureLauncher.launch(uri)
         }
     }
 
@@ -272,9 +365,20 @@ fun DailyPageScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
-            pendingCameraUri = uri
-            takePictureLauncher.launch(uri)
+            launchCameraForTarget(pendingCameraTarget)
+        }
+    }
+
+    fun requestCameraAndLaunch(target: PendingCameraTarget) {
+        pendingCameraTarget = target
+        val hasCam = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasCam) {
+            launchCameraForTarget(target)
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -504,6 +608,9 @@ fun DailyPageScreen(
                     val pageStickers = remember(uiState.stickers, pageIndex) {
                         uiState.stickers.filter { it.pageIndex == pageIndex }
                     }
+                    val pageMedia = remember(uiState.mediaAttachments, pageIndex) {
+                        uiState.mediaAttachments.filter { it.pageIndex == pageIndex }
+                    }
                     val pageStrokes = if (pageSlot == 0) {
                         uiState.mainPageStrokes
                     } else {
@@ -527,6 +634,7 @@ fun DailyPageScreen(
 
                             MainDailyPageContent(
                                 uiState = uiState,
+                                pageMedia = pageMedia,
                                 activeFontFamily = activeFontFamily,
                                 isDrawMode = isDrawMode,
                                 isRecording = isRecording,
@@ -597,6 +705,20 @@ fun DailyPageScreen(
                                     }
                                     viewModel.onDeleteVoiceNote(item)
                                 },
+                                onPickNotePhoto = {
+                                    notePhotoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                    )
+                                },
+                                onPickNoteVideo = {
+                                    noteVideoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                                    )
+                                },
+                                onCaptureNotePhoto = { requestCameraAndLaunch(PendingCameraTarget.NOTE_PHOTO) },
+                                onCaptureNoteVideo = { requestCameraAndLaunch(PendingCameraTarget.NOTE_VIDEO) },
+                                onOpenMedia = { viewingMedia = it },
+                                onDeleteMedia = viewModel::onDeleteMediaAttachment,
                                 onNoteTextChange = viewModel::onPageNoteTextChange,
                             )
                         } else {
@@ -604,8 +726,23 @@ fun DailyPageScreen(
                             if (extraPage != null) {
                                 ExtraDailyPageContent(
                                     extraPage = extraPage,
+                                    pageMedia = pageMedia,
                                     activeFontFamily = activeFontFamily,
                                     isDrawMode = isDrawMode,
+                                    onPickNotePhoto = {
+                                        notePhotoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    },
+                                    onPickNoteVideo = {
+                                        noteVideoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                                        )
+                                    },
+                                    onCaptureNotePhoto = { requestCameraAndLaunch(PendingCameraTarget.NOTE_PHOTO) },
+                                    onCaptureNoteVideo = { requestCameraAndLaunch(PendingCameraTarget.NOTE_VIDEO) },
+                                    onOpenMedia = { viewingMedia = it },
+                                    onDeleteMedia = viewModel::onDeleteMediaAttachment,
                                     onNoteTextChange = { text ->
                                         viewModel.onExtraPageNoteTextChange(extraPage.pageIndex, text)
                                     },
@@ -695,6 +832,13 @@ fun DailyPageScreen(
         }
     }
 
+    viewingMedia?.let { media ->
+        MediaViewerDialog(
+            attachment = media,
+            onDismiss = { viewingMedia = null },
+        )
+    }
+
     if (showStickerSheet) {
         StickerPickerSheet(
             onSelectSticker = viewModel::onAddSticker,
@@ -715,17 +859,7 @@ fun DailyPageScreen(
                 )
             },
             onTakeCameraPhoto = {
-                val hasCam = ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.CAMERA,
-                ) == PackageManager.PERMISSION_GRANTED
-                if (hasCam) {
-                    val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
-                    pendingCameraUri = uri
-                    takePictureLauncher.launch(uri)
-                } else {
-                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                }
+                requestCameraAndLaunch(PendingCameraTarget.PAGE_BACKGROUND)
             },
             onRemovePhoto = {
                 val previous = uiState.page.backgroundImageUri
@@ -818,6 +952,7 @@ fun DailyPageScreen(
 @Composable
 private fun MainDailyPageContent(
     uiState: DailyPageUiState,
+    pageMedia: List<MediaAttachment>,
     activeFontFamily: FontFamily,
     isDrawMode: Boolean,
     isRecording: Boolean,
@@ -831,6 +966,12 @@ private fun MainDailyPageContent(
     onAttachAudioFile: () -> Unit,
     onTogglePlay: (com.mewori.app.domain.model.VoiceNoteItem) -> Unit,
     onDeleteVoiceNote: (com.mewori.app.domain.model.VoiceNoteItem) -> Unit,
+    onPickNotePhoto: () -> Unit,
+    onPickNoteVideo: () -> Unit,
+    onCaptureNotePhoto: () -> Unit,
+    onCaptureNoteVideo: () -> Unit,
+    onOpenMedia: (MediaAttachment) -> Unit,
+    onDeleteMedia: (MediaAttachment) -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
@@ -838,7 +979,7 @@ private fun MainDailyPageContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         userScrollEnabled = !isDrawMode,
-        contentPadding = PaddingValues(bottom = 160.dp),
+        contentPadding = PaddingValues(bottom = 180.dp),
     ) {
         items(
             items = uiState.specialDays,
@@ -902,6 +1043,18 @@ private fun MainDailyPageContent(
             )
         }
 
+        item(key = "media_attachments") {
+            MediaAttachmentsSection(
+                attachments = pageMedia,
+                onPickPhoto = onPickNotePhoto,
+                onPickVideo = onPickNoteVideo,
+                onCapturePhoto = onCaptureNotePhoto,
+                onCaptureVideo = onCaptureNoteVideo,
+                onOpenAttachment = onOpenMedia,
+                onDeleteAttachment = onDeleteMedia,
+            )
+        }
+
         item(key = "freeform_note") {
             Box(
                 modifier = Modifier
@@ -936,8 +1089,15 @@ private fun MainDailyPageContent(
 @Composable
 private fun ExtraDailyPageContent(
     extraPage: ExtraPage,
+    pageMedia: List<MediaAttachment>,
     activeFontFamily: FontFamily,
     isDrawMode: Boolean,
+    onPickNotePhoto: () -> Unit,
+    onPickNoteVideo: () -> Unit,
+    onCaptureNotePhoto: () -> Unit,
+    onCaptureNoteVideo: () -> Unit,
+    onOpenMedia: (MediaAttachment) -> Unit,
+    onDeleteMedia: (MediaAttachment) -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
@@ -947,9 +1107,23 @@ private fun ExtraDailyPageContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState, enabled = !isDrawMode)
-            .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 160.dp),
+            .padding(bottom = 180.dp),
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        MediaAttachmentsSection(
+            attachments = pageMedia,
+            onPickPhoto = onPickNotePhoto,
+            onPickVideo = onPickNoteVideo,
+            onCapturePhoto = onCaptureNotePhoto,
+            onCaptureVideo = onCaptureNoteVideo,
+            onOpenAttachment = onOpenMedia,
+            onDeleteAttachment = onDeleteMedia,
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 52.dp, end = 20.dp, top = 20.dp),
+        ) {
             if (extraPage.noteText.isEmpty()) {
                 Text(
                     text = stringResource(id = R.string.daily_page_extra_hint),

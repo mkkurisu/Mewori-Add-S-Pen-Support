@@ -27,4 +27,6 @@ data class StickerPlacementEntity(
     val scale: Float = 1.0f,
     @ColumnInfo(name = "rotation_degrees")
     val rotationDegrees: Float = 0f,
+    @ColumnInfo(name = "flip_x")
+    val flipX: Boolean = false,
 )
