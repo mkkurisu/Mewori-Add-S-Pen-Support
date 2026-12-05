@@ -106,9 +106,9 @@ class DiaryEntryViewModel @Inject constructor(
                     title = title,
                     content = content,
                     mood = mood,
-                )
-            MeworiWidgetProvider.requestUpdate(appContext),
+                ),
             )
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 

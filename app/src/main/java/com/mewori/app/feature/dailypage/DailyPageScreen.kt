@@ -629,7 +629,7 @@ fun DailyPageScreen(
                                 onDeleteSpecialDay = viewModel::onDeleteSpecialDay,
                                 onToggleTaskCompleted = { task ->
                                         if (uiState.pageTurnSoundEnabled && !task.isCompleted) {
-                                            soundPlayer.playCheckComplete()
+                                            pageTurnSoundPlayer.playCheckComplete()
                                         }
                                         viewModel.onToggleTaskCompleted(task)
                                     },
@@ -763,9 +763,9 @@ fun DailyPageScreen(
                             onStrokeSound = { tool, isStart ->
                                 if (uiState.pageTurnSoundEnabled) {
                                     if (tool == com.mewori.app.domain.model.PenToolType.ERASER) {
-                                        soundPlayer.playEraser(force = isStart)
+                                        pageTurnSoundPlayer.playEraser(force = isStart)
                                     } else {
-                                        soundPlayer.playPencil(force = isStart)
+                                        pageTurnSoundPlayer.playPencil(force = isStart)
                                     }
                                 }
                             },
@@ -849,7 +849,7 @@ fun DailyPageScreen(
     if (showStickerSheet) {
         StickerPickerSheet(
             onSelectSticker = { sticker ->
-                if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
+                if (uiState.pageTurnSoundEnabled) pageTurnSoundPlayer.playSoftPop()
                 viewModel.onAddSticker(sticker)
             },
             onDismiss = { showStickerSheet = false },
@@ -912,7 +912,7 @@ fun DailyPageScreen(
         onColorChange = viewModel::onEditorColorChange,
         onSaveClick = {
             if (uiState.pageTurnSoundEnabled && uiState.editorState.title.isNotBlank()) {
-                soundPlayer.playCheckComplete()
+                pageTurnSoundPlayer.playCheckComplete()
             }
             viewModel.onSaveEditorTask()
         },
@@ -942,7 +942,7 @@ fun DailyPageScreen(
         onColorChange = viewModel::onSpecialDayColorChange,
         onSave = {
             if (uiState.pageTurnSoundEnabled && uiState.specialDayEditorState.title.isNotBlank()) {
-                soundPlayer.playCheckComplete()
+                pageTurnSoundPlayer.playCheckComplete()
             }
             viewModel.onSaveSpecialDay()
         },
@@ -1074,7 +1074,6 @@ private fun MainDailyPageContent(
                 onCapturePhoto = onCaptureNotePhoto,
                 onCaptureVideo = onCaptureNoteVideo,
                 onOpenAttachment = onOpenMedia,
-                onUpdateCaption = onUpdateMediaCaption,
                 onUpdateCaption = onUpdateMediaCaption,
             onDeleteAttachment = onDeleteMedia,
             )
