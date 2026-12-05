@@ -36,7 +36,7 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
         MediaAttachmentEntity::class,
         DiaryEntryEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class MeworiDatabase : RoomDatabase() {

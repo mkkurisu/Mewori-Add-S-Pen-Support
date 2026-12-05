@@ -293,4 +293,8 @@
     <string name="battery_guide_huawei">On Huawei / Honor devices, open Battery &gt; App launch, switch Mewori to manual management, and allow background activity.</string>
     <string name="battery_guide_oppo">On Oppo / Realme / OnePlus devices, open App Management &gt; Mewori &gt; Battery usage and allow background activity and auto-launch.</string>
     <string name="battery_guide_generic">To prevent delayed alarms while asleep, set Mewori to Unrestricted under Battery Optimization settings.</string>
+
+    <string name="media_caption_add_short">Add note…</string>
+    <string name="media_caption_dialog_title">Photo Note</string>
+    <string name="media_caption_hint">Write a short caption…</string>
 </resources>

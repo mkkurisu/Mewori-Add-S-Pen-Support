@@ -119,4 +119,25 @@ class DomainModelsTest {
             StrokeHitTest.findTouchedStrokeIds(listOf(StrokePoint(0.4f, 0.21f)), listOf(stroke)),
         )
     }
+
+    @Test
+    fun specialDay_pastNonRepeating_returnsNull_whilePastRepeating_advancesForward() {
+        val today = LocalDate.of(2026, 12, 6)
+        val pastNonRepeat = SpecialDay(
+            id = 10L,
+            epochDay = LocalDate.of(2026, 12, 1).toEpochDay(),
+            title = "Tek seferlik",
+            repeatRule = SpecialDayRepeat.NONE,
+        )
+        assertEquals(null, pastNonRepeat.nextOccurrenceOnOrAfter(today))
+
+        val pastDaily = pastNonRepeat.copy(id = 11L, repeatRule = SpecialDayRepeat.DAILY)
+        assertEquals(today, pastDaily.nextOccurrenceOnOrAfter(today))
+
+        val pastWeekly = pastNonRepeat.copy(id = 12L, repeatRule = SpecialDayRepeat.WEEKLY)
+        assertEquals(LocalDate.of(2026, 12, 8), pastWeekly.nextOccurrenceOnOrAfter(today))
+
+        val pastMonthly = pastNonRepeat.copy(id = 13L, repeatRule = SpecialDayRepeat.MONTHLY)
+        assertEquals(LocalDate.of(2027, 1, 1), pastMonthly.nextOccurrenceOnOrAfter(today))
+    }
 }

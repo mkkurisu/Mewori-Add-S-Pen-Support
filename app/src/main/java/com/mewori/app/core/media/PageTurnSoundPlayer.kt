@@ -35,7 +35,7 @@ class PageTurnSoundPlayer(context: Context) {
     fun play() {
         val pool = soundPool ?: return
         if (!isLoaded || soundId == 0) return
-        pool.play(soundId, 0.55f, 0.55f, 1, 0, 1.0f)
+        pool.play(soundId, 0.26f, 0.26f, 1, 0, 1.0f)
     }
 
     fun release() {

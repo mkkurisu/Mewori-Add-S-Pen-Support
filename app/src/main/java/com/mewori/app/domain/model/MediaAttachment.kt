@@ -18,5 +18,6 @@ data class MediaAttachment(
     val type: MediaType,
     val filePath: String,
     val thumbnailPath: String? = null,
+    val caption: String = "",
     val createdAtMillis: Long = System.currentTimeMillis(),
 )

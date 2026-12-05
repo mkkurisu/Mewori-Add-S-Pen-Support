@@ -28,20 +28,27 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayCircleFilled
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,6 +65,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -78,11 +87,13 @@ fun MediaAttachmentsSection(
     onCapturePhoto: () -> Unit,
     onCaptureVideo: () -> Unit,
     onOpenAttachment: (MediaAttachment) -> Unit,
+    onUpdateCaption: (Long, String) -> Unit,
     onDeleteAttachment: (MediaAttachment) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
     var showCameraMenu by remember { mutableStateOf(false) }
+    var captionEditingItem by remember { mutableStateOf<MediaAttachment?>(null) }
 
     Column(
         modifier = modifier
@@ -195,11 +206,23 @@ fun MediaAttachmentsSection(
                     MediaThumbnailCard(
                         attachment = item,
                         onClick = { onOpenAttachment(item) },
+                        onEditCaption = { captionEditingItem = item },
                         onDelete = { onDeleteAttachment(item) },
                     )
                 }
             }
         }
+    }
+
+    captionEditingItem?.let { item ->
+        MediaCaptionDialog(
+            initialCaption = item.caption,
+            onSave = { newCaption ->
+                onUpdateCaption(item.id, newCaption)
+                captionEditingItem = null
+            },
+            onDismiss = { captionEditingItem = null },
+        )
     }
 }
 
@@ -207,6 +230,7 @@ fun MediaAttachmentsSection(
 private fun MediaThumbnailCard(
     attachment: MediaAttachment,
     onClick: () -> Unit,
+    onEditCaption: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
@@ -227,7 +251,7 @@ private fun MediaThumbnailCard(
     }
 
     val tiltDegrees = remember(attachment.id) {
-        if (attachment.id % 2L == 0L) -1.8f else 1.6f
+        if (attachment.id % 2L == 0L) -1.6f else 1.5f
     }
     val tapeColor = remember(attachment.id, colors) {
         when ((attachment.id % 3L).toInt()) {
@@ -248,9 +272,7 @@ private fun MediaThumbnailCard(
             color = colors.paperElevated,
             border = BorderStroke(1.2.dp, colors.sakuraPink.copy(alpha = 0.55f)),
             shadowElevation = 3.dp,
-            modifier = Modifier
-                .width(114.dp)
-                .clickable(onClick = onClick),
+            modifier = Modifier.width(120.dp),
         ) {
             Column(
                 modifier = Modifier.padding(start = 7.dp, end = 7.dp, top = 9.dp, bottom = 7.dp),
@@ -258,8 +280,9 @@ private fun MediaThumbnailCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(100.dp)
-                        .clip(RoundedCornerShape(10.dp)),
+                        .size(106.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onClick),
                 ) {
                     val loaded = bitmap
                     if (loaded != null) {
@@ -324,33 +347,42 @@ private fun MediaThumbnailCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onEditCaption)
+                        .padding(horizontal = 3.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(
-                        imageVector = if (attachment.type == MediaType.VIDEO) {
-                            Icons.Outlined.Videocam
-                        } else {
-                            Icons.Rounded.AutoAwesome
-                        },
-                        contentDescription = null,
-                        tint = colors.sakuraDeep.copy(alpha = 0.8f),
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Text(
-                        text = stringResource(
-                            id = if (attachment.type == MediaType.VIDEO) {
-                                R.string.media_add_video
-                            } else {
-                                R.string.media_add_photo
-                            },
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.inkMuted,
-                    )
+                    if (attachment.caption.isNotBlank()) {
+                        Text(
+                            text = attachment.caption,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = colors.sakuraDeep.copy(alpha = 0.75f),
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = stringResource(id = R.string.media_caption_add_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -367,10 +399,69 @@ private fun MediaThumbnailCard(
 }
 
 @Composable
-fun MediaViewerDialog(
-    attachment: MediaAttachment,
+private fun MediaCaptionDialog(
+    initialCaption: String,
+    onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = MeworiThemeTokens.colors
+    var text by remember(initialCaption) { mutableStateOf(initialCaption) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.paperSurface,
+        shape = MaterialTheme.shapes.large,
+        title = {
+            Text(
+                text = stringResource(id = R.string.media_caption_dialog_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.inkPrimary,
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { if (it.length <= 80) text = it },
+                placeholder = { Text(text = stringResource(id = R.string.media_caption_hint)) },
+                singleLine = false,
+                maxLines = 3,
+                shape = MaterialTheme.shapes.medium,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.sakuraDeep,
+                    unfocusedBorderColor = colors.paperLine,
+                    focusedContainerColor = colors.paperElevated,
+                    unfocusedContainerColor = colors.paperElevated,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(text) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.sakuraDeep,
+                    contentColor = colors.paperElevated,
+                ),
+            ) {
+                Text(text = stringResource(id = R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.action_cancel), color = colors.inkSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+fun MediaViewerDialog(
+    attachment: MediaAttachment,
+    onUpdateCaption: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var showCaptionEditor by remember { mutableStateOf(false) }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -449,21 +540,68 @@ fun MediaViewerDialog(
                 }
             }
 
-            IconButton(
-                onClick = onDismiss,
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f)),
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(id = R.string.action_close),
-                    tint = Color.White,
-                )
+                IconButton(
+                    onClick = { showCaptionEditor = true },
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f)),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(id = R.string.media_caption_dialog_title),
+                        tint = Color.White,
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f)),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(id = R.string.action_close),
+                        tint = Color.White,
+                    )
+                }
+            }
+
+            if (attachment.caption.isNotBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.Black.copy(alpha = 0.65f),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 24.dp, vertical = 28.dp)
+                        .clickable { showCaptionEditor = true },
+                ) {
+                    Text(
+                        text = attachment.caption,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
             }
         }
+    }
+
+    if (showCaptionEditor) {
+        MediaCaptionDialog(
+            initialCaption = attachment.caption,
+            onSave = { newCaption ->
+                onUpdateCaption(newCaption)
+                showCaptionEditor = false
+            },
+            onDismiss = { showCaptionEditor = false },
+        )
     }
 }
 

@@ -23,6 +23,8 @@ data class MediaAttachmentEntity(
     val filePath: String,
     @ColumnInfo(name = "thumbnail_path")
     val thumbnailPath: String? = null,
+    @ColumnInfo(name = "caption")
+    val caption: String = "",
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = System.currentTimeMillis(),
 )

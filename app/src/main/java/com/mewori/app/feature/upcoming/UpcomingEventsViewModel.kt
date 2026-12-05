@@ -15,7 +15,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +50,7 @@ data class UpcomingEventsUiState(
     val editorState: SpecialDayEditorState = SpecialDayEditorState(),
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UpcomingEventsViewModel @Inject constructor(
     private val specialDayRepository: SpecialDayRepository,
@@ -55,16 +58,17 @@ class UpcomingEventsViewModel @Inject constructor(
     private val alarmScheduler: AlarmScheduler,
 ) : ViewModel() {
 
+    private val todayFlow = MutableStateFlow(LocalDate.now())
     private val editorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
     private val editorStateFlow = MutableStateFlow(SpecialDayEditorState())
 
-    val uiState: StateFlow<UpcomingEventsUiState> = combine(
-        specialDayRepository.observeUpcoming(fromEpochDay = LocalDate.now().toEpochDay(), limit = 50),
-        userPreferencesDataStore.preferencesFlow,
-        editorEpochDayFlow,
-        editorStateFlow,
-    ) { upcomingEvents, prefs, editorEpochDay, editorState ->
-        val today = LocalDate.now()
+    val uiState: StateFlow<UpcomingEventsUiState> = todayFlow.flatMapLatest { today ->
+        combine(
+            specialDayRepository.observeUpcoming(fromEpochDay = today.toEpochDay(), limit = 200),
+            userPreferencesDataStore.preferencesFlow,
+            editorEpochDayFlow,
+            editorStateFlow,
+        ) { upcomingEvents, prefs, editorEpochDay, editorState ->
         val eventItems = upcomingEvents.map { event ->
             val nextDate = event.nextOccurrenceOnOrAfter(today) ?: LocalDate.ofEpochDay(event.epochDay)
             UpcomingTimelineItem.PlannedEvent(
@@ -107,11 +111,16 @@ class UpcomingEventsViewModel @Inject constructor(
             editorEpochDay = editorEpochDay,
             editorState = editorState,
         )
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = UpcomingEventsUiState(),
     )
+
+    fun onRefreshToday() {
+        todayFlow.value = LocalDate.now()
+    }
 
     fun onOpenNewEventEditor() {
         editorEpochDayFlow.value = LocalDate.now().toEpochDay()

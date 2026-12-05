@@ -36,6 +36,7 @@ interface ExtraPageRepository {
 interface MediaAttachmentRepository {
     fun observeAttachments(epochDay: Long): Flow<List<MediaAttachment>>
     suspend fun addAttachment(item: MediaAttachment): Long
+    suspend fun updateCaption(id: Long, caption: String)
     suspend fun deleteAttachment(item: MediaAttachment)
     suspend fun deleteAttachmentsForPage(epochDay: Long, pageIndex: Int)
 }

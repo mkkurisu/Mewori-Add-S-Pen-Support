@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -175,11 +176,13 @@ fun DailyPageScreen(
         }
     }
 
-    LaunchedEffect(uiState.activePageSlot, uiState.totalPages) {
-        val target = uiState.activePageSlot.coerceIn(0, (uiState.totalPages - 1).coerceAtLeast(0))
+    LaunchedEffect(uiState.pendingPageScrollSlot, uiState.totalPages) {
+        val pending = uiState.pendingPageScrollSlot ?: return@LaunchedEffect
+        val target = pending.coerceIn(0, (uiState.totalPages - 1).coerceAtLeast(0))
         if (pagerState.currentPage != target) {
             pagerState.animateScrollToPage(target)
         }
+        viewModel.onConsumePendingPageScroll()
     }
 
     val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
@@ -464,7 +467,8 @@ fun DailyPageScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .imePadding(),
         ) {
             Row(
                 modifier = Modifier
@@ -700,6 +704,7 @@ fun DailyPageScreen(
                                 onCaptureNotePhoto = { requestCameraAndLaunch(PendingCameraTarget.NOTE_PHOTO) },
                                 onCaptureNoteVideo = { requestCameraAndLaunch(PendingCameraTarget.NOTE_VIDEO) },
                                 onOpenMedia = { viewingMedia = it },
+                                onUpdateMediaCaption = viewModel::onUpdateMediaCaption,
                                 onDeleteMedia = viewModel::onDeleteMediaAttachment,
                                 onNoteTextChange = viewModel::onPageNoteTextChange,
                             )
@@ -725,7 +730,8 @@ fun DailyPageScreen(
                                     onCaptureNotePhoto = { requestCameraAndLaunch(PendingCameraTarget.NOTE_PHOTO) },
                                     onCaptureNoteVideo = { requestCameraAndLaunch(PendingCameraTarget.NOTE_VIDEO) },
                                     onOpenMedia = { viewingMedia = it },
-                                    onDeleteMedia = viewModel::onDeleteMediaAttachment,
+                                    onUpdateMediaCaption = viewModel::onUpdateMediaCaption,
+                                onDeleteMedia = viewModel::onDeleteMediaAttachment,
                                     onNoteTextChange = { text ->
                                         viewModel.onExtraPageNoteTextChange(extraPage.pageIndex, text)
                                     },
@@ -757,6 +763,7 @@ fun DailyPageScreen(
                     PageTurnStyle.HORIZONTAL_FLIP -> {
                         HorizontalPager(
                             state = pagerState,
+                            beyondViewportPageCount = 1,
                             userScrollEnabled = !isDrawMode,
                             modifier = Modifier.fillMaxSize(),
                         ) { pageSlot ->
@@ -781,6 +788,7 @@ fun DailyPageScreen(
                     PageTurnStyle.VERTICAL_SCROLL -> {
                         VerticalPager(
                             state = pagerState,
+                            beyondViewportPageCount = 1,
                             userScrollEnabled = !isDrawMode,
                             modifier = Modifier.fillMaxSize(),
                         ) { pageSlot ->
@@ -816,8 +824,10 @@ fun DailyPageScreen(
     }
 
     viewingMedia?.let { media ->
+        val latestMedia = uiState.mediaAttachments.firstOrNull { it.id == media.id } ?: media
         MediaViewerDialog(
-            attachment = media,
+            attachment = latestMedia,
+            onUpdateCaption = { caption -> viewModel.onUpdateMediaCaption(latestMedia.id, caption) },
             onDismiss = { viewingMedia = null },
         )
     }
@@ -954,6 +964,7 @@ private fun MainDailyPageContent(
     onCaptureNotePhoto: () -> Unit,
     onCaptureNoteVideo: () -> Unit,
     onOpenMedia: (MediaAttachment) -> Unit,
+    onUpdateMediaCaption: (Long, String) -> Unit,
     onDeleteMedia: (MediaAttachment) -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
@@ -1034,7 +1045,9 @@ private fun MainDailyPageContent(
                 onCapturePhoto = onCaptureNotePhoto,
                 onCaptureVideo = onCaptureNoteVideo,
                 onOpenAttachment = onOpenMedia,
-                onDeleteAttachment = onDeleteMedia,
+                onUpdateCaption = onUpdateMediaCaption,
+                onUpdateCaption = onUpdateMediaCaption,
+            onDeleteAttachment = onDeleteMedia,
             )
         }
 
@@ -1065,6 +1078,7 @@ private fun ExtraDailyPageContent(
     onCaptureNotePhoto: () -> Unit,
     onCaptureNoteVideo: () -> Unit,
     onOpenMedia: (MediaAttachment) -> Unit,
+    onUpdateMediaCaption: (Long, String) -> Unit,
     onDeleteMedia: (MediaAttachment) -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
@@ -1084,6 +1098,7 @@ private fun ExtraDailyPageContent(
             onCapturePhoto = onCaptureNotePhoto,
             onCaptureVideo = onCaptureNoteVideo,
             onOpenAttachment = onOpenMedia,
+            onUpdateCaption = onUpdateMediaCaption,
             onDeleteAttachment = onDeleteMedia,
         )
 

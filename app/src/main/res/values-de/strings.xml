@@ -293,4 +293,8 @@
     <string name="battery_guide_huawei">Wechsle auf Huawei- / Honor-Geräten unter Akku &gt; App-Start für Mewori auf manuelle Verwaltung und erlaube Hintergrundaktivität.</string>
     <string name="battery_guide_oppo">Erlaube auf Oppo- / Realme- / OnePlus-Geräten unter App-Verwaltung &gt; Mewori &gt; Akkunutzung Hintergrundaktivität und Autostart.</string>
     <string name="battery_guide_generic">Setze Mewori in den Akku-Optimierungseinstellungen auf „Nicht eingeschränkt“, damit Alarme im Ruhezustand nicht verzögert werden.</string>
+
+    <string name="media_caption_add_short">Notiz…</string>
+    <string name="media_caption_dialog_title">Fotonotiz</string>
+    <string name="media_caption_hint">Kurze Notiz schreiben…</string>
 </resources>

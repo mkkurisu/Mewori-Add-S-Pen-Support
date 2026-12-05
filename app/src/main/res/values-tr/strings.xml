@@ -293,4 +293,8 @@
     <string name="battery_guide_huawei">Huawei / Honor cihazlarda Pil &gt; Uygulama başlatma bölümünden Mewori için manuel yönetime geçip arka planda çalışmaya izin ver.</string>
     <string name="battery_guide_oppo">Oppo / Realme / OnePlus cihazlarda Uygulama Yönetimi &gt; Mewori &gt; Pil kullanımı altından arka plan etkinliğine ve otomatik başlatmaya izin ver.</string>
     <string name="battery_guide_generic">Alarmların telefon uyku modundayken gecikmemesi için Pil Optimizasyonu ayarından Mewori için Kısıtlanmamış seçeneğini etkinleştir.</string>
+
+    <string name="media_caption_add_short">Not ekle…</string>
+    <string name="media_caption_dialog_title">Fotoğraf Notu</string>
+    <string name="media_caption_hint">Kısa bir not yaz…</string>
 </resources>

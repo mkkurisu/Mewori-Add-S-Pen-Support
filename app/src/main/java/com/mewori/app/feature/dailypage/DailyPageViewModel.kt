@@ -95,6 +95,7 @@ data class DailyPageUiState(
     val mainPageStrokes: List<DrawingStroke> = emptyList(),
     val extraPages: List<ExtraPage> = emptyList(),
     val activePageSlot: Int = 0,
+    val pendingPageScrollSlot: Int? = null,
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
     val showCornerCat: Boolean = true,
@@ -133,6 +134,7 @@ private data class CreativeBundle(
 
 private data class PageSettingsBundle(
     val activeSlot: Int,
+    val pendingScroll: Int?,
     val pageTurnStyle: PageTurnStyle,
     val pageTurnSoundEnabled: Boolean,
     val showCornerCat: Boolean,
@@ -159,6 +161,7 @@ class DailyPageViewModel @Inject constructor(
     private val initialEpochDay = savedStateHandle.toRoute<DailyPageRoute>().epochDay
     private val selectedEpochDayFlow = MutableStateFlow(initialEpochDay)
     private val activePageSlotFlow = MutableStateFlow(0)
+    private val pendingPageScrollSlotFlow = MutableStateFlow<Int?>(null)
     private val editorStateFlow = MutableStateFlow(TaskEditorState())
     private val specialDayEditorFlow = MutableStateFlow(SpecialDayEditorState())
     private val drawingControlsFlow = MutableStateFlow(DrawingUiState())
@@ -185,10 +188,12 @@ class DailyPageViewModel @Inject constructor(
 
             val pageSettingsFlow = combine(
                 activePageSlotFlow,
+                pendingPageScrollSlotFlow,
                 userPreferencesDataStore.preferencesFlow,
-            ) { activeSlot, prefs ->
+            ) { activeSlot, pendingScroll, prefs ->
                 PageSettingsBundle(
                     activeSlot = activeSlot,
+                    pendingScroll = pendingScroll,
                     pageTurnStyle = prefs.pageTurnStyle,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
                     showCornerCat = prefs.showCornerCat,
@@ -217,6 +222,7 @@ class DailyPageViewModel @Inject constructor(
                     mainPageStrokes = creative.mainStrokes,
                     extraPages = creative.extraPages,
                     activePageSlot = clampedSlot,
+                    pendingPageScrollSlot = pageSettings.pendingScroll,
                     pageTurnStyle = pageSettings.pageTurnStyle,
                     pageTurnSoundEnabled = pageSettings.pageTurnSoundEnabled,
                     showCornerCat = pageSettings.showCornerCat,
@@ -256,6 +262,10 @@ class DailyPageViewModel @Inject constructor(
         drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
     }
 
+    fun onConsumePendingPageScroll() {
+        pendingPageScrollSlotFlow.value = null
+    }
+
     fun onActivePageSlotChange(slot: Int) {
         if (activePageSlotFlow.value == slot) return
         activePageSlotFlow.value = slot.coerceAtLeast(0)
@@ -268,6 +278,7 @@ class DailyPageViewModel @Inject constructor(
         viewModelScope.launch {
             extraPageRepository.addNewPage(epochDay)
             activePageSlotFlow.value = nextSlot
+            pendingPageScrollSlotFlow.value = nextSlot
             drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
         }
     }
@@ -282,7 +293,9 @@ class DailyPageViewModel @Inject constructor(
             extraPageRepository.deletePage(epochDay, extraPage.pageIndex)
             stickerRepository.deleteStickersForPage(epochDay, extraPage.pageIndex)
             mediaAttachmentRepository.deleteAttachmentsForPage(epochDay, extraPage.pageIndex)
-            activePageSlotFlow.value = (slot - 1).coerceAtLeast(0)
+            val targetSlot = (slot - 1).coerceAtLeast(0)
+            activePageSlotFlow.value = targetSlot
+            pendingPageScrollSlotFlow.value = targetSlot
             drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
         }
     }
@@ -304,6 +317,12 @@ class DailyPageViewModel @Inject constructor(
                     thumbnailPath = thumbnailPath,
                 ),
             )
+        }
+    }
+
+    fun onUpdateMediaCaption(id: Long, caption: String) {
+        viewModelScope.launch {
+            mediaAttachmentRepository.updateCaption(id, caption)
         }
     }
 

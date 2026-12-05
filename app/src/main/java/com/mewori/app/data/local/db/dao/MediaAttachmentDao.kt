@@ -19,6 +19,9 @@ interface MediaAttachmentDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: MediaAttachmentEntity): Long
 
+    @Query("UPDATE media_attachments SET caption = :caption WHERE id = :id")
+    suspend fun updateCaption(id: Long, caption: String)
+
     @Query("DELETE FROM media_attachments WHERE id = :id")
     suspend fun deleteById(id: Long)
 

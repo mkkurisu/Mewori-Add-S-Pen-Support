@@ -247,6 +247,7 @@ class MediaAttachmentRepositoryImpl @Inject constructor(
                     type = MediaType.fromRaw(entity.mediaType),
                     filePath = entity.filePath,
                     thumbnailPath = entity.thumbnailPath,
+                    caption = entity.caption,
                     createdAtMillis = entity.createdAtMillis,
                 )
             }
@@ -261,9 +262,14 @@ class MediaAttachmentRepositoryImpl @Inject constructor(
                 mediaType = item.type.name,
                 filePath = item.filePath,
                 thumbnailPath = item.thumbnailPath,
+                caption = item.caption,
                 createdAtMillis = item.createdAtMillis,
             ),
         )
+    }
+
+    override suspend fun updateCaption(id: Long, caption: String) {
+        mediaAttachmentDao.updateCaption(id, caption.trim())
     }
 
     override suspend fun deleteAttachment(item: MediaAttachment) {
