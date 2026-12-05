@@ -517,11 +517,13 @@ fun DailyPageScreen(
                         modifier = pageModifier.fillMaxSize(),
                     ) {
                         if (pageSlot == 0) {
-                            BlackCatCornerSticker(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(end = 84.dp, bottom = 4.dp),
-                            )
+                            if (uiState.showCornerCat) {
+                                BlackCatCornerSticker(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(end = 84.dp, bottom = 4.dp),
+                                )
+                            }
 
                             MainDailyPageContent(
                                 uiState = uiState,

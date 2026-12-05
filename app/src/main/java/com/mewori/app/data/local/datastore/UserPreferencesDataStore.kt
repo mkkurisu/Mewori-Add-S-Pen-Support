@@ -25,6 +25,9 @@ class UserPreferencesDataStore @Inject constructor(
         val BATTERY_GUIDE_DISMISSED = booleanPreferencesKey("battery_guide_dismissed")
         val PAGE_TURN_STYLE = stringPreferencesKey("page_turn_style")
         val PAGE_TURN_SOUND_ENABLED = booleanPreferencesKey("page_turn_sound_enabled")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -40,6 +43,12 @@ class UserPreferencesDataStore @Inject constructor(
                 runCatching { PageTurnStyle.valueOf(raw) }.getOrNull()
             } ?: PageTurnStyle.HORIZONTAL_FLIP
 
+            val themeMode = prefs[Keys.THEME_MODE]?.let { raw ->
+                runCatching { ThemeMode.valueOf(raw) }.getOrNull()
+            } ?: ThemeMode.SYSTEM
+
+            val appLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE])
+
             UserPreferences(
                 defaultTemplateId = prefs[Keys.DEFAULT_TEMPLATE_ID]
                     ?: DailyPageEntity.DEFAULT_TEMPLATE_ID,
@@ -48,6 +57,9 @@ class UserPreferencesDataStore @Inject constructor(
                 batteryGuideDismissed = prefs[Keys.BATTERY_GUIDE_DISMISSED] ?: false,
                 pageTurnStyle = style,
                 pageTurnSoundEnabled = prefs[Keys.PAGE_TURN_SOUND_ENABLED] ?: true,
+                themeMode = themeMode,
+                appLanguage = appLanguage,
+                showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
             )
         }
 
@@ -88,6 +100,29 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setPageTurnSoundEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.PAGE_TURN_SOUND_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        dataStore.edit { prefs ->
+            val tag = language.tag
+            if (tag.isNullOrBlank()) {
+                prefs.remove(Keys.APP_LANGUAGE)
+            } else {
+                prefs[Keys.APP_LANGUAGE] = tag
+            }
+        }
+    }
+
+    suspend fun setShowCornerCat(show: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.SHOW_CORNER_CAT] = show
         }
     }
 }

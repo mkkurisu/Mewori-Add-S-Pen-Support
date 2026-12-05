@@ -220,11 +220,16 @@ val MeworiShapes = Shapes(
 )
 
 val LocalMeworiColors = staticCompositionLocalOf { MeworiPalette }
+val LocalMeworiIsDarkTheme = staticCompositionLocalOf { false }
 
 object MeworiThemeTokens {
     val colors: MeworiExtendedColors
         @Composable
         get() = LocalMeworiColors.current
+
+    val isDarkTheme: Boolean
+        @Composable
+        get() = LocalMeworiIsDarkTheme.current
 }
 
 @Composable
@@ -235,7 +240,10 @@ fun MeworiTheme(
     val extendedColors = if (darkTheme) MeworiDarkPalette else MeworiPalette
     val colorScheme = if (darkTheme) MeworiDarkColorScheme else MeworiLightColorScheme
 
-    CompositionLocalProvider(LocalMeworiColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalMeworiColors provides extendedColors,
+        LocalMeworiIsDarkTheme provides darkTheme,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = MeworiTypography,

@@ -3,6 +3,7 @@ package com.mewori.app.core.util
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.FontFamily
+import com.mewori.app.R
 import java.util.concurrent.ConcurrentHashMap
 
 data class NotebookFontOption(
@@ -21,9 +22,21 @@ object AssetFontLoader {
 
     fun availableFonts(context: Context): List<NotebookFontOption> {
         val base = mutableListOf(
-            NotebookFontOption(id = null, label = "Varsayılan (Sade)", isAssetFont = false),
-            NotebookFontOption(id = BUILTIN_SERIF, label = "Kitap (Serif)", isAssetFont = false),
-            NotebookFontOption(id = BUILTIN_CURSIVE, label = "El Yazısı", isAssetFont = false),
+            NotebookFontOption(
+                id = null,
+                label = context.getString(R.string.font_default_sans),
+                isAssetFont = false,
+            ),
+            NotebookFontOption(
+                id = BUILTIN_SERIF,
+                label = context.getString(R.string.font_builtin_serif),
+                isAssetFont = false,
+            ),
+            NotebookFontOption(
+                id = BUILTIN_CURSIVE,
+                label = context.getString(R.string.font_builtin_cursive),
+                isAssetFont = false,
+            ),
         )
 
         val assetFiles = runCatching {

@@ -151,4 +151,25 @@
     <string name="settings_page_turn_vertical">Vertical Scroll</string>
     <string name="settings_page_turn_sound_title">Page Turn Sound</string>
     <string name="settings_page_turn_sound_desc">Play a soft paper rustle when turning pages.</string>
+
+    <string name="font_default_sans">Default (Clean)</string>
+    <string name="font_builtin_serif">Book (Serif)</string>
+    <string name="font_builtin_cursive">Handwriting</string>
+
+    <string name="settings_appearance_section">Appearance</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">System Default</string>
+    <string name="settings_default_font_title">Default Font</string>
+    <string name="settings_default_font_desc">Used automatically on new daily pages.</string>
+    <string name="settings_default_template_title">Default Page Template</string>
+    <string name="settings_corner_cat_title">Corner Cat Mascot</string>
+    <string name="settings_corner_cat_desc">Show the little cat illustration in the corner of daily pages.</string>
+    <string name="settings_calendar_section">Calendar</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_version_label">Mewori v%1$s</string>
+    <string name="settings_offline_note">100% offline. Your notes, drawings, and voice memos stay only on your device.</string>
 </resources>

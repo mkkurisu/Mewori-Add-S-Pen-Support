@@ -7,6 +7,25 @@ enum class PageTurnStyle {
     VERTICAL_SCROLL,
 }
 
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+}
+
+enum class AppLanguage(val tag: String?) {
+    SYSTEM(null),
+    TURKISH("tr"),
+    ENGLISH("en"),
+    GERMAN("de");
+
+    companion object {
+        fun fromTag(tag: String?): AppLanguage {
+            return entries.firstOrNull { it.tag == tag } ?: SYSTEM
+        }
+    }
+}
+
 data class UserPreferences(
     val defaultTemplateId: String = DailyPageEntity.DEFAULT_TEMPLATE_ID,
     val defaultFontAssetName: String? = null,
@@ -14,4 +33,7 @@ data class UserPreferences(
     val batteryGuideDismissed: Boolean = false,
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val showCornerCat: Boolean = true,
 )

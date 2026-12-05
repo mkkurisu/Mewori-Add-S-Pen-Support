@@ -8,7 +8,13 @@ data class StickerAsset(
     val id: String,
     @StringRes val labelRes: Int,
     @DrawableRes val drawableRes: Int,
-)
+    @DrawableRes val darkDrawableRes: Int? = null,
+) {
+    @DrawableRes
+    fun resolveDrawableRes(isDarkTheme: Boolean): Int {
+        return if (isDarkTheme && darkDrawableRes != null) darkDrawableRes else drawableRes
+    }
+}
 
 data class PlacedSticker(
     val id: Long = 0L,
@@ -23,7 +29,12 @@ data class PlacedSticker(
 
 object StickerCatalog {
     val allStickers: List<StickerAsset> = listOf(
-        StickerAsset("black_cat", R.string.sticker_black_cat, R.drawable.sticker_black_cat),
+        StickerAsset(
+            id = "black_cat",
+            labelRes = R.string.sticker_black_cat,
+            drawableRes = R.drawable.sticker_black_cat,
+            darkDrawableRes = R.drawable.sticker_black_cat_dark,
+        ),
         StickerAsset("sakura", R.string.sticker_sakura, R.drawable.sticker_sakura),
         StickerAsset("sparkles", R.string.sticker_sparkles, R.drawable.sticker_sparkle_stars),
         StickerAsset("pastel_bow", R.string.sticker_pastel_bow, R.drawable.sticker_pastel_bow),

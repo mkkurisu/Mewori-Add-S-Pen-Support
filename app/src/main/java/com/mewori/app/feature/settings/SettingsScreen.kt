@@ -54,10 +54,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mewori.app.BuildConfig
 import com.mewori.app.R
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.permission.BatteryOptimizationHelper
+import com.mewori.app.core.util.AppLocaleManager
+import com.mewori.app.core.util.AssetFontLoader
+import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
+import com.mewori.app.data.local.datastore.ThemeMode
+import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -95,6 +101,13 @@ fun SettingsScreen(
     }
 
     val oemGuidance = remember { BatteryOptimizationHelper.manufacturerGuidance() }
+    val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
+    val selectedTemplate = PageTemplate.fromId(prefs.defaultTemplateId)
+
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = colors.sakuraSoft,
+        selectedLabelColor = colors.sakuraDeep,
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -131,226 +144,356 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = colors.paperSurface,
-                border = BorderStroke(1.dp, colors.paperLine),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+            SettingsSectionCard(title = stringResource(id = R.string.settings_appearance_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(id = R.string.settings_notebook_section),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(id = R.string.settings_theme_title),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = colors.inkPrimary,
                     )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = stringResource(id = R.string.settings_page_turn_style_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.inkPrimary,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            FilterChip(
-                                selected = prefs.pageTurnStyle == PageTurnStyle.HORIZONTAL_FLIP,
-                                onClick = {
-                                    viewModel.onPageTurnStyleChange(PageTurnStyle.HORIZONTAL_FLIP)
-                                },
-                                label = {
-                                    Text(text = stringResource(id = R.string.settings_page_turn_horizontal))
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.sakuraSoft,
-                                    selectedLabelColor = colors.sakuraDeep,
-                                ),
-                            )
-                            FilterChip(
-                                selected = prefs.pageTurnStyle == PageTurnStyle.VERTICAL_SCROLL,
-                                onClick = {
-                                    viewModel.onPageTurnStyleChange(PageTurnStyle.VERTICAL_SCROLL)
-                                },
-                                label = {
-                                    Text(text = stringResource(id = R.string.settings_page_turn_vertical))
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.sakuraSoft,
-                                    selectedLabelColor = colors.sakuraDeep,
-                                ),
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = colors.paperLine)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(id = R.string.settings_page_turn_sound_title),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.inkPrimary,
-                            )
-                            Text(
-                                text = stringResource(id = R.string.settings_page_turn_sound_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.inkSecondary,
+                        FilterChip(
+                            selected = prefs.themeMode == ThemeMode.SYSTEM,
+                            onClick = { viewModel.onThemeModeChange(ThemeMode.SYSTEM) },
+                            label = { Text(text = stringResource(id = R.string.settings_theme_system)) },
+                            colors = chipColors,
+                        )
+                        FilterChip(
+                            selected = prefs.themeMode == ThemeMode.LIGHT,
+                            onClick = { viewModel.onThemeModeChange(ThemeMode.LIGHT) },
+                            label = { Text(text = stringResource(id = R.string.settings_theme_light)) },
+                            colors = chipColors,
+                        )
+                        FilterChip(
+                            selected = prefs.themeMode == ThemeMode.DARK,
+                            onClick = { viewModel.onThemeModeChange(ThemeMode.DARK) },
+                            label = { Text(text = stringResource(id = R.string.settings_theme_dark)) },
+                            colors = chipColors,
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_language_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        val languages = listOf(
+                            AppLanguage.SYSTEM to stringResource(id = R.string.settings_language_system),
+                            AppLanguage.TURKISH to "Türkçe",
+                            AppLanguage.ENGLISH to "English",
+                            AppLanguage.GERMAN to "Deutsch",
+                        )
+                        languages.forEach { (language, label) ->
+                            FilterChip(
+                                selected = prefs.appLanguage == language,
+                                onClick = {
+                                    viewModel.onAppLanguageChange(language)
+                                    AppLocaleManager.applyLanguage(context, language.tag)
+                                },
+                                label = { Text(text = label) },
+                                colors = chipColors,
                             )
                         }
-                        Switch(
-                            checked = prefs.pageTurnSoundEnabled,
-                            onCheckedChange = viewModel::onPageTurnSoundChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.paperElevated,
-                                checkedTrackColor = colors.sakuraDeep,
-                            ),
-                        )
                     }
                 }
             }
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = colors.paperSurface,
-                border = BorderStroke(1.dp, colors.paperLine),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+            SettingsSectionCard(title = stringResource(id = R.string.settings_notebook_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(id = R.string.settings_alarm_reliability_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = stringResource(id = R.string.settings_default_font_title),
+                        style = MaterialTheme.typography.bodyLarge,
                         color = colors.inkPrimary,
                     )
-
-                    StatusSettingRow(
-                        title = stringResource(id = R.string.permission_notifications_title),
-                        isOk = alarmStatus.hasNotificationPermission,
-                        actionLabel = stringResource(id = R.string.permission_action_allow),
-                        onAction = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
+                    Text(
+                        text = stringResource(id = R.string.settings_default_font_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
                     )
-
-                    HorizontalDivider(color = colors.paperLine)
-
-                    StatusSettingRow(
-                        title = stringResource(id = R.string.permission_exact_alarm_title),
-                        isOk = alarmStatus.canScheduleExactAlarms,
-                        actionLabel = stringResource(id = R.string.permission_action_settings),
-                        onAction = {
-                            context.startActivity(AlarmPermissionHelper.exactAlarmSettingsIntent(context))
-                        },
-                    )
-
-                    HorizontalDivider(color = colors.paperLine)
-
-                    StatusSettingRow(
-                        title = stringResource(id = R.string.permission_fullscreen_title),
-                        isOk = alarmStatus.canUseFullScreenIntent,
-                        actionLabel = stringResource(id = R.string.permission_action_settings),
-                        onAction = {
-                            context.startActivity(AlarmPermissionHelper.fullScreenIntentSettingsIntent(context))
-                        },
-                    )
-
-                    HorizontalDivider(color = colors.paperLine)
-
-                    StatusSettingRow(
-                        title = stringResource(id = R.string.settings_battery_optimization_title),
-                        isOk = isBatteryUnrestricted,
-                        actionLabel = stringResource(id = R.string.permission_action_settings),
-                        onAction = {
-                            context.startActivity(
-                                BatteryOptimizationHelper.batteryOptimizationSettingsIntent(context),
-                            )
-                        },
-                    )
-
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.paperElevated,
-                        border = BorderStroke(1.dp, colors.paperLine),
-                        modifier = Modifier.fillMaxWidth(),
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = oemGuidance,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.inkSecondary,
-                            )
-                            OutlinedButton(
-                                onClick = {
-                                    context.startActivity(
-                                        AlarmPermissionHelper.appDetailsSettingsIntent(context),
+                        availableFonts.forEach { fontOption ->
+                            val previewFamily = remember(fontOption.id) {
+                                AssetFontLoader.resolveFontFamily(context, fontOption.id)
+                            }
+                            FilterChip(
+                                selected = prefs.defaultFontAssetName == fontOption.id,
+                                onClick = { viewModel.onDefaultFontChange(fontOption.id) },
+                                label = {
+                                    Text(
+                                        text = fontOption.label,
+                                        fontFamily = previewFamily,
                                     )
                                 },
-                                shape = MaterialTheme.shapes.small,
-                                border = BorderStroke(1.dp, colors.sakuraPink),
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.settings_open_app_info),
-                                    color = colors.sakuraDeep,
-                                )
-                            }
+                                colors = chipColors,
+                            )
                         }
                     }
                 }
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_default_template_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PageTemplate.entries.forEach { template ->
+                            FilterChip(
+                                selected = selectedTemplate == template,
+                                onClick = { viewModel.onDefaultTemplateChange(template) },
+                                label = { Text(text = stringResource(id = template.labelRes)) },
+                                colors = chipColors,
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_page_turn_style_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = prefs.pageTurnStyle == PageTurnStyle.HORIZONTAL_FLIP,
+                            onClick = {
+                                viewModel.onPageTurnStyleChange(PageTurnStyle.HORIZONTAL_FLIP)
+                            },
+                            label = {
+                                Text(text = stringResource(id = R.string.settings_page_turn_horizontal))
+                            },
+                            colors = chipColors,
+                        )
+                        FilterChip(
+                            selected = prefs.pageTurnStyle == PageTurnStyle.VERTICAL_SCROLL,
+                            onClick = {
+                                viewModel.onPageTurnStyleChange(PageTurnStyle.VERTICAL_SCROLL)
+                            },
+                            label = {
+                                Text(text = stringResource(id = R.string.settings_page_turn_vertical))
+                            },
+                            colors = chipColors,
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = colors.paperLine)
+
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_page_turn_sound_title),
+                    description = stringResource(id = R.string.settings_page_turn_sound_desc),
+                    checked = prefs.pageTurnSoundEnabled,
+                    onCheckedChange = viewModel::onPageTurnSoundChange,
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_corner_cat_title),
+                    description = stringResource(id = R.string.settings_corner_cat_desc),
+                    checked = prefs.showCornerCat,
+                    onCheckedChange = viewModel::onShowCornerCatChange,
+                )
             }
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = colors.paperSurface,
-                border = BorderStroke(1.dp, colors.paperLine),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(id = R.string.settings_week_start_title),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.inkPrimary,
+            SettingsSectionCard(title = stringResource(id = R.string.settings_calendar_section)) {
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_week_start_title),
+                    description = stringResource(id = R.string.settings_week_start_desc),
+                    checked = prefs.weekStartsOnMonday,
+                    onCheckedChange = viewModel::onWeekStartsOnMondayChange,
+                )
+            }
+
+            SettingsSectionCard(title = stringResource(id = R.string.settings_alarm_reliability_title)) {
+                StatusSettingRow(
+                    title = stringResource(id = R.string.permission_notifications_title),
+                    isOk = alarmStatus.hasNotificationPermission,
+                    actionLabel = stringResource(id = R.string.permission_action_allow),
+                    onAction = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                StatusSettingRow(
+                    title = stringResource(id = R.string.permission_exact_alarm_title),
+                    isOk = alarmStatus.canScheduleExactAlarms,
+                    actionLabel = stringResource(id = R.string.permission_action_settings),
+                    onAction = {
+                        context.startActivity(AlarmPermissionHelper.exactAlarmSettingsIntent(context))
+                    },
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                StatusSettingRow(
+                    title = stringResource(id = R.string.permission_fullscreen_title),
+                    isOk = alarmStatus.canUseFullScreenIntent,
+                    actionLabel = stringResource(id = R.string.permission_action_settings),
+                    onAction = {
+                        context.startActivity(AlarmPermissionHelper.fullScreenIntentSettingsIntent(context))
+                    },
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                StatusSettingRow(
+                    title = stringResource(id = R.string.settings_battery_optimization_title),
+                    isOk = isBatteryUnrestricted,
+                    actionLabel = stringResource(id = R.string.permission_action_settings),
+                    onAction = {
+                        context.startActivity(
+                            BatteryOptimizationHelper.batteryOptimizationSettingsIntent(context),
                         )
+                    },
+                )
+
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.paperElevated,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            text = stringResource(id = R.string.settings_week_start_desc),
+                            text = oemGuidance,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.inkSecondary,
                         )
+                        OutlinedButton(
+                            onClick = {
+                                context.startActivity(
+                                    AlarmPermissionHelper.appDetailsSettingsIntent(context),
+                                )
+                            },
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, colors.sakuraPink),
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.settings_open_app_info),
+                                color = colors.sakuraDeep,
+                            )
+                        }
                     }
-                    Switch(
-                        checked = prefs.weekStartsOnMonday,
-                        onCheckedChange = viewModel::onWeekStartsOnMondayChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colors.paperElevated,
-                            checkedTrackColor = colors.sakuraDeep,
-                        ),
-                    )
                 }
+            }
+
+            SettingsSectionCard(title = stringResource(id = R.string.settings_about_section)) {
+                Text(
+                    text = stringResource(
+                        id = R.string.settings_version_label,
+                        BuildConfig.VERSION_NAME,
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.inkPrimary,
+                )
+                Text(
+                    text = stringResource(id = R.string.settings_offline_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.inkSecondary,
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.paperSurface,
+        border = BorderStroke(1.dp, colors.paperLine),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.inkPrimary,
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ToggleSettingRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.inkPrimary,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.inkSecondary,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.paperElevated,
+                checkedTrackColor = colors.sakuraDeep,
+            ),
+        )
     }
 }
 

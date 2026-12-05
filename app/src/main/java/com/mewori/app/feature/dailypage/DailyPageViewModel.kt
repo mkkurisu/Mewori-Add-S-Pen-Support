@@ -91,6 +91,7 @@ data class DailyPageUiState(
     val activePageSlot: Int = 0,
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
+    val showCornerCat: Boolean = true,
     val tasks: List<TaskItem> = emptyList(),
     val specialDays: List<SpecialDay> = emptyList(),
     val stickers: List<PlacedSticker> = emptyList(),
@@ -125,6 +126,7 @@ private data class PageSettingsBundle(
     val activeSlot: Int,
     val pageTurnStyle: PageTurnStyle,
     val pageTurnSoundEnabled: Boolean,
+    val showCornerCat: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -170,12 +172,13 @@ class DailyPageViewModel @Inject constructor(
 
             val pageSettingsFlow = combine(
                 activePageSlotFlow,
-                userPreferencesDataStore.preferences,
+                userPreferencesDataStore.preferencesFlow,
             ) { activeSlot, prefs ->
                 PageSettingsBundle(
                     activeSlot = activeSlot,
                     pageTurnStyle = prefs.pageTurnStyle,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
+                    showCornerCat = prefs.showCornerCat,
                 )
             }
 
@@ -202,6 +205,7 @@ class DailyPageViewModel @Inject constructor(
                     activePageSlot = clampedSlot,
                     pageTurnStyle = pageSettings.pageTurnStyle,
                     pageTurnSoundEnabled = pageSettings.pageTurnSoundEnabled,
+                    showCornerCat = pageSettings.showCornerCat,
                     tasks = tasks,
                     specialDays = specialDays,
                     stickers = creative.stickers,

@@ -216,7 +216,7 @@ fun StickerCanvasLayer(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(id = asset.drawableRes),
+                    painter = painterResource(id = asset.resolveDrawableRes(MeworiThemeTokens.isDarkTheme)),
                     contentDescription = stringResource(id = asset.labelRes),
                     modifier = Modifier
                         .fillMaxSize()

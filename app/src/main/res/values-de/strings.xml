@@ -151,4 +151,25 @@
     <string name="settings_page_turn_vertical">Vertikal scrollen</string>
     <string name="settings_page_turn_sound_title">Umblättergeräusch</string>
     <string name="settings_page_turn_sound_desc">Spielt beim Blättern ein sanftes Papierrascheln ab.</string>
+
+    <string name="font_default_sans">Standard (Schlicht)</string>
+    <string name="font_builtin_serif">Buch (Serif)</string>
+    <string name="font_builtin_cursive">Handschrift</string>
+
+    <string name="settings_appearance_section">Darstellung</string>
+    <string name="settings_theme_title">Design</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_language_title">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
+    <string name="settings_default_font_title">Standard-Schriftart</string>
+    <string name="settings_default_font_desc">Wird automatisch für neue Tagesseiten verwendet.</string>
+    <string name="settings_default_template_title">Standard-Seitenvorlage</string>
+    <string name="settings_corner_cat_title">Katzen-Maskottchen</string>
+    <string name="settings_corner_cat_desc">Zeigt die kleine Katze in der Ecke der Tagesseiten.</string>
+    <string name="settings_calendar_section">Kalender</string>
+    <string name="settings_about_section">Über</string>
+    <string name="settings_version_label">Mewori v%1$s</string>
+    <string name="settings_offline_note">Vollständig offline. Deine Notizen, Zeichnungen und Sprachmemos bleiben ausschließlich auf deinem Gerät.</string>
 </resources>

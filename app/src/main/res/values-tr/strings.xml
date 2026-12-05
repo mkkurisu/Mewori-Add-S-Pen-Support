@@ -151,4 +151,25 @@
     <string name="settings_page_turn_vertical">Aşağı / Yukarı Kaydır</string>
     <string name="settings_page_turn_sound_title">Sayfa Değişme Sesi</string>
     <string name="settings_page_turn_sound_desc">Sayfaları çevirirken yumuşak kağıt hışırtısı çalar.</string>
+
+    <string name="font_default_sans">Varsayılan (Sade)</string>
+    <string name="font_builtin_serif">Kitap (Serif)</string>
+    <string name="font_builtin_cursive">El Yazısı</string>
+
+    <string name="settings_appearance_section">Görünüm</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Koyu</string>
+    <string name="settings_language_title">Dil</string>
+    <string name="settings_language_system">Sistem Dili</string>
+    <string name="settings_default_font_title">Varsayılan Yazı Tipi</string>
+    <string name="settings_default_font_desc">Yeni oluşturulan günlük sayfalarda otomatik kullanılır.</string>
+    <string name="settings_default_template_title">Varsayılan Sayfa Şablonu</string>
+    <string name="settings_corner_cat_title">Sayfa Köşesi Kedi Süsü</string>
+    <string name="settings_corner_cat_desc">Günlük sayfaların köşesinde küçük kedi çizimini gösterir.</string>
+    <string name="settings_calendar_section">Takvim</string>
+    <string name="settings_about_section">Hakkında</string>
+    <string name="settings_version_label">Mewori v%1$s</string>
+    <string name="settings_offline_note">Tamamen çevrimdışı çalışır. Notların, çizimlerin ve ses kayıtların yalnızca cihazında saklanır.</string>
 </resources>
