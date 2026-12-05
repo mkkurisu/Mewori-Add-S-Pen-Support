@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmSoundPickerHelper
 import com.mewori.app.core.media.VoiceNotePlayer
+import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
@@ -103,6 +104,7 @@ fun DiaryEntryScreen(
     val scope = rememberCoroutineScope()
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
+    val soundPlayer = remember(context) { PageTurnSoundPlayer(context) }
     val voicePlayer = remember { VoiceNotePlayer() }
     var isRecording by remember { mutableStateOf(false) }
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
@@ -113,6 +115,7 @@ fun DiaryEntryScreen(
     DisposableEffect(Unit) {
         onDispose {
             voiceRecorder.stopAndRelease()
+            soundPlayer.release()
             voicePlayer.stop()
         }
     }
@@ -444,6 +447,7 @@ fun DiaryEntryScreen(
                 MoodSelectorBar(
                     selectedMoodId = localMood?.id,
                     onSelectMood = { mood ->
+                        if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
                         hasLocalEdits = true
                         localMood = mood
                         viewModel.onSaveEntry(localTitle, localContent, mood)

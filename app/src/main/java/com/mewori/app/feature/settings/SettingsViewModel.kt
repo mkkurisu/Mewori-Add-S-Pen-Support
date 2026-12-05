@@ -12,7 +12,9 @@ import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.data.local.db.MeworiDatabase
 import com.mewori.app.domain.model.PageTemplate
+import com.mewori.app.feature.widget.MeworiWidgetProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +33,7 @@ enum class BackupUiStatus {
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val database: MeworiDatabase,
 ) : ViewModel() {
@@ -48,6 +51,12 @@ class SettingsViewModel @Inject constructor(
     fun onThemeModeChange(mode: ThemeMode) {
         viewModelScope.launch {
             userPreferencesDataStore.setThemeMode(mode)
+        }
+    }
+
+    fun onDynamicColorChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setDynamicColorEnabled(enabled)
         }
     }
 
@@ -90,18 +99,21 @@ class SettingsViewModel @Inject constructor(
     fun onCycleTrackingChange(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setCycleTrackingEnabled(enabled)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onLastPeriodStartChange(epochDay: Long) {
         viewModelScope.launch {
             userPreferencesDataStore.setLastPeriodStartEpochDay(epochDay)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onCycleLengthChange(days: Int) {
         viewModelScope.launch {
             userPreferencesDataStore.setCycleLengthDays(days)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
@@ -120,6 +132,7 @@ class SettingsViewModel @Inject constructor(
     fun onPeriodDurationChange(days: Int) {
         viewModelScope.launch {
             userPreferencesDataStore.setPeriodDurationDays(days)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 

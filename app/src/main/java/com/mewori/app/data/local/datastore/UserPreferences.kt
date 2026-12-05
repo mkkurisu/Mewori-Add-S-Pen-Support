@@ -34,6 +34,7 @@ data class UserPreferences(
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColorEnabled: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showCornerCat: Boolean = true,
     val linkPreviewsEnabled: Boolean = true,

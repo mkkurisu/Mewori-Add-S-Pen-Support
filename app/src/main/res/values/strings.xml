@@ -149,8 +149,8 @@
     <string name="settings_page_turn_style_title">Next Page Style</string>
     <string name="settings_page_turn_horizontal">Horizontal Flip</string>
     <string name="settings_page_turn_vertical">Vertical Scroll</string>
-    <string name="settings_page_turn_sound_title">Page Turn Sound</string>
-    <string name="settings_page_turn_sound_desc">Play a soft paper rustle when turning pages.</string>
+    <string name="settings_page_turn_sound_title">Sound Effects</string>
+    <string name="settings_page_turn_sound_desc">Play soft sounds for page turns, calendar swipes, drawing, erasing, and checkmarks.</string>
 
     <string name="font_default_sans">Default (Clean)</string>
     <string name="font_builtin_serif">Book (Serif)</string>
@@ -306,4 +306,32 @@
     <string name="diary_stat_top_mood">Top mood</string>
     <string name="diary_word_count">%1$d words</string>
     <string name="diary_memories_section">Photos &amp; Voice Notes</string>
+    <string name="settings_dynamic_color_title">Wallpaper Colors (Material You)</string>
+    <string name="settings_dynamic_color_desc">Automatically match Mewori\'s theme colors to your device wallpaper.</string>
+    <string name="settings_dynamic_color_unsupported">Requires Android 12 or higher to match wallpaper colors.</string>
+    <string name="reminder_color_label">Reminder color</string>
+    <string name="reminder_color_default">Default color</string>
+    <string name="reminder_color_custom">Custom color</string>
+    <string name="reminder_color_dialog_title">Choose reminder color</string>
+    <string name="special_day_cat_birthday">Birthday</string>
+    <string name="special_day_cat_valentines">Valentine\'s Day</string>
+    <string name="special_day_cat_anniversary">Anniversary</string>
+    <string name="special_day_cat_meeting">Meeting</string>
+    <string name="special_day_cat_exam">Exam</string>
+    <string name="widget_today_header">Today in Mewori</string>
+    <string name="widget_planned_name">Mewori Planned</string>
+    <string name="widget_planned_desc">Shows your upcoming planned events with their custom colors.</string>
+    <string name="widget_planned_empty">No upcoming events yet. Tap to plan one!</string>
+    <string name="widget_diary_name">Mewori Diary &amp; Weekly Mood</string>
+    <string name="widget_diary_desc">Track how your week felt and jump straight into today\'s diary.</string>
+    <string name="widget_diary_title">Weekly Mood &amp; Diary</string>
+    <string name="widget_diary_weekly_prompt">How did your week feel? Write today\'s note</string>
+    <string name="widget_diary_written_today">Today\'s diary entry is saved</string>
+    <string name="widget_diary_write_now">Write</string>
+    <string name="widget_diary_open_today">Open</string>
+    <string name="widget_cycle_name">Mewori Cycle Tracker</string>
+    <string name="widget_cycle_desc">Shows your cycle day, current phase, and next period countdown.</string>
+    <string name="widget_cycle_disabled_title">Cycle tracking is off</string>
+    <string name="widget_cycle_disabled_desc">Tap to enable it in Mewori.</string>
+    <string name="widget_cycle_set_prompt">Tap to set your last period start date.</string>
 </resources>

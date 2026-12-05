@@ -50,6 +50,18 @@ interface DailyPageDao {
         endEpochDay: Long,
     ): Flow<List<DayMoodTuple>>
 
+    @Query(
+        """
+        SELECT epoch_day, mood FROM daily_pages
+        WHERE epoch_day BETWEEN :startEpochDay AND :endEpochDay
+          AND mood IS NOT NULL
+        """
+    )
+    suspend fun getMoodsInRange(
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): List<DayMoodTuple>
+
     @Upsert
     suspend fun upsert(page: DailyPageEntity)
 

@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,12 +34,16 @@ import com.mewori.app.feature.notifications.NotificationsScreen
 import com.mewori.app.feature.search.SearchScreen
 import com.mewori.app.feature.settings.SettingsScreen
 import com.mewori.app.feature.upcoming.UpcomingEventsScreen
+import com.mewori.app.feature.widget.MeworiWidgetRouter
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.LocalDate
 
 @Composable
 fun MeworiNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    pendingWidgetDestination: String? = null,
+    onConsumeWidgetDestination: () -> Unit = {},
 ) {
     val colors = MeworiThemeTokens.colors
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -57,6 +62,27 @@ fun MeworiNavHost(
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(pendingWidgetDestination) {
+        val dest = pendingWidgetDestination ?: return@LaunchedEffect
+        val todayEpoch = LocalDate.now().toEpochDay()
+        when (dest) {
+            MeworiWidgetRouter.DEST_TODAY -> {
+                navController.navigate(DailyPageRoute(epochDay = todayEpoch)) {
+                    launchSingleTop = true
+                }
+            }
+            MeworiWidgetRouter.DEST_UPCOMING,
+            MeworiWidgetRouter.DEST_CYCLE,
+            -> navigateTopTab(UpcomingRoute)
+            MeworiWidgetRouter.DEST_DIARY_TODAY -> {
+                navController.navigate(DiaryEntryRoute(epochDay = todayEpoch)) {
+                    launchSingleTop = true
+                }
+            }
+        }
+        onConsumeWidgetDestination()
     }
 
     Scaffold(

@@ -4,7 +4,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +51,9 @@ fun TaskRowItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
+    val customAccent = task.colorArgb?.let { Color(it) }
+    val effectiveAccent = customAccent ?: colors.sakuraDeep
+    val effectiveSoft = customAccent?.copy(alpha = 0.16f) ?: colors.sakuraSoft
 
     Row(
         modifier = modifier
@@ -56,8 +62,21 @@ fun TaskRowItem(
             .padding(start = 48.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (customAccent != null) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(customAccent),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+
         NotebookCheckBox(
             checked = task.isCompleted,
+            accentColor = effectiveAccent,
+            accentSoftColor = effectiveSoft,
             onToggle = onToggleCompleted,
         )
 
@@ -95,19 +114,19 @@ fun TaskRowItem(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.extraSmall)
-                        .background(colors.sakuraSoft)
+                        .background(effectiveSoft)
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Alarm,
                         contentDescription = null,
-                        tint = colors.sakuraDeep,
+                        tint = effectiveAccent,
                         modifier = Modifier.size(13.dp),
                     )
                     Text(
                         text = alarmTime,
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.sakuraDeep,
+                        color = effectiveAccent,
                     )
                 }
             }
@@ -127,6 +146,8 @@ fun TaskRowItem(
 @Composable
 private fun NotebookCheckBox(
     checked: Boolean,
+    accentColor: Color,
+    accentSoftColor: Color,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -148,7 +169,7 @@ private fun NotebookCheckBox(
 
         if (checked) {
             drawRoundRect(
-                color = colors.sakuraSoft,
+                color = accentSoftColor,
                 topLeft = Offset(0f, boxTop),
                 size = Size(boxSize, boxSize),
                 cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
@@ -156,7 +177,7 @@ private fun NotebookCheckBox(
         }
 
         drawRoundRect(
-            color = if (checked) colors.sakuraDeep else colors.inkPrimary,
+            color = if (checked) accentColor else colors.inkPrimary,
             topLeft = Offset(0f, boxTop),
             size = Size(boxSize, boxSize),
             cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),

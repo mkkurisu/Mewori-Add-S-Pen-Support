@@ -8,7 +8,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -83,7 +86,9 @@ import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.util.CyclePhase
 import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.domain.model.SpecialDayRepeat
+import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.feature.dailypage.SpecialDayEditorState
+import com.mewori.app.feature.dailypage.components.ReminderColorPickerRow
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -103,6 +108,11 @@ fun UpcomingEventsScreen(
     val colors = MeworiThemeTokens.colors
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val soundPlayer = remember(context) { PageTurnSoundPlayer(context) }
+
+    DisposableEffect(soundPlayer) {
+        onDispose { soundPlayer.release() }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -250,10 +260,17 @@ fun UpcomingEventsScreen(
                                 ""
                             }
 
+                            val customAccent = event.colorArgb?.let { Color(it) }
+                            val badgeFg = customAccent ?: colors.sakuraDeep
+                            val badgeBg = customAccent?.copy(alpha = 0.16f) ?: colors.sakuraSoft
+
                             Surface(
                                 shape = MaterialTheme.shapes.large,
                                 color = colors.paperSurface,
-                                border = BorderStroke(1.dp, colors.paperLine),
+                                border = BorderStroke(
+                                    1.dp,
+                                    customAccent?.copy(alpha = 0.55f) ?: colors.paperLine,
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { viewModel.onOpenEditEventEditor(event) },
@@ -263,10 +280,19 @@ fun UpcomingEventsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
+                                    if (customAccent != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(4.dp)
+                                                .height(34.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(customAccent),
+                                        )
+                                    }
                                     Icon(
                                         imageVector = Icons.Rounded.Star,
                                         contentDescription = null,
-                                        tint = colors.sparkleGold,
+                                        tint = customAccent ?: colors.sparkleGold,
                                         modifier = Modifier.size(22.dp),
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
@@ -284,10 +310,10 @@ fun UpcomingEventsScreen(
                                     Text(
                                         text = badge,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.sakuraDeep,
+                                        color = badgeFg,
                                         modifier = Modifier
                                             .clip(MaterialTheme.shapes.extraSmall)
-                                            .background(colors.sakuraSoft)
+                                            .background(badgeBg)
                                             .padding(horizontal = 8.dp, vertical = 3.dp),
                                     )
                                     IconButton(
@@ -413,7 +439,13 @@ fun UpcomingEventsScreen(
         },
         onDaysBeforeChange = viewModel::onEditorDaysBeforeChange,
         onRemindTimeChange = viewModel::onEditorRemindTimeChange,
-        onSave = viewModel::onSaveEvent,
+        onColorChange = viewModel::onEditorColorChange,
+        onSave = {
+            if (uiState.pageTurnSoundEnabled && uiState.editorState.title.isNotBlank()) {
+                soundPlayer.playCheckComplete()
+            }
+            viewModel.onSaveEvent()
+        },
         onDismiss = viewModel::onDismissEditor,
     )
 
@@ -706,6 +738,7 @@ private fun PlannedEventEditorDialog(
     onRemindMeChange: (Boolean) -> Unit,
     onDaysBeforeChange: (Int) -> Unit,
     onRemindTimeChange: (Int, Int) -> Unit,
+    onColorChange: (Long?) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -787,6 +820,12 @@ private fun PlannedEventEditorDialog(
                         focusedContainerColor = colors.paperElevated,
                         unfocusedContainerColor = colors.paperElevated,
                     ),
+                )
+
+                ReminderColorPickerRow(
+                    selectedColorArgb = state.colorArgb,
+                    onColorSelected = onColorChange,
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

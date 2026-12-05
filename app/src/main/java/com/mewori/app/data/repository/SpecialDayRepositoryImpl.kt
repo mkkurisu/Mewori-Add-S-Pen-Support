@@ -1,6 +1,9 @@
 package com.mewori.app.data.repository
 
+import android.content.Context
+import com.mewori.app.R
 import com.mewori.app.data.local.db.dao.SpecialDayDao
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.mewori.app.data.local.db.entity.SpecialDayEntity
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
@@ -14,6 +17,7 @@ import javax.inject.Singleton
 
 @Singleton
 class SpecialDayRepositoryImpl @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val specialDayDao: SpecialDayDao,
 ) : SpecialDayRepository {
 
@@ -88,6 +92,7 @@ class SpecialDayRepositoryImpl @Inject constructor(
         remindDaysBefore = remindDaysBefore,
         remindHour = remindHour,
         remindMinute = remindMinute,
+        colorArgb = colorArgb,
         createdAtMillis = createdAtMillis,
     )
 
@@ -95,24 +100,25 @@ class SpecialDayRepositoryImpl @Inject constructor(
         id = id,
         epochDay = epochDay,
         title = title,
-        category = categoryLabel.trim().ifEmpty { "Özel Gün" },
+        category = categoryLabel.trim().ifEmpty { appContext.getString(R.string.special_day_default_category) },
         repeatRule = repeatRule.name,
         remindMe = remindMe,
         remindDaysBefore = remindDaysBefore,
         remindHour = remindHour,
         remindMinute = remindMinute,
+        colorArgb = colorArgb,
         createdAtMillis = createdAtMillis,
     )
 
     private fun mapLegacyCategory(raw: String): String {
         return when (raw) {
-            SpecialDayEntity.CATEGORY_BIRTHDAY -> "Doğum Günü"
-            SpecialDayEntity.CATEGORY_VALENTINES -> "Sevgililer Günü"
-            SpecialDayEntity.CATEGORY_ANNIVERSARY -> "Yıldönümü"
-            SpecialDayEntity.CATEGORY_MEETING -> "Toplantı"
-            SpecialDayEntity.CATEGORY_EXAM -> "Sınav"
-            SpecialDayEntity.CATEGORY_OTHER -> "Özel Gün"
-            else -> raw.ifBlank { "Özel Gün" }
+            SpecialDayEntity.CATEGORY_BIRTHDAY -> appContext.getString(R.string.special_day_cat_birthday)
+            SpecialDayEntity.CATEGORY_VALENTINES -> appContext.getString(R.string.special_day_cat_valentines)
+            SpecialDayEntity.CATEGORY_ANNIVERSARY -> appContext.getString(R.string.special_day_cat_anniversary)
+            SpecialDayEntity.CATEGORY_MEETING -> appContext.getString(R.string.special_day_cat_meeting)
+            SpecialDayEntity.CATEGORY_EXAM -> appContext.getString(R.string.special_day_cat_exam)
+            SpecialDayEntity.CATEGORY_OTHER -> appContext.getString(R.string.special_day_default_category)
+            else -> raw.ifBlank { appContext.getString(R.string.special_day_default_category) }
         }
     }
 }

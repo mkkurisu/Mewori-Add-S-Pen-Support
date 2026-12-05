@@ -1,6 +1,10 @@
 package com.mewori.app.feature.upcoming
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import com.mewori.app.R
+import com.mewori.app.feature.widget.MeworiWidgetProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.util.CycleCalculator
@@ -48,11 +52,13 @@ data class UpcomingEventsUiState(
     val cycleStatus: CycleStatus? = null,
     val editorEpochDay: Long = LocalDate.now().toEpochDay(),
     val editorState: SpecialDayEditorState = SpecialDayEditorState(),
+    val pageTurnSoundEnabled: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class UpcomingEventsViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val specialDayRepository: SpecialDayRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val alarmScheduler: AlarmScheduler,
@@ -110,6 +116,7 @@ class UpcomingEventsViewModel @Inject constructor(
             cycleStatus = cycleStatus,
             editorEpochDay = editorEpochDay,
             editorState = editorState,
+            pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
         )
         }
     }.stateIn(
@@ -139,6 +146,7 @@ class UpcomingEventsViewModel @Inject constructor(
             remindDaysBefore = specialDay.remindDaysBefore,
             remindHour = specialDay.remindHour,
             remindMinute = specialDay.remindMinute,
+            colorArgb = specialDay.colorArgb,
             titleError = false,
         )
     }
@@ -175,6 +183,10 @@ class UpcomingEventsViewModel @Inject constructor(
         editorStateFlow.update { it.copy(remindHour = hour, remindMinute = minute) }
     }
 
+    fun onEditorColorChange(colorArgb: Long?) {
+        editorStateFlow.update { it.copy(colorArgb = colorArgb) }
+    }
+
     fun onSaveEvent() {
         val current = editorStateFlow.value
         val trimmedTitle = current.title.trim()
@@ -182,7 +194,7 @@ class UpcomingEventsViewModel @Inject constructor(
             editorStateFlow.update { it.copy(titleError = true) }
             return
         }
-        val cleanCategory = current.categoryLabel.trim().ifEmpty { "Özel Gün" }
+        val cleanCategory = current.categoryLabel.trim().ifEmpty { appContext.getString(R.string.special_day_default_category) }
         val epochDay = editorEpochDayFlow.value
 
         viewModelScope.launch {
@@ -197,6 +209,7 @@ class UpcomingEventsViewModel @Inject constructor(
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
                     remindMinute = current.remindMinute,
+                    colorArgb = current.colorArgb,
                 )
             } else {
                 SpecialDay(
@@ -208,12 +221,14 @@ class UpcomingEventsViewModel @Inject constructor(
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
                     remindMinute = current.remindMinute,
+                    colorArgb = current.colorArgb,
                 )
             }
             val savedId = specialDayRepository.save(toSave)
             val effectiveId = if (toSave.id != 0L) toSave.id else savedId
             alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
             editorStateFlow.value = SpecialDayEditorState()
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
@@ -221,24 +236,28 @@ class UpcomingEventsViewModel @Inject constructor(
         viewModelScope.launch {
             alarmScheduler.cancelSpecialDayReminders(id)
             specialDayRepository.delete(id)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onSetLastPeriodStart(epochDay: Long) {
         viewModelScope.launch {
             userPreferencesDataStore.setLastPeriodStartEpochDay(epochDay)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onSetCycleLength(days: Int) {
         viewModelScope.launch {
             userPreferencesDataStore.setCycleLengthDays(days)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onSetPeriodDuration(days: Int) {
         viewModelScope.launch {
             userPreferencesDataStore.setPeriodDurationDays(days)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 }

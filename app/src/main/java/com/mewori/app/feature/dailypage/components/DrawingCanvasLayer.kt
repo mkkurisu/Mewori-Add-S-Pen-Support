@@ -48,6 +48,7 @@ fun DrawingCanvasLayer(
     eraseWholeStroke: Boolean,
     onStrokeCompleted: (DrawingStroke) -> Unit,
     onEraseWholeStrokes: (Set<Long>) -> Unit,
+    onStrokeSound: ((PenToolType, Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val activePoints = remember { mutableStateListOf<StrokePoint>() }
@@ -77,6 +78,7 @@ fun DrawingCanvasLayer(
     val currentEraseWhole by rememberUpdatedState(eraseWholeStroke)
     val currentOnComplete by rememberUpdatedState(onStrokeCompleted)
     val currentOnEraseWhole by rememberUpdatedState(onEraseWholeStrokes)
+    val currentOnStrokeSound by rememberUpdatedState(onStrokeSound)
 
     val gestureModifier = if (isInteractive) {
         Modifier.pointerInput(Unit) {
@@ -102,6 +104,11 @@ fun DrawingCanvasLayer(
                     pressure = downPressure,
                 )
                 activePoints.add(firstPoint)
+                var lastSoundX = down.position.x
+                var lastSoundY = down.position.y
+                if (currentTool != PenToolType.ERASER) {
+                    currentOnStrokeSound?.invoke(currentTool, true)
+                }
 
                 if (currentTool == PenToolType.ERASER && currentEraseWhole) {
                     pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
@@ -109,6 +116,9 @@ fun DrawingCanvasLayer(
                         strokes = currentStrokes,
                         hitRadiusNorm = hitRadiusNorm,
                     )
+                    if (pendingErasedIds.isNotEmpty()) {
+                        currentOnStrokeSound?.invoke(PenToolType.ERASER, true)
+                    }
                 }
                 down.consume()
 
@@ -131,6 +141,10 @@ fun DrawingCanvasLayer(
                     )
                     activePoints.add(nextPoint)
 
+                    val dx = change.position.x - lastSoundX
+                    val dy = change.position.y - lastSoundY
+                    val movedEnough = (dx * dx + dy * dy) > 196f
+
                     if (currentTool == PenToolType.ERASER && currentEraseWhole) {
                         val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
                             eraserPoints = listOf(nextPoint),
@@ -139,7 +153,14 @@ fun DrawingCanvasLayer(
                         )
                         if (newlyTouched.isNotEmpty()) {
                             pendingErasedIds = pendingErasedIds + newlyTouched
+                            lastSoundX = change.position.x
+                            lastSoundY = change.position.y
+                            currentOnStrokeSound?.invoke(PenToolType.ERASER, false)
                         }
+                    } else if (movedEnough) {
+                        lastSoundX = change.position.x
+                        lastSoundY = change.position.y
+                        currentOnStrokeSound?.invoke(currentTool, false)
                     }
                     change.consume()
                 }

@@ -149,8 +149,8 @@
     <string name="settings_page_turn_style_title">Sonraki Sayfa Stili</string>
     <string name="settings_page_turn_horizontal">Sağa / Sola Çevir</string>
     <string name="settings_page_turn_vertical">Aşağı / Yukarı Kaydır</string>
-    <string name="settings_page_turn_sound_title">Sayfa Değişme Sesi</string>
-    <string name="settings_page_turn_sound_desc">Sayfaları çevirirken yumuşak kağıt hışırtısı çalar.</string>
+    <string name="settings_page_turn_sound_title">Ses Efektleri</string>
+    <string name="settings_page_turn_sound_desc">Sayfa çevirme, takvim kaydırma, çizim, silgi ve tamamlama için yumuşak sesler çalar.</string>
 
     <string name="font_default_sans">Varsayılan (Sade)</string>
     <string name="font_builtin_serif">Kitap (Serif)</string>
@@ -306,4 +306,32 @@
     <string name="diary_stat_top_mood">En sık ruh hali</string>
     <string name="diary_word_count">%1$d kelime</string>
     <string name="diary_memories_section">Fotoğraflar &amp; Sesli Notlar</string>
+    <string name="settings_dynamic_color_title">Duvar Kağıdı Renkleri (Dinamik Tema)</string>
+    <string name="settings_dynamic_color_desc">Mewori\'nin arayüz renklerini cihazının duvar kağıdından otomatik alır.</string>
+    <string name="settings_dynamic_color_unsupported">Duvar kağıdı renkleri için Android 12 veya üzeri gerekir.</string>
+    <string name="reminder_color_label">Hatırlatma rengi</string>
+    <string name="reminder_color_default">Varsayılan renk</string>
+    <string name="reminder_color_custom">Özel renk</string>
+    <string name="reminder_color_dialog_title">Hatırlatma rengini seç</string>
+    <string name="special_day_cat_birthday">Doğum Günü</string>
+    <string name="special_day_cat_valentines">Sevgililer Günü</string>
+    <string name="special_day_cat_anniversary">Yıldönümü</string>
+    <string name="special_day_cat_meeting">Toplantı</string>
+    <string name="special_day_cat_exam">Sınav</string>
+    <string name="widget_today_header">Mewori Bugün</string>
+    <string name="widget_planned_name">Mewori Planlananlar</string>
+    <string name="widget_planned_desc">Yaklaşan planlanmış etkinliklerini özel renkleriyle gösterir.</string>
+    <string name="widget_planned_empty">Yaklaşan etkinlik yok. Eklemek için dokun!</string>
+    <string name="widget_diary_name">Mewori Günlük &amp; Haftalık Ruh Hali</string>
+    <string name="widget_diary_desc">Bu hafta hangi gün nasıl hissettiğini gör ve tek dokunuşla günlük yaz.</string>
+    <string name="widget_diary_title">Haftalık Ruh Hali &amp; Günlük</string>
+    <string name="widget_diary_weekly_prompt">Bu hafta ruh halin nasıldı? Bugünü yaz</string>
+    <string name="widget_diary_written_today">Bugünün günlüğü kaydedildi</string>
+    <string name="widget_diary_write_now">Yaz</string>
+    <string name="widget_diary_open_today">Aç</string>
+    <string name="widget_cycle_name">Mewori Regl Sayacı</string>
+    <string name="widget_cycle_desc">Döngü gününü, fazını ve sonraki tahmini regle kalan günü gösterir.</string>
+    <string name="widget_cycle_disabled_title">Döngü takibi kapalı</string>
+    <string name="widget_cycle_disabled_desc">Mewori\'de açmak için dokun.</string>
+    <string name="widget_cycle_set_prompt">Son regl başlangıç tarihini seçmek için dokun.</string>
 </resources>

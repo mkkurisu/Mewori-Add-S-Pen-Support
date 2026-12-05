@@ -627,7 +627,12 @@ fun DailyPageScreen(
                                 playingVoiceNoteId = playingVoiceNoteId,
                                 onEditSpecialDay = viewModel::onOpenEditSpecialDayEditor,
                                 onDeleteSpecialDay = viewModel::onDeleteSpecialDay,
-                                onToggleTaskCompleted = viewModel::onToggleTaskCompleted,
+                                onToggleTaskCompleted = { task ->
+                                        if (uiState.pageTurnSoundEnabled && !task.isCompleted) {
+                                            soundPlayer.playCheckComplete()
+                                        }
+                                        viewModel.onToggleTaskCompleted(task)
+                                    },
                                 onEditTask = viewModel::onOpenEditTaskEditor,
                                 onDeleteTask = viewModel::onDeleteTask,
                                 onToggleRecord = {
@@ -755,6 +760,15 @@ fun DailyPageScreen(
                             eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
                             onStrokeCompleted = viewModel::onStrokeCompleted,
                             onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
+                            onStrokeSound = { tool, isStart ->
+                                if (uiState.pageTurnSoundEnabled) {
+                                    if (tool == com.mewori.app.domain.model.PenToolType.ERASER) {
+                                        soundPlayer.playEraser(force = isStart)
+                                    } else {
+                                        soundPlayer.playPencil(force = isStart)
+                                    }
+                                }
+                            },
                         )
                     }
                 }
@@ -834,7 +848,10 @@ fun DailyPageScreen(
 
     if (showStickerSheet) {
         StickerPickerSheet(
-            onSelectSticker = viewModel::onAddSticker,
+            onSelectSticker = { sticker ->
+                if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
+                viewModel.onAddSticker(sticker)
+            },
             onDismiss = { showStickerSheet = false },
         )
     }
@@ -892,7 +909,13 @@ fun DailyPageScreen(
         onResetSound = {
             viewModel.onEditorSoundSelected(null, null)
         },
-        onSaveClick = viewModel::onSaveEditorTask,
+        onColorChange = viewModel::onEditorColorChange,
+        onSaveClick = {
+            if (uiState.pageTurnSoundEnabled && uiState.editorState.title.isNotBlank()) {
+                soundPlayer.playCheckComplete()
+            }
+            viewModel.onSaveEditorTask()
+        },
         onDeleteClick = uiState.editorState.editingTaskId?.let { id ->
             { viewModel.onDeleteTask(id) }
         },
@@ -916,7 +939,13 @@ fun DailyPageScreen(
         },
         onDaysBeforeChange = viewModel::onSpecialDayDaysBeforeChange,
         onRemindTimeChange = viewModel::onSpecialDayRemindTimeChange,
-        onSave = viewModel::onSaveSpecialDay,
+        onColorChange = viewModel::onSpecialDayColorChange,
+        onSave = {
+            if (uiState.pageTurnSoundEnabled && uiState.specialDayEditorState.title.isNotBlank()) {
+                soundPlayer.playCheckComplete()
+            }
+            viewModel.onSaveSpecialDay()
+        },
         onDismiss = viewModel::onDismissSpecialDayEditor,
     )
 

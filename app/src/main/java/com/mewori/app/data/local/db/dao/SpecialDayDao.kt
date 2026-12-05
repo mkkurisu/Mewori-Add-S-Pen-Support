@@ -12,6 +12,9 @@ interface SpecialDayDao {
     @Query("SELECT * FROM special_days ORDER BY epoch_day ASC, created_at_millis ASC")
     fun observeAll(): Flow<List<SpecialDayEntity>>
 
+    @Query("SELECT * FROM special_days ORDER BY epoch_day ASC, created_at_millis ASC")
+    suspend fun getAll(): List<SpecialDayEntity>
+
     @Query("SELECT * FROM special_days WHERE remind_me = 1")
     suspend fun getAllActiveReminders(): List<SpecialDayEntity>
 

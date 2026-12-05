@@ -12,6 +12,7 @@ data class TaskItem(
     val soundUri: String? = null,
     val soundTitle: String? = null,
     val sortOrder: Int = 0,
+    val colorArgb: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
 ) {
     val formattedAlarmTime: String?

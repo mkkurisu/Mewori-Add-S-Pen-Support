@@ -220,6 +220,25 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = colors.paperLine)
 
+                SettingsSwitchRow(
+                    title = stringResource(id = R.string.settings_dynamic_color_title),
+                    subtitle = stringResource(
+                        id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            R.string.settings_dynamic_color_desc
+                        } else {
+                            R.string.settings_dynamic_color_unsupported
+                        },
+                    ),
+                    checked = prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    onCheckedChange = { enabled ->
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            viewModel.onDynamicColorChange(enabled)
+                        }
+                    },
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(id = R.string.settings_language_title),

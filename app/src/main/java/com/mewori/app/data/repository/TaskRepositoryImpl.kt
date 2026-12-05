@@ -52,6 +52,7 @@ class TaskRepositoryImpl @Inject constructor(
         soundUri = soundUri,
         soundTitle = soundTitle,
         sortOrder = sortOrder,
+        colorArgb = colorArgb,
         createdAtMillis = createdAtMillis,
     )
 
@@ -67,6 +68,7 @@ class TaskRepositoryImpl @Inject constructor(
         soundUri = soundUri,
         soundTitle = soundTitle,
         sortOrder = sortOrder,
+        colorArgb = colorArgb,
         createdAtMillis = createdAtMillis,
     )
 }

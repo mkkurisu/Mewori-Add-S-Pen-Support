@@ -59,6 +59,7 @@ fun TaskEditorBottomSheet(
     onPickSystemRingtone: () -> Unit,
     onPickDeviceAudio: () -> Unit,
     onResetSound: () -> Unit,
+    onColorChange: (Long?) -> Unit,
     onSaveClick: () -> Unit,
     onDeleteClick: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -131,6 +132,12 @@ fun TaskEditorBottomSheet(
                     focusedContainerColor = colors.paperElevated,
                     unfocusedContainerColor = colors.paperElevated,
                 ),
+            )
+
+            ReminderColorPickerRow(
+                selectedColorArgb = state.colorArgb,
+                onColorSelected = onColorChange,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Surface(

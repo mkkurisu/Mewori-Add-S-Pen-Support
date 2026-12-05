@@ -22,6 +22,7 @@ data class SpecialDay(
     val remindDaysBefore: Int = 3,
     val remindHour: Int = 9,
     val remindMinute: Int = 0,
+    val colorArgb: Long? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
 ) {
     val baseDate: LocalDate

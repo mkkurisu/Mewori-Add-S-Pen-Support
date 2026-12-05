@@ -18,6 +18,9 @@ interface DiaryEntryDao {
     @Query("SELECT * FROM diary_entries WHERE epoch_day = :epochDay LIMIT 1")
     suspend fun getByEpochDay(epochDay: Long): DiaryEntryEntity?
 
+    @Query("SELECT * FROM diary_entries WHERE epoch_day BETWEEN :startEpochDay AND :endEpochDay ORDER BY epoch_day ASC")
+    suspend fun getInRange(startEpochDay: Long, endEpochDay: Long): List<DiaryEntryEntity>
+
     @Upsert
     suspend fun upsert(entry: DiaryEntryEntity)
 

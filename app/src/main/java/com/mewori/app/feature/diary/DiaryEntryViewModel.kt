@@ -1,6 +1,9 @@
 package com.mewori.app.feature.diary
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.mewori.app.feature.widget.MeworiWidgetProvider
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
@@ -35,12 +38,14 @@ data class DiaryEntryUiState(
     val hasPersistedEntry: Boolean = false,
     val defaultFontAssetName: String? = null,
     val showCornerCat: Boolean = true,
+    val pageTurnSoundEnabled: Boolean = true,
     val isLoading: Boolean = true,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DiaryEntryViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
     private val diaryRepository: DiaryRepository,
     private val mediaAttachmentRepository: MediaAttachmentRepository,
@@ -68,6 +73,7 @@ class DiaryEntryViewModel @Inject constructor(
                     hasPersistedEntry = persisted != null,
                     defaultFontAssetName = prefs.defaultFontAssetName,
                     showCornerCat = prefs.showCornerCat,
+                    pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
                     isLoading = false,
                 )
             }
@@ -100,7 +106,8 @@ class DiaryEntryViewModel @Inject constructor(
                     title = title,
                     content = content,
                     mood = mood,
-                ),
+                )
+            MeworiWidgetProvider.requestUpdate(appContext),
             )
         }
     }
@@ -109,6 +116,7 @@ class DiaryEntryViewModel @Inject constructor(
         val epochDay = epochDayFlow.value
         viewModelScope.launch {
             diaryRepository.deleteEntry(epochDay)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 

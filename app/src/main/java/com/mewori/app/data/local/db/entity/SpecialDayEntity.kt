@@ -29,6 +29,8 @@ data class SpecialDayEntity(
     val remindHour: Int = 9,
     @ColumnInfo(name = "remind_minute")
     val remindMinute: Int = 0,
+    @ColumnInfo(name = "color_argb")
+    val colorArgb: Long? = null,
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = System.currentTimeMillis(),
 ) {

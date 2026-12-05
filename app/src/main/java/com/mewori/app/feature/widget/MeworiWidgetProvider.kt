@@ -1,17 +1,12 @@
 package com.mewori.app.feature.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
-import androidx.room.Room
-import com.mewori.app.MainActivity
 import com.mewori.app.R
-import com.mewori.app.data.local.db.DatabaseMigrations
-import com.mewori.app.data.local.db.MeworiDatabase
+import com.mewori.app.domain.model.DailyMood
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,16 +40,11 @@ class MeworiWidgetProvider : AppWidgetProvider() {
         val epochDay = today.toEpochDay()
         val dateText = today.format(DateTimeFormatter.ofPattern("d MMM, EEE", Locale.getDefault()))
 
-        val db = Room.databaseBuilder(
-            context.applicationContext,
-            MeworiDatabase::class.java,
-            MeworiDatabase.DATABASE_NAME,
-        )
-            .addMigrations(*DatabaseMigrations.ALL_MIGRATIONS)
-            .build()
-
         return try {
+            val db = MeworiWidgetRouter.entryPoint(context).database()
             val tasks = db.taskDao().getByEpochDay(epochDay)
+            val pageMood = db.dailyPageDao().getByEpochDay(epochDay)?.mood
+                ?.let { DailyMood.fromName(it) }
             val pending = tasks.filterNot { it.isCompleted }
             val lines = if (pending.isEmpty()) {
                 if (tasks.isEmpty()) {
@@ -63,7 +53,7 @@ class MeworiWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.widget_all_done)
                 }
             } else {
-                pending.take(3).joinToString(separator = "\n") { "• ${it.title}" }
+                pending.take(4).joinToString(separator = "\n") { "• ${it.title}" }
             }
             val countLabel = if (tasks.isEmpty()) {
                 ""
@@ -76,17 +66,17 @@ class MeworiWidgetProvider : AppWidgetProvider() {
             }
             WidgetSummary(
                 dateLabel = dateText,
+                moodEmoji = pageMood?.emoji,
                 countLabel = countLabel,
                 tasksBody = lines,
             )
         } catch (_: Throwable) {
             WidgetSummary(
                 dateLabel = dateText,
+                moodEmoji = null,
                 countLabel = "",
                 tasksBody = context.getString(R.string.widget_no_tasks),
             )
-        } finally {
-            db.close()
         }
     }
 
@@ -100,38 +90,30 @@ class MeworiWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.widget_date, summary.dateLabel)
         views.setTextViewText(R.id.widget_count, summary.countLabel)
         views.setTextViewText(R.id.widget_tasks_body, summary.tasksBody)
-
-        val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        if (summary.moodEmoji != null) {
+            views.setViewVisibility(R.id.widget_mood_badge, View.VISIBLE)
+            views.setTextViewText(R.id.widget_mood_badge, summary.moodEmoji)
+        } else {
+            views.setViewVisibility(R.id.widget_mood_badge, View.GONE)
         }
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            openIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
 
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            MeworiWidgetRouter.launchPendingIntent(context, MeworiWidgetRouter.DEST_TODAY, 100),
+        )
         appWidgetManager.updateAppWidget(widgetId, views)
     }
 
     private data class WidgetSummary(
         val dateLabel: String,
+        val moodEmoji: String?,
         val countLabel: String,
         val tasksBody: String,
     )
 
     companion object {
         fun requestUpdate(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val component = ComponentName(context, MeworiWidgetProvider::class.java)
-            val ids = manager.getAppWidgetIds(component)
-            if (ids.isEmpty()) return
-            val intent = Intent(context, MeworiWidgetProvider::class.java).apply {
-                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-            }
-            context.sendBroadcast(intent)
+            MeworiWidgetRouter.requestUpdateAll(context)
         }
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
@@ -63,6 +64,10 @@ fun SpecialDayCountdownCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
+    val customAccent = specialDay.colorArgb?.let { Color(it) }
+    val cardAccent = customAccent ?: colors.sakuraDeep
+    val cardBg = customAccent?.copy(alpha = 0.14f) ?: colors.sakuraSoft.copy(alpha = 0.72f)
+    val cardBorder = customAccent?.copy(alpha = 0.55f) ?: colors.sakuraPink
     val daysRemaining = specialDay.daysRemainingFrom(today)
     val countdownLabel = when {
         daysRemaining == 0L -> stringResource(id = R.string.special_day_today)
@@ -79,8 +84,8 @@ fun SpecialDayCountdownCard(
 
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = colors.sakuraSoft.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, colors.sakuraPink),
+        color = cardBg,
+        border = BorderStroke(1.dp, cardBorder),
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onEditClick),
@@ -95,7 +100,7 @@ fun SpecialDayCountdownCard(
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = null,
-                tint = colors.sparkleGold,
+                tint = customAccent ?: colors.sparkleGold,
                 modifier = Modifier.size(24.dp),
             )
 
@@ -112,7 +117,7 @@ fun SpecialDayCountdownCard(
                     Text(
                         text = countdownLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.sakuraDeep,
+                        color = cardAccent,
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.extraSmall)
                             .background(colors.paperElevated)
@@ -130,7 +135,7 @@ fun SpecialDayCountdownCard(
                         Icon(
                             imageVector = Icons.Outlined.NotificationsActive,
                             contentDescription = null,
-                            tint = colors.sakuraDeep,
+                            tint = cardAccent,
                             modifier = Modifier.size(13.dp),
                         )
                     }
@@ -182,6 +187,7 @@ fun SpecialDayEditorDialog(
     onRemindMeChange: (Boolean) -> Unit,
     onDaysBeforeChange: (Int) -> Unit,
     onRemindTimeChange: (Int, Int) -> Unit,
+    onColorChange: (Long?) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -243,6 +249,12 @@ fun SpecialDayEditorDialog(
                         focusedContainerColor = colors.paperElevated,
                         unfocusedContainerColor = colors.paperElevated,
                     ),
+                )
+
+                ReminderColorPickerRow(
+                    selectedColorArgb = state.colorArgb,
+                    onColorSelected = onColorChange,
+                    modifier = Modifier.fillMaxWidth(),
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -28,6 +28,7 @@ class UserPreferencesDataStore @Inject constructor(
         val PAGE_TURN_STYLE = stringPreferencesKey("page_turn_style")
         val PAGE_TURN_SOUND_ENABLED = booleanPreferencesKey("page_turn_sound_enabled")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
         val LINK_PREVIEWS_ENABLED = booleanPreferencesKey("link_previews_enabled")
@@ -69,6 +70,7 @@ class UserPreferencesDataStore @Inject constructor(
                 pageTurnStyle = style,
                 pageTurnSoundEnabled = prefs[Keys.PAGE_TURN_SOUND_ENABLED] ?: true,
                 themeMode = themeMode,
+                dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
                 appLanguage = appLanguage,
                 showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
                 linkPreviewsEnabled = prefs[Keys.LINK_PREVIEWS_ENABLED] ?: true,
@@ -115,6 +117,10 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setDynamicColorEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.DYNAMIC_COLOR_ENABLED] = enabled }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {

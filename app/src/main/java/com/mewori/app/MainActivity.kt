@@ -1,6 +1,7 @@
 package com.mewori.app
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,6 +40,7 @@ import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
+import com.mewori.app.feature.widget.MeworiWidgetRouter
 import com.mewori.app.ui.theme.MeworiTheme
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import dagger.hilt.android.AndroidEntryPoint
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
     lateinit var userPreferencesDataStore: UserPreferencesDataStore
 
     private var isUnlocked by mutableStateOf(false)
+    private var pendingWidgetDestination by mutableStateOf<String?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
@@ -61,8 +64,17 @@ class MainActivity : ComponentActivity() {
         isUnlocked = false
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(MeworiWidgetRouter.EXTRA_WIDGET_DESTINATION)?.let { dest ->
+            pendingWidgetDestination = dest
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingWidgetDestination = intent?.getStringExtra(MeworiWidgetRouter.EXTRA_WIDGET_DESTINATION)
         enableEdgeToEdge()
         setContent {
             val prefs by userPreferencesDataStore.preferencesFlow
@@ -98,9 +110,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MeworiTheme(darkTheme = darkTheme) {
+            MeworiTheme(
+                darkTheme = darkTheme,
+                dynamicColor = prefs.dynamicColorEnabled,
+            ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    MeworiNavHost()
+                    MeworiNavHost(
+                        pendingWidgetDestination = pendingWidgetDestination,
+                        onConsumeWidgetDestination = { pendingWidgetDestination = null },
+                    )
                     if (needsLock) {
                         AppLockOverlay(
                             onUnlockClick = {

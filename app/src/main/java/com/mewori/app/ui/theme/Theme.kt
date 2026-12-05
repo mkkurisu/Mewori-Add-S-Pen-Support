@@ -5,8 +5,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import android.os.Build
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -232,13 +238,52 @@ object MeworiThemeTokens {
         get() = LocalMeworiIsDarkTheme.current
 }
 
+private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtendedColors {
+    val base = if (darkTheme) MeworiDarkPalette else MeworiPalette
+    val bg = background
+    val surf = surface
+    val elevated = if (darkTheme) lerp(surf, onSurface, 0.06f) else lerp(surf, Color.White, 0.45f)
+    val line = outlineVariant
+    return base.copy(
+        paperCream = bg,
+        paperSurface = surf,
+        paperElevated = elevated,
+        paperLine = line,
+        paperMarginPink = lerp(primary, bg, 0.42f),
+        sakuraPink = secondary,
+        sakuraSoft = primaryContainer,
+        sakuraDeep = primary,
+        highlighterPink = primary.copy(alpha = if (darkTheme) 0.36f else 0.44f),
+        inkPrimary = onSurface,
+        inkSecondary = onSurfaceVariant,
+        inkMuted = onSurfaceVariant.copy(alpha = 0.72f),
+        softLavender = tertiaryContainer,
+        softMint = secondaryContainer,
+        templateSakuraPaper = lerp(bg, primaryContainer, if (darkTheme) 0.14f else 0.25f),
+        templateLavenderPaper = lerp(bg, tertiaryContainer, if (darkTheme) 0.14f else 0.25f),
+        templateLavenderMargin = lerp(tertiary, bg, 0.35f),
+    )
+}
+
 @Composable
 fun MeworiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val extendedColors = if (darkTheme) MeworiDarkPalette else MeworiPalette
-    val colorScheme = if (darkTheme) MeworiDarkColorScheme else MeworiLightColorScheme
+    val context = LocalContext.current
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme = when {
+        useDynamic && darkTheme -> dynamicDarkColorScheme(context)
+        useDynamic && !darkTheme -> dynamicLightColorScheme(context)
+        darkTheme -> MeworiDarkColorScheme
+        else -> MeworiLightColorScheme
+    }
+    val extendedColors = when {
+        useDynamic -> colorScheme.toMeworiExtendedColors(darkTheme)
+        darkTheme -> MeworiDarkPalette
+        else -> MeworiPalette
+    }
 
     CompositionLocalProvider(
         LocalMeworiColors provides extendedColors,

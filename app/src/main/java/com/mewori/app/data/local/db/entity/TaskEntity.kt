@@ -33,6 +33,8 @@ data class TaskEntity(
     val soundTitle: String? = null,
     @ColumnInfo(name = "sort_order")
     val sortOrder: Int = 0,
+    @ColumnInfo(name = "color_argb")
+    val colorArgb: Long? = null,
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = System.currentTimeMillis(),
 )

@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.navigation.DailyPageRoute
 import com.mewori.app.data.local.datastore.PageTurnStyle
@@ -57,6 +58,7 @@ data class TaskEditorState(
     val alarmMinute: Int = 0,
     val soundUri: String? = null,
     val soundTitle: String? = null,
+    val colorArgb: Long? = null,
     val titleError: Boolean = false,
 )
 
@@ -70,6 +72,7 @@ data class SpecialDayEditorState(
     val remindDaysBefore: Int = 3,
     val remindHour: Int = 9,
     val remindMinute: Int = 0,
+    val colorArgb: Long? = null,
     val titleError: Boolean = false,
 )
 
@@ -560,6 +563,7 @@ class DailyPageViewModel @Inject constructor(
             alarmMinute = task.alarmMinute ?: 0,
             soundUri = task.soundUri,
             soundTitle = task.soundTitle,
+            colorArgb = task.colorArgb,
             titleError = false,
         )
     }
@@ -592,6 +596,10 @@ class DailyPageViewModel @Inject constructor(
         }
     }
 
+    fun onEditorColorChange(colorArgb: Long?) {
+        editorStateFlow.update { it.copy(colorArgb = colorArgb) }
+    }
+
     fun onSaveEditorTask() {
         val current = editorStateFlow.value
         val trimmedTitle = current.title.trim()
@@ -612,6 +620,7 @@ class DailyPageViewModel @Inject constructor(
                     alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
                     soundUri = if (current.alarmEnabled) current.soundUri else null,
                     soundTitle = if (current.alarmEnabled) current.soundTitle else null,
+                    colorArgb = current.colorArgb,
                 )
             } else {
                 TaskItem(
@@ -623,6 +632,7 @@ class DailyPageViewModel @Inject constructor(
                     alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
                     soundUri = if (current.alarmEnabled) current.soundUri else null,
                     soundTitle = if (current.alarmEnabled) current.soundTitle else null,
+                    colorArgb = current.colorArgb,
                 )
             }
             val savedId = taskRepository.saveTask(taskToSave)
@@ -653,6 +663,7 @@ class DailyPageViewModel @Inject constructor(
             remindDaysBefore = specialDay.remindDaysBefore,
             remindHour = specialDay.remindHour,
             remindMinute = specialDay.remindMinute,
+            colorArgb = specialDay.colorArgb,
             titleError = false,
         )
     }
@@ -685,6 +696,10 @@ class DailyPageViewModel @Inject constructor(
         specialDayEditorFlow.update { it.copy(remindHour = hour, remindMinute = minute) }
     }
 
+    fun onSpecialDayColorChange(colorArgb: Long?) {
+        specialDayEditorFlow.update { it.copy(colorArgb = colorArgb) }
+    }
+
     fun onSaveSpecialDay() {
         val current = specialDayEditorFlow.value
         val trimmedTitle = current.title.trim()
@@ -692,7 +707,7 @@ class DailyPageViewModel @Inject constructor(
             specialDayEditorFlow.update { it.copy(titleError = true) }
             return
         }
-        val cleanCategory = current.categoryLabel.trim().ifEmpty { "Özel Gün" }
+        val cleanCategory = current.categoryLabel.trim().ifEmpty { appContext.getString(R.string.special_day_default_category) }
 
         val epochDay = selectedEpochDayFlow.value
         viewModelScope.launch {
@@ -706,6 +721,7 @@ class DailyPageViewModel @Inject constructor(
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
                     remindMinute = current.remindMinute,
+                    colorArgb = current.colorArgb,
                 )
             } else {
                 SpecialDay(
@@ -717,12 +733,14 @@ class DailyPageViewModel @Inject constructor(
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
                     remindMinute = current.remindMinute,
+                    colorArgb = current.colorArgb,
                 )
             }
             val savedId = specialDayRepository.save(toSave)
             val effectiveId = if (toSave.id != 0L) toSave.id else savedId
             alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
             specialDayEditorFlow.value = SpecialDayEditorState()
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
@@ -730,6 +748,7 @@ class DailyPageViewModel @Inject constructor(
         viewModelScope.launch {
             alarmScheduler.cancelSpecialDayReminders(id)
             specialDayRepository.delete(id)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 }
