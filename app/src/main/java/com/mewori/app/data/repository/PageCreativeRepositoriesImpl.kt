@@ -1,0 +1,141 @@
+package com.mewori.app.data.repository
+
+import com.mewori.app.data.local.db.dao.PageDrawingDao
+import com.mewori.app.data.local.db.dao.StickerPlacementDao
+import com.mewori.app.data.local.db.dao.VoiceNoteDao
+import com.mewori.app.data.local.db.entity.PageDrawingEntity
+import com.mewori.app.data.local.db.entity.StickerPlacementEntity
+import com.mewori.app.data.local.db.entity.VoiceNoteEntity
+import com.mewori.app.domain.model.DrawingStroke
+import com.mewori.app.domain.model.PlacedSticker
+import com.mewori.app.domain.model.VoiceNoteItem
+import com.mewori.app.domain.repository.PageDrawingRepository
+import com.mewori.app.domain.repository.StickerRepository
+import com.mewori.app.domain.repository.VoiceNoteRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PageDrawingRepositoryImpl @Inject constructor(
+    private val pageDrawingDao: PageDrawingDao,
+) : PageDrawingRepository {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override fun observeStrokes(epochDay: Long): Flow<List<DrawingStroke>> {
+        return pageDrawingDao.observeByEpochDay(epochDay).map { entity ->
+            if (entity == null || entity.strokesJson.isBlank()) {
+                emptyList()
+            } else {
+                runCatching {
+                    json.decodeFromString<List<DrawingStroke>>(entity.strokesJson)
+                }.getOrDefault(emptyList())
+            }
+        }
+    }
+
+    override suspend fun saveStrokes(epochDay: Long, strokes: List<DrawingStroke>) {
+        if (strokes.isEmpty()) {
+            pageDrawingDao.deleteByEpochDay(epochDay)
+        } else {
+            val encoded = json.encodeToString(strokes)
+            pageDrawingDao.upsert(
+                PageDrawingEntity(
+                    epochDay = epochDay,
+                    strokesJson = encoded,
+                    updatedAtMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
+}
+
+@Singleton
+class StickerRepositoryImpl @Inject constructor(
+    private val stickerPlacementDao: StickerPlacementDao,
+) : StickerRepository {
+
+    override fun observeStickers(epochDay: Long): Flow<List<PlacedSticker>> {
+        return stickerPlacementDao.observeByEpochDay(epochDay).map { entities ->
+            entities.map { entity ->
+                PlacedSticker(
+                    id = entity.id,
+                    epochDay = entity.epochDay,
+                    stickerId = entity.stickerId,
+                    normalizedX = entity.normalizedX,
+                    normalizedY = entity.normalizedY,
+                    scale = entity.scale,
+                    rotationDegrees = entity.rotationDegrees,
+                )
+            }
+        }
+    }
+
+    override suspend fun saveSticker(sticker: PlacedSticker): Long {
+        return stickerPlacementDao.upsert(
+            StickerPlacementEntity(
+                id = sticker.id,
+                epochDay = sticker.epochDay,
+                stickerId = sticker.stickerId,
+                normalizedX = sticker.normalizedX,
+                normalizedY = sticker.normalizedY,
+                scale = sticker.scale,
+                rotationDegrees = sticker.rotationDegrees,
+            ),
+        )
+    }
+
+    override suspend fun deleteSticker(id: Long) {
+        stickerPlacementDao.deleteById(id)
+    }
+}
+
+@Singleton
+class VoiceNoteRepositoryImpl @Inject constructor(
+    private val voiceNoteDao: VoiceNoteDao,
+) : VoiceNoteRepository {
+
+    override fun observeVoiceNotes(epochDay: Long): Flow<List<VoiceNoteItem>> {
+        return voiceNoteDao.observeByEpochDay(epochDay).map { entities ->
+            entities.map { entity ->
+                VoiceNoteItem(
+                    id = entity.id,
+                    epochDay = entity.epochDay,
+                    title = entity.title,
+                    filePath = entity.filePath,
+                    durationMillis = entity.durationMillis,
+                    createdAtMillis = entity.createdAtMillis,
+                )
+            }
+        }
+    }
+
+    override suspend fun addVoiceNote(item: VoiceNoteItem): Long {
+        return voiceNoteDao.insert(
+            VoiceNoteEntity(
+                epochDay = item.epochDay,
+                title = item.title,
+                filePath = item.filePath,
+                durationMillis = item.durationMillis,
+                createdAtMillis = item.createdAtMillis,
+            ),
+        )
+    }
+
+    override suspend fun deleteVoiceNote(item: VoiceNoteItem) {
+        voiceNoteDao.deleteById(item.id)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(item.filePath)
+                if (file.exists()) file.delete()
+            }
+        }
+    }
+}

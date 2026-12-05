@@ -1,0 +1,75 @@
+package com.mewori.app.data.repository
+
+import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.domain.model.DailyPage
+import com.mewori.app.domain.repository.DailyPageRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DailyPageRepositoryImpl @Inject constructor(
+    private val dailyPageDao: DailyPageDao,
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+) : DailyPageRepository {
+
+    override fun observePage(epochDay: Long): Flow<DailyPage> {
+        return combine(
+            dailyPageDao.observeByEpochDay(epochDay),
+            userPreferencesDataStore.preferencesFlow,
+        ) { entity, prefs ->
+            if (entity != null) {
+                DailyPage(
+                    epochDay = entity.epochDay,
+                    templateId = entity.templateId,
+                    fontAssetName = entity.fontAssetName,
+                    backgroundImageUri = entity.backgroundImageUri,
+                    noteText = entity.noteText,
+                    updatedAtMillis = entity.updatedAtMillis,
+                )
+            } else {
+                DailyPage(
+                    epochDay = epochDay,
+                    templateId = prefs.defaultTemplateId,
+                    fontAssetName = prefs.defaultFontAssetName,
+                )
+            }
+        }
+    }
+
+    override suspend fun updateNoteText(epochDay: Long, noteText: String) {
+        updatePage(epochDay) { it.copy(noteText = noteText) }
+    }
+
+    override suspend fun updateTemplate(epochDay: Long, templateId: String) {
+        updatePage(epochDay) { it.copy(templateId = templateId) }
+    }
+
+    override suspend fun updateBackgroundImage(epochDay: Long, imagePath: String?) {
+        updatePage(epochDay) { it.copy(backgroundImageUri = imagePath) }
+    }
+
+    override suspend fun updateFontAsset(epochDay: Long, fontAssetName: String?) {
+        updatePage(epochDay) { it.copy(fontAssetName = fontAssetName) }
+    }
+
+    private suspend fun updatePage(
+        epochDay: Long,
+        transform: (DailyPageEntity) -> DailyPageEntity,
+    ) {
+        val existing = dailyPageDao.getByEpochDay(epochDay)
+        val prefs = userPreferencesDataStore.preferencesFlow.first()
+        val base = existing ?: DailyPageEntity(
+            epochDay = epochDay,
+            templateId = prefs.defaultTemplateId,
+            fontAssetName = prefs.defaultFontAssetName,
+        )
+        dailyPageDao.upsert(
+            transform(base).copy(updatedAtMillis = System.currentTimeMillis()),
+        )
+    }
+}

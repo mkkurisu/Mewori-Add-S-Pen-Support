@@ -1,0 +1,139 @@
+package com.mewori.app.data.local.db
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+object DatabaseMigrations {
+
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `tasks` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `notes` TEXT NOT NULL,
+                    `is_completed` INTEGER NOT NULL,
+                    `alarm_enabled` INTEGER NOT NULL,
+                    `alarm_hour` INTEGER,
+                    `alarm_minute` INTEGER,
+                    `sound_uri` TEXT,
+                    `sound_title` TEXT,
+                    `sort_order` INTEGER NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_tasks_epoch_day` ON `tasks` (`epoch_day`)",
+            )
+        }
+    }
+
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `alarm_history` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `task_id` INTEGER NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `notes` TEXT NOT NULL,
+                    `triggered_at_millis` INTEGER NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `is_read` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_alarm_history_triggered_at_millis` ON `alarm_history` (`triggered_at_millis`)",
+            )
+        }
+    }
+
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `special_days` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `category` TEXT NOT NULL,
+                    `remind_me` INTEGER NOT NULL,
+                    `remind_days_before` INTEGER NOT NULL,
+                    `remind_hour` INTEGER NOT NULL,
+                    `remind_minute` INTEGER NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_special_days_epoch_day` ON `special_days` (`epoch_day`)",
+            )
+        }
+    }
+
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `page_drawings` (
+                    `epoch_day` INTEGER NOT NULL PRIMARY KEY,
+                    `strokes_json` TEXT NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `sticker_placements` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `sticker_id` TEXT NOT NULL,
+                    `normalized_x` REAL NOT NULL,
+                    `normalized_y` REAL NOT NULL,
+                    `scale` REAL NOT NULL,
+                    `rotation_degrees` REAL NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_sticker_placements_epoch_day` ON `sticker_placements` (`epoch_day`)",
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `voice_notes` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `file_path` TEXT NOT NULL,
+                    `duration_millis` INTEGER NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_voice_notes_epoch_day` ON `voice_notes` (`epoch_day`)",
+            )
+        }
+    }
+
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "ALTER TABLE `special_days` ADD COLUMN `repeat_rule` TEXT NOT NULL DEFAULT 'NONE'",
+            )
+        }
+    }
+
+    val ALL_MIGRATIONS: Array<Migration> = arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+    )
+}

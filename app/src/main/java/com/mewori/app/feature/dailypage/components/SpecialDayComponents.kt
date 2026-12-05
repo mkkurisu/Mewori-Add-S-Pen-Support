@@ -1,0 +1,413 @@
+package com.mewori.app.feature.dailypage.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.mewori.app.R
+import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.SpecialDayRepeat
+import com.mewori.app.feature.dailypage.SpecialDayEditorState
+import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.LocalDate
+
+@Composable
+fun SpecialDayCountdownCard(
+    specialDay: SpecialDay,
+    today: LocalDate,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MeworiThemeTokens.colors
+    val daysRemaining = specialDay.daysRemainingFrom(today)
+    val countdownLabel = when {
+        daysRemaining == 0L -> stringResource(id = R.string.special_day_today)
+        daysRemaining == 1L -> stringResource(id = R.string.special_day_tomorrow)
+        daysRemaining > 1L -> stringResource(id = R.string.special_day_days_left, daysRemaining)
+        else -> stringResource(id = R.string.special_day_passed)
+    }
+
+    val repeatSuffix = if (specialDay.repeatRule != SpecialDayRepeat.NONE) {
+        " • ${stringResource(id = specialDay.repeatRule.labelRes)}"
+    } else {
+        ""
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.sakuraSoft.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, colors.sakuraPink),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onEditClick),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Star,
+                contentDescription = null,
+                tint = colors.sparkleGold,
+                modifier = Modifier.size(24.dp),
+            )
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = specialDay.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.inkPrimary,
+                    )
+                    Text(
+                        text = countdownLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.sakuraDeep,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(colors.paperElevated)
+                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (specialDay.remindMe) {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsActive,
+                            contentDescription = null,
+                            tint = colors.sakuraDeep,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                    val reminderInfo = if (specialDay.remindMe) {
+                        if (specialDay.remindDaysBefore == 0) {
+                            " • " + stringResource(
+                                id = R.string.special_day_remind_same_day,
+                                specialDay.remindHour,
+                                specialDay.remindMinute,
+                            )
+                        } else {
+                            " • " + stringResource(
+                                id = R.string.special_day_remind_days_before,
+                                specialDay.remindDaysBefore,
+                                specialDay.remindHour,
+                                specialDay.remindMinute,
+                            )
+                        }
+                    } else {
+                        ""
+                    }
+                    Text(
+                        text = "${specialDay.categoryLabel}$repeatSuffix$reminderInfo",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                }
+            }
+
+            IconButton(onClick = onDeleteClick) {
+                Icon(
+                    imageVector = Icons.Outlined.DeleteOutline,
+                    contentDescription = stringResource(id = R.string.action_delete),
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun SpecialDayEditorDialog(
+    state: SpecialDayEditorState,
+    onTitleChange: (String) -> Unit,
+    onCategoryLabelChange: (String) -> Unit,
+    onRepeatChange: (SpecialDayRepeat) -> Unit,
+    onRemindMeChange: (Boolean) -> Unit,
+    onDaysBeforeChange: (Int) -> Unit,
+    onRemindTimeChange: (Int, Int) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (!state.isVisible) return
+
+    val colors = MeworiThemeTokens.colors
+    val dayOptions = listOf(0, 1, 3, 5, 7)
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.paperSurface,
+        shape = MaterialTheme.shapes.large,
+        title = {
+            Text(
+                text = stringResource(id = R.string.special_day_dialog_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.inkPrimary,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                OutlinedTextField(
+                    value = state.title,
+                    onValueChange = onTitleChange,
+                    label = { Text(text = stringResource(id = R.string.special_day_title_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.special_day_title_hint)) },
+                    isError = state.titleError,
+                    supportingText = if (state.titleError) {
+                        { Text(text = stringResource(id = R.string.special_day_title_error)) }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.sakuraDeep,
+                        unfocusedBorderColor = colors.paperLine,
+                        focusedContainerColor = colors.paperElevated,
+                        unfocusedContainerColor = colors.paperElevated,
+                    ),
+                )
+
+                OutlinedTextField(
+                    value = state.categoryLabel,
+                    onValueChange = onCategoryLabelChange,
+                    label = { Text(text = stringResource(id = R.string.special_day_category_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.special_day_category_hint)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.sakuraDeep,
+                        unfocusedBorderColor = colors.paperLine,
+                        focusedContainerColor = colors.paperElevated,
+                        unfocusedContainerColor = colors.paperElevated,
+                    ),
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.special_day_repeat_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        SpecialDayRepeat.entries.forEach { repeat ->
+                            FilterChip(
+                                selected = state.repeatRule == repeat,
+                                onClick = { onRepeatChange(repeat) },
+                                label = { Text(text = stringResource(id = repeat.labelRes)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.sakuraSoft,
+                                    selectedLabelColor = colors.sakuraDeep,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.special_day_remind_me_label),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    Switch(
+                        checked = state.remindMe,
+                        onCheckedChange = onRemindMeChange,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = colors.paperElevated,
+                            checkedTrackColor = colors.sakuraDeep,
+                        ),
+                    )
+                }
+
+                if (state.remindMe) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = colors.sakuraSoft,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showTimePicker = true },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.task_editor_alarm_time_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = "%02d:%02d".format(state.remindHour, state.remindMinute),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.sakuraDeep,
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(id = R.string.special_day_days_before_label),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inkSecondary,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            dayOptions.forEach { days ->
+                                FilterChip(
+                                    selected = state.remindDaysBefore == days,
+                                    onClick = { onDaysBeforeChange(days) },
+                                    label = {
+                                        Text(
+                                            text = if (days == 0) {
+                                                stringResource(id = R.string.special_day_same_day_only)
+                                            } else {
+                                                stringResource(id = R.string.special_day_days_option, days)
+                                            },
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = colors.sakuraSoft,
+                                        selectedLabelColor = colors.sakuraDeep,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onSave,
+                shape = MaterialTheme.shapes.medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.sakuraDeep,
+                    contentColor = colors.paperElevated,
+                ),
+            ) {
+                Text(text = stringResource(id = R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(id = R.string.action_cancel),
+                    color = colors.inkSecondary,
+                )
+            }
+        },
+    )
+
+    if (showTimePicker) {
+        val pickerState = rememberTimePickerState(
+            initialHour = state.remindHour,
+            initialMinute = state.remindMinute,
+            is24Hour = true,
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            containerColor = colors.paperSurface,
+            title = {
+                Text(
+                    text = stringResource(id = R.string.task_editor_pick_time_title),
+                    color = colors.inkPrimary,
+                )
+            },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemindTimeChange(pickerState.hour, pickerState.minute)
+                        showTimePicker = false
+                    },
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.action_ok),
+                        color = colors.sakuraDeep,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text(
+                        text = stringResource(id = R.string.action_cancel),
+                        color = colors.inkSecondary,
+                    )
+                }
+            },
+        )
+    }
+}

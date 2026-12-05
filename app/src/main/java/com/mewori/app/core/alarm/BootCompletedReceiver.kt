@@ -1,0 +1,51 @@
+package com.mewori.app.core.alarm
+
+import android.app.AlarmManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.mewori.app.domain.repository.SpecialDayRepository
+import com.mewori.app.domain.repository.TaskRepository
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class BootCompletedReceiver : BroadcastReceiver() {
+
+    @Inject
+    lateinit var taskRepository: TaskRepository
+
+    @Inject
+    lateinit var specialDayRepository: SpecialDayRepository
+
+    @Inject
+    lateinit var alarmScheduler: AlarmScheduler
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val validActions = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_LOCKED_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+        )
+        if (intent.action !in validActions) return
+
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                taskRepository.getAllActiveAlarmTasks().forEach { task ->
+                    alarmScheduler.scheduleTaskAlarm(task)
+                }
+                specialDayRepository.getAllActiveReminders().forEach { specialDay ->
+                    alarmScheduler.scheduleSpecialDayReminders(specialDay)
+                }
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+}

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mewori</string>
+    <string name="cd_back">Geri</string>
+    <string name="cd_notifications">Bildirimler</string>
+    <string name="cd_settings">Ayarlar</string>
+    <string name="cd_previous_month">Önceki ay</string>
+    <string name="cd_next_month">Sonraki ay</string>
+    <string name="cd_previous_day">Önceki gün</string>
+    <string name="cd_next_day">Sonraki gün</string>
+    <string name="cd_add_task">Görev ekle</string>
+    <string name="cd_delete_task">Görevi sil</string>
+    <string name="cd_special_day">Özel gün işaretle</string>
+    <string name="cd_page_style">Sayfa süsleme ve yazı tipi</string>
+    <string name="cd_stickers">Çıkartmalar</string>
+    <string name="cd_delete_sticker">Çıkartmayı sil</string>
+    <string name="cd_undo">Geri al</string>
+    <string name="cd_redo">Yinele</string>
+
+    <string name="calendar_today_pill">Bugün</string>
+    <string name="calendar_upcoming_special_days">Yaklaşan Özel Günler</string>
+    <string name="calendar_hint_tap_day">Bir güne dokunarak o günün defter sayfasını açabilirsin.</string>
+    <string name="calendar_open_today">Bugünün Defterini Aç</string>
+
+    <string name="daily_page_title">Günlük Sayfa</string>
+    <string name="todo_header_title">Yapılacaklar</string>
+    <string name="daily_page_tasks_empty">Henüz görev yok. Sağ alttaki + düğmesiyle ilk görevini ekle.</string>
+    <string name="daily_page_freeform_hint">Deftere serbest not veya günün planını yaz…</string>
+
+    <string name="mode_text">Metin</string>
+    <string name="mode_draw">El Yazısı / Çizim</string>
+    <string name="drawing_thickness_label">Kalınlık</string>
+
+    <string name="pen_tool_pen">Kalem</string>
+    <string name="pen_tool_pencil">Kurşun</string>
+    <string name="pen_tool_highlighter">Fosforlu</string>
+    <string name="pen_tool_eraser">Silgi</string>
+
+    <string name="template_cream_lined">Krem Çizgili</string>
+    <string name="template_cream_dotted">Noktalı Defter</string>
+    <string name="template_pastel_grid">Pastel Kareli</string>
+    <string name="template_sakura_blossom">Kiraz Çiçeği</string>
+    <string name="template_lavender_lined">Lavanta Çizgili</string>
+
+    <string name="sticker_picker_title">Çıkartma Ekle</string>
+    <string name="sticker_black_cat">Siyah Kedi</string>
+    <string name="sticker_sakura">Kiraz Çiçeği</string>
+    <string name="sticker_sparkles">Parıltılar</string>
+    <string name="sticker_pastel_bow">Pembe Kurdele</string>
+    <string name="sticker_paw_print">Kedi Patisi</string>
+    <string name="sticker_tea_cup">Sıcak Çay</string>
+
+    <string name="voice_note_record">Ses Kaydet</string>
+    <string name="voice_note_stop">Kaydı Durdur</string>
+    <string name="voice_note_attach_audio">Ses Ekle</string>
+    <string name="voice_note_default_title">Sesli Not (%1$s)</string>
+
+    <string name="page_style_title">Sayfa Süsleme</string>
+    <string name="page_style_template_section">Sayfa Şablonu</string>
+    <string name="page_style_photo_section">Arka Plan Fotoğrafı</string>
+    <string name="page_style_pick_photo">Galeriden Seç</string>
+    <string name="page_style_take_photo">Kamerayla Çek</string>
+    <string name="page_style_remove_photo">Resmi Kaldır</string>
+    <string name="page_style_font_section">Yazı Tipi</string>
+
+    <string name="special_day_dialog_title">Özel Gün</string>
+    <string name="special_day_title_label">Özel gün adı</string>
+    <string name="special_day_title_hint">Örn. Sevgililer Günü, Kedi Aşısı</string>
+    <string name="special_day_title_error">Özel gün adı boş bırakılamaz.</string>
+    <string name="special_day_category_label">Etiket / Kategori (isteğe göre yaz)</string>
+    <string name="special_day_category_hint">Örn. Doğum Günü, Konser, Kira…</string>
+    <string name="special_day_default_category">Özel Gün</string>
+    <string name="special_day_repeat_label">Tekrar</string>
+    <string name="repeat_none">Tek Seferlik</string>
+    <string name="repeat_daily">Her Gün</string>
+    <string name="repeat_weekly">Her Hafta</string>
+    <string name="repeat_monthly">Her Ay</string>
+    <string name="repeat_yearly">Her Yıl</string>
+    <string name="special_day_remind_me_label">Bana hatırlat</string>
+    <string name="special_day_days_before_label">Kaç gün önceden her gün hatırlatsın?</string>
+    <string name="special_day_same_day_only">Sadece o gün</string>
+    <string name="special_day_days_option">%1$d gün</string>
+    <string name="special_day_today">Bugün!</string>
+    <string name="special_day_tomorrow">Yarın!</string>
+    <string name="special_day_days_left">%1$d gün kaldı</string>
+    <string name="special_day_passed">Geçti</string>
+    <string name="special_day_remind_same_day">O gün %1$02d:%2$02d</string>
+    <string name="special_day_remind_days_before">%1$d gün önceden %2$02d:%3$02d</string>
+
+    <string name="task_editor_new_title">Yeni Görev</string>
+    <string name="task_editor_edit_title">Görevi Düzenle</string>
+    <string name="task_editor_title_label">Görev</string>
+    <string name="task_editor_title_hint">Örn. Çiçekleri sula</string>
+    <string name="task_editor_title_error">Görev başlığı boş bırakılamaz.</string>
+    <string name="task_editor_notes_label">Not (isteğe bağlı)</string>
+    <string name="task_editor_notes_hint">Kısa açıklama ekle…</string>
+    <string name="task_editor_alarm_toggle">Saat hatırlatıcısı ekle</string>
+    <string name="task_editor_alarm_time_label">Hatırlatma saati</string>
+    <string name="task_editor_pick_time_title">Saat Seç</string>
+    <string name="task_editor_sound_default">Ses: Sistem alarm sesi</string>
+    <string name="task_editor_sound_reset">Sıfırla</string>
+    <string name="task_editor_pick_ringtone">Zil Sesi</string>
+    <string name="task_editor_pick_song">Şarkı Seç</string>
+
+    <string name="permission_alarm_dialog_title">Alarm İzinleri</string>
+    <string name="permission_alarm_dialog_intro">Görev saati geldiğinde telefonun elinde olmasa bile sesli ve kilit ekranında görünebilir hatırlatma yapabilmemiz için aşağıdaki izinler gerekir.</string>
+    <string name="permission_notifications_title">Bildirim İzni</string>
+    <string name="permission_notifications_reason">Alarm bildirimlerini ekranda gösterebilmek için.</string>
+    <string name="permission_exact_alarm_title">Tam Zamanlı Alarm</string>
+    <string name="permission_exact_alarm_reason">Görevi gecikmeden tam saatinde çalabilmek için.</string>
+    <string name="permission_fullscreen_title">Kilit Ekranı Alarmı</string>
+    <string name="permission_fullscreen_reason">Ekran kapalıyken tam ekran alarm uyarısını açabilmek için.</string>
+    <string name="permission_action_allow">İzin Ver</string>
+    <string name="permission_action_settings">Ayar</string>
+
+    <string name="alarm_notification_default_text">Planladığın görev zamanı geldi.</string>
+    <string name="alarm_action_dismiss">Kapat</string>
+    <string name="alarm_action_snooze">5 dk Ertele</string>
+
+    <string name="action_save">Kaydet</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_ok">Tamam</string>
+    <string name="action_close">Kapat</string>
+
+    <string name="notifications_title">Bildirimler</string>
+    <string name="notifications_empty">Henüz kaçırılan veya geçmiş bir alarm yok.</string>
+    <string name="notifications_clear_all">Tümünü Temizle</string>
+    <string name="notification_status_missed">Kaçırıldı</string>
+    <string name="notification_status_dismissed">Kapatıldı</string>
+    <string name="notification_status_snoozed">Ertelendi</string>
+
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_alarm_reliability_title">Alarm ve Pil Güvenilirliği</string>
+    <string name="settings_battery_optimization_title">Pil Optimizasyonu</string>
+    <string name="settings_open_app_info">Uygulama Ayarlarını Aç</string>
+    <string name="settings_status_active">Etkin</string>
+    <string name="settings_status_needed">Ayar Gerekli</string>
+    <string name="settings_week_start_title">Hafta Pazartesi Başlasın</string>
+    <string name="settings_week_start_desc">Kapatılırsa takvim Pazar gününden başlar.</string>
+</resources>

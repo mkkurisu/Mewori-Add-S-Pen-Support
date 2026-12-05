@@ -1,0 +1,103 @@
+package com.mewori.app.domain.model
+
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class DomainModelsTest {
+
+    @Test
+    fun drawingStroke_roundTripSerialization_preservesAllFields() {
+        val json = Json { ignoreUnknownKeys = true }
+        val strokes = listOf(
+            DrawingStroke(
+                id = 1L,
+                tool = PenToolType.HIGHLIGHTER,
+                colorArgb = MeworiPenPalette.DEFAULT_HIGHLIGHTER_COLOR,
+                strokeWidthDp = 16f,
+                alpha = 0.36f,
+                points = listOf(
+                    StrokePoint(0.1f, 0.2f, 1.0f),
+                    StrokePoint(0.5f, 0.6f, 0.8f),
+                ),
+            ),
+            DrawingStroke(
+                id = 2L,
+                tool = PenToolType.ERASER,
+                colorArgb = 0L,
+                strokeWidthDp = 20f,
+                alpha = 1.0f,
+                points = listOf(StrokePoint(0.3f, 0.4f, 1.0f)),
+            ),
+        )
+
+        val encoded = json.encodeToString(strokes)
+        val decoded = json.decodeFromString<List<DrawingStroke>>(encoded)
+        assertEquals(strokes, decoded)
+    }
+
+    @Test
+    fun specialDay_yearlyAndWeeklyRepeat_workCleanly() {
+        val valentines = SpecialDay(
+            id = 1L,
+            epochDay = LocalDate.of(2026, 2, 14).toEpochDay(),
+            title = "Sevgililer Günü",
+            categoryLabel = "Sevgililer Günü",
+            repeatRule = SpecialDayRepeat.YEARLY,
+        )
+        val dec2026 = LocalDate.of(2026, 12, 5)
+        assertEquals(LocalDate.of(2027, 2, 14), valentines.nextOccurrenceOnOrAfter(dec2026))
+        assertTrue(valentines.occursOn(LocalDate.of(2027, 2, 14)))
+
+        val weekly = SpecialDay(
+            id = 2L,
+            epochDay = LocalDate.of(2026, 12, 7).toEpochDay(),
+            title = "Pazartesi Spor",
+            categoryLabel = "Spor",
+            repeatRule = SpecialDayRepeat.WEEKLY,
+        )
+        assertTrue(weekly.occursOn(LocalDate.of(2026, 12, 14)))
+        assertEquals(LocalDate.of(2026, 12, 14), weekly.nextOccurrenceOnOrAfter(LocalDate.of(2026, 12, 8)))
+    }
+
+    @Test
+    fun specialDay_monthlyRepeat_clamps31stToFebruaryEnd() {
+        val monthly = SpecialDay(
+            id = 3L,
+            epochDay = LocalDate.of(2026, 1, 31).toEpochDay(),
+            title = "Kira",
+            categoryLabel = "Ödeme",
+            repeatRule = SpecialDayRepeat.MONTHLY,
+        )
+        assertTrue(monthly.occursOn(LocalDate.of(2026, 2, 28)))
+        assertEquals(
+            LocalDate.of(2026, 2, 28),
+            monthly.nextOccurrenceOnOrAfter(LocalDate.of(2026, 2, 1)),
+        )
+    }
+
+    @Test
+    fun taskItem_and_voiceNote_formatting_works() {
+        val task = TaskItem(
+            id = 1L,
+            epochDay = 20000L,
+            title = "Test",
+            alarmEnabled = true,
+            alarmHour = 8,
+            alarmMinute = 5,
+        )
+        assertEquals("08:05", task.formattedAlarmTime)
+
+        val voice = VoiceNoteItem(
+            id = 1L,
+            epochDay = 20000L,
+            title = "Kayıt",
+            filePath = "/tmp/test.m4a",
+            durationMillis = 65_000L,
+        )
+        assertEquals("01:05", voice.formattedDuration)
+    }
+}

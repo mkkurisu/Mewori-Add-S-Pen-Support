@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mewori</string>
+    <string name="cd_back">Zurück</string>
+    <string name="cd_notifications">Benachrichtigungen</string>
+    <string name="cd_settings">Einstellungen</string>
+    <string name="cd_previous_month">Vorheriger Monat</string>
+    <string name="cd_next_month">Nächster Monat</string>
+    <string name="cd_previous_day">Vorheriger Tag</string>
+    <string name="cd_next_day">Nächster Tag</string>
+    <string name="cd_add_task">Aufgabe hinzufügen</string>
+    <string name="cd_delete_task">Aufgabe löschen</string>
+    <string name="cd_special_day">Besonderen Tag markieren</string>
+    <string name="cd_page_style">Seitendesign und Schriftart</string>
+    <string name="cd_stickers">Sticker</string>
+    <string name="cd_delete_sticker">Sticker löschen</string>
+    <string name="cd_undo">Rückgängig</string>
+    <string name="cd_redo">Wiederholen</string>
+
+    <string name="calendar_today_pill">Heute</string>
+    <string name="calendar_upcoming_special_days">Anstehende besondere Tage</string>
+    <string name="calendar_hint_tap_day">Tippe auf einen Tag, um die Notizseite zu öffnen.</string>
+    <string name="calendar_open_today">Heutige Seite öffnen</string>
+
+    <string name="daily_page_title">Tagesseite</string>
+    <string name="todo_header_title">Aufgaben</string>
+    <string name="daily_page_tasks_empty">Noch keine Aufgaben. Tippe unten auf +, um eine hinzuzufügen.</string>
+    <string name="daily_page_freeform_hint">Notiz oder Tagesplan schreiben…</string>
+
+    <string name="mode_text">Text</string>
+    <string name="mode_draw">Zeichnen</string>
+    <string name="drawing_thickness_label">Stärke</string>
+
+    <string name="pen_tool_pen">Stift</string>
+    <string name="pen_tool_pencil">Bleistift</string>
+    <string name="pen_tool_highlighter">Textmarker</string>
+    <string name="pen_tool_eraser">Radierer</string>
+
+    <string name="template_cream_lined">Creme Liniert</string>
+    <string name="template_cream_dotted">Punktraster</string>
+    <string name="template_pastel_grid">Pastell Kariert</string>
+    <string name="template_sakura_blossom">Kirschblüte</string>
+    <string name="template_lavender_lined">Lavendel Liniert</string>
+
+    <string name="sticker_picker_title">Sticker hinzufügen</string>
+    <string name="sticker_black_cat">Schwarze Katze</string>
+    <string name="sticker_sakura">Kirschblüte</string>
+    <string name="sticker_sparkles">Funkeln</string>
+    <string name="sticker_pastel_bow">Rosa Schleife</string>
+    <string name="sticker_paw_print">Katzenpfote</string>
+    <string name="sticker_tea_cup">Warmer Tee</string>
+
+    <string name="voice_note_record">Sprachnotiz</string>
+    <string name="voice_note_stop">Aufnahme stoppen</string>
+    <string name="voice_note_attach_audio">Audio anhängen</string>
+    <string name="voice_note_default_title">Sprachnotiz (%1$s)</string>
+
+    <string name="page_style_title">Seitendesign</string>
+    <string name="page_style_template_section">Seitenvorlage</string>
+    <string name="page_style_photo_section">Hintergrundfoto</string>
+    <string name="page_style_pick_photo">Aus Galerie</string>
+    <string name="page_style_take_photo">Foto aufnehmen</string>
+    <string name="page_style_remove_photo">Foto entfernen</string>
+    <string name="page_style_font_section">Schriftart</string>
+
+    <string name="special_day_dialog_title">Besonderer Tag</string>
+    <string name="special_day_title_label">Titel</string>
+    <string name="special_day_title_hint">z. B. Valentinstag, Tierarzt</string>
+    <string name="special_day_title_error">Der Titel darf nicht leer sein.</string>
+    <string name="special_day_category_label">Etikett / Kategorie (optional)</string>
+    <string name="special_day_category_hint">z. B. Geburtstag, Konzert, Miete…</string>
+    <string name="special_day_default_category">Besonderer Tag</string>
+    <string name="special_day_repeat_label">Wiederholung</string>
+    <string name="repeat_none">Einmalig</string>
+    <string name="repeat_daily">Täglich</string>
+    <string name="repeat_weekly">Wöchentlich</string>
+    <string name="repeat_monthly">Monatlich</string>
+    <string name="repeat_yearly">Jährlich</string>
+    <string name="special_day_remind_me_label">Erinnern</string>
+    <string name="special_day_days_before_label">Wie viele Tage vorher täglich erinnern?</string>
+    <string name="special_day_same_day_only">Nur am selben Tag</string>
+    <string name="special_day_days_option">%1$d Tage</string>
+    <string name="special_day_today">Heute!</string>
+    <string name="special_day_tomorrow">Morgen!</string>
+    <string name="special_day_days_left">Noch %1$d Tage</string>
+    <string name="special_day_passed">Vorbei</string>
+    <string name="special_day_remind_same_day">Am selben Tag um %1$02d:%2$02d</string>
+    <string name="special_day_remind_days_before">%1$d Tage vorher um %2$02d:%3$02d</string>
+
+    <string name="task_editor_new_title">Neue Aufgabe</string>
+    <string name="task_editor_edit_title">Aufgabe bearbeiten</string>
+    <string name="task_editor_title_label">Aufgabe</string>
+    <string name="task_editor_title_hint">z. B. Blumen gießen</string>
+    <string name="task_editor_title_error">Die Aufgabe darf nicht leer sein.</string>
+    <string name="task_editor_notes_label">Notiz (optional)</string>
+    <string name="task_editor_notes_hint">Kurze Notiz hinzufügen…</string>
+    <string name="task_editor_alarm_toggle">Wecker-Erinnerung hinzufügen</string>
+    <string name="task_editor_alarm_time_label">Erinnerungszeit</string>
+    <string name="task_editor_pick_time_title">Uhrzeit wählen</string>
+    <string name="task_editor_sound_default">Ton: Standard-Weckton</string>
+    <string name="task_editor_sound_reset">Zurücksetzen</string>
+    <string name="task_editor_pick_ringtone">Klingelton</string>
+    <string name="task_editor_pick_song">Musik wählen</string>
+
+    <string name="permission_alarm_dialog_title">Wecker-Berechtigungen</string>
+    <string name="permission_alarm_dialog_intro">Damit Erinnerungen pünktlich klingeln und auch auf dem Sperrbildschirm erscheinen, benötigt Mewori folgende Berechtigungen.</string>
+    <string name="permission_notifications_title">Benachrichtigungen</string>
+    <string name="permission_notifications_reason">Zum Anzeigen von Wecker-Hinweisen.</string>
+    <string name="permission_exact_alarm_title">Genaue Alarme</string>
+    <string name="permission_exact_alarm_reason">Damit Erinnerungen ohne Verzögerung klingeln.</string>
+    <string name="permission_fullscreen_title">Vollbild-Alarm</string>
+    <string name="permission_fullscreen_reason">Zum Öffnen des Weckers bei gesperrtem Bildschirm.</string>
+    <string name="permission_action_allow">Erlauben</string>
+    <string name="permission_action_settings">Einstellungen</string>
+
+    <string name="alarm_notification_default_text">Zeit für deine geplante Aufgabe.</string>
+    <string name="alarm_action_dismiss">Schließen</string>
+    <string name="alarm_action_snooze">5 Min. schlummern</string>
+
+    <string name="action_save">Speichern</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_close">Schließen</string>
+
+    <string name="notifications_title">Benachrichtigungen</string>
+    <string name="notifications_empty">Noch keine verpassten oder vergangenen Alarme.</string>
+    <string name="notifications_clear_all">Alle löschen</string>
+    <string name="notification_status_missed">Verpasst</string>
+    <string name="notification_status_dismissed">Geschlossen</string>
+    <string name="notification_status_snoozed">Geschlummert</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_alarm_reliability_title">Wecker &amp; Akku-Zuverlässigkeit</string>
+    <string name="settings_battery_optimization_title">Akku-Optimierung</string>
+    <string name="settings_open_app_info">App-Einstellungen öffnen</string>
+    <string name="settings_status_active">Aktiv</string>
+    <string name="settings_status_needed">Prüfen</string>
+    <string name="settings_week_start_title">Woche am Montag beginnen</string>
+    <string name="settings_week_start_desc">Deaktivieren, um am Sonntag zu starten.</string>
+</resources>

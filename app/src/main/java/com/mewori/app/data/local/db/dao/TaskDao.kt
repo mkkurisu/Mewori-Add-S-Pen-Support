@@ -1,0 +1,59 @@
+package com.mewori.app.data.local.db.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.mewori.app.data.local.db.entity.TaskEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TaskDao {
+
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE epoch_day = :epochDay
+        ORDER BY is_completed ASC,
+                 CASE WHEN alarm_hour IS NULL THEN 1 ELSE 0 END ASC,
+                 alarm_hour ASC,
+                 alarm_minute ASC,
+                 sort_order ASC,
+                 created_at_millis ASC
+        """
+    )
+    fun observeByEpochDay(epochDay: Long): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
+    suspend fun getById(taskId: Long): TaskEntity?
+
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE alarm_enabled = 1
+          AND is_completed = 0
+          AND alarm_hour IS NOT NULL
+          AND alarm_minute IS NOT NULL
+        """
+    )
+    suspend fun getAllActiveAlarmTasks(): List<TaskEntity>
+
+    @Query(
+        """
+        SELECT DISTINCT epoch_day FROM tasks
+        WHERE epoch_day BETWEEN :startEpochDay AND :endEpochDay
+        """
+    )
+    fun observeEpochDaysWithTasks(
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): Flow<List<Long>>
+
+    @Upsert
+    suspend fun upsert(task: TaskEntity): Long
+
+    @Query("UPDATE tasks SET is_completed = :completed WHERE id = :taskId")
+    suspend fun setCompleted(taskId: Long, completed: Boolean)
+
+    @Query("DELETE FROM tasks WHERE id = :taskId")
+    suspend fun deleteById(taskId: Long)
+}

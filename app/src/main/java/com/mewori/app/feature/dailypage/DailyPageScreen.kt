@@ -1,0 +1,699 @@
+package com.mewori.app.feature.dailypage
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mewori.app.R
+import com.mewori.app.core.alarm.AlarmSoundPickerHelper
+import com.mewori.app.core.media.VoiceNotePlayer
+import com.mewori.app.core.media.VoiceNoteRecorder
+import com.mewori.app.core.permission.AlarmPermissionDialog
+import com.mewori.app.core.permission.AlarmPermissionHelper
+import com.mewori.app.core.util.AssetFontLoader
+import com.mewori.app.core.util.LocalPhotoStorage
+import com.mewori.app.domain.model.DailyPageInputMode
+import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
+import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
+import com.mewori.app.feature.dailypage.components.DrawingToolbar
+import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
+import com.mewori.app.feature.dailypage.components.PageStyleSheet
+import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
+import com.mewori.app.feature.dailypage.components.SpecialDayEditorDialog
+import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
+import com.mewori.app.feature.dailypage.components.StickerPickerSheet
+import com.mewori.app.feature.dailypage.components.TaskEditorBottomSheet
+import com.mewori.app.feature.dailypage.components.TaskRowItem
+import com.mewori.app.feature.dailypage.components.TodoNotebookHeader
+import com.mewori.app.feature.dailypage.components.VoiceNotesSection
+import com.mewori.app.ui.theme.MeworiThemeTokens
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DailyPageScreen(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DailyPageViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = MeworiThemeTokens.colors
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var showPermissionDialog by remember { mutableStateOf(false) }
+    var showStyleSheet by remember { mutableStateOf(false) }
+    var showStickerSheet by remember { mutableStateOf(false) }
+    var permissionStatus by remember { mutableStateOf(AlarmPermissionHelper.checkStatus(context)) }
+
+    val voiceRecorder = remember { VoiceNoteRecorder(context) }
+    val voicePlayer = remember { VoiceNotePlayer() }
+    var isRecording by remember { mutableStateOf(false) }
+    var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
+
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            voiceRecorder.stopAndRelease()
+            voicePlayer.stop()
+        }
+    }
+
+    val availableFonts = remember(context) { AssetFontLoader.availableFonts(context) }
+    val activeFontFamily = remember(uiState.page.fontAssetName) {
+        AssetFontLoader.resolveFontFamily(context, uiState.page.fontAssetName)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        permissionStatus = AlarmPermissionHelper.checkStatus(context)
+        if (permissionStatus.allGranted) {
+            showPermissionDialog = false
+        }
+    }
+
+    val ringtonePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = AlarmSoundPickerHelper.extractRingtoneUri(result.data)
+            if (uri != null) {
+                val title = AlarmSoundPickerHelper.resolveSoundTitle(context, uri)
+                viewModel.onEditorSoundSelected(uri.toString(), title)
+            }
+        }
+    }
+
+    val safAudioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data
+            if (uri != null) {
+                AlarmSoundPickerHelper.takePersistableReadPermission(context, uri)
+                val title = AlarmSoundPickerHelper.resolveSoundTitle(context, uri)
+                viewModel.onEditorSoundSelected(uri.toString(), title)
+            }
+        }
+    }
+
+    val voiceNoteAudioPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data
+            if (uri != null) {
+                val title = AlarmSoundPickerHelper.resolveSoundTitle(context, uri)
+                val epochDay = uiState.epochDay
+                scope.launch {
+                    val copiedPath = LocalPhotoStorage.importAudioFile(context, uri, epochDay)
+                    if (copiedPath != null) {
+                        viewModel.onAddVoiceNote(
+                            title = title,
+                            filePath = copiedPath,
+                            durationMillis = 0L,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            val previousPath = uiState.page.backgroundImageUri
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val savedPath = LocalPhotoStorage.importPickedImage(context, uri, epochDay)
+                if (savedPath != null) {
+                    viewModel.onBackgroundImageChanged(savedPath)
+                    LocalPhotoStorage.deleteLocalImage(previousPath)
+                }
+            }
+        }
+    }
+
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) {
+            val previousPath = uiState.page.backgroundImageUri
+            val epochDay = uiState.epochDay
+            scope.launch {
+                val savedPath = LocalPhotoStorage.importPickedImage(context, uri, epochDay)
+                if (savedPath != null) {
+                    viewModel.onBackgroundImageChanged(savedPath)
+                    LocalPhotoStorage.deleteLocalImage(previousPath)
+                }
+            }
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
+            pendingCameraUri = uri
+            takePictureLauncher.launch(uri)
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            isRecording = voiceRecorder.startRecording(uiState.epochDay)
+        }
+    }
+
+    val audioMediaPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        voiceNoteAudioPickerLauncher.launch(AlarmSoundPickerHelper.buildSafAudioPickerIntent())
+    }
+
+    val formattedDate = remember(uiState.date) {
+        val turkishLocale = Locale.getDefault()
+        val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, EEE", turkishLocale)
+        uiState.date.format(formatter)
+    }
+
+    val isDrawMode = uiState.drawingState.inputMode == DailyPageInputMode.DRAW
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.paperCream,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = formattedDate,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = stringResource(id = R.string.cd_back),
+                            tint = colors.inkPrimary,
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showStickerSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.EmojiEmotions,
+                            contentDescription = stringResource(id = R.string.cd_stickers),
+                            tint = colors.inkPrimary,
+                        )
+                    }
+                    IconButton(onClick = { showStyleSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Palette,
+                            contentDescription = stringResource(id = R.string.cd_page_style),
+                            tint = colors.inkPrimary,
+                        )
+                    }
+                    IconButton(onClick = viewModel::onOpenNewSpecialDayEditor) {
+                        Icon(
+                            imageVector = if (uiState.specialDays.isNotEmpty()) {
+                                Icons.Rounded.Star
+                            } else {
+                                Icons.Outlined.StarBorder
+                            },
+                            contentDescription = stringResource(id = R.string.cd_special_day),
+                            tint = if (uiState.specialDays.isNotEmpty()) {
+                                colors.sparkleGold
+                            } else {
+                                colors.inkPrimary
+                            },
+                        )
+                    }
+                    IconButton(onClick = viewModel::onPreviousDay) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = stringResource(id = R.string.cd_previous_day),
+                            tint = colors.inkPrimary,
+                        )
+                    }
+                    IconButton(onClick = viewModel::onNextDay) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(id = R.string.cd_next_day),
+                            tint = colors.inkPrimary,
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.paperCream,
+                ),
+            )
+        },
+        floatingActionButton = {
+            if (!isDrawMode) {
+                FloatingActionButton(
+                    onClick = viewModel::onOpenNewTaskEditor,
+                    containerColor = colors.sakuraDeep,
+                    contentColor = colors.paperElevated,
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(id = R.string.cd_add_task),
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = !isDrawMode,
+                    onClick = { viewModel.onInputModeChange(DailyPageInputMode.TEXT) },
+                    label = { Text(text = stringResource(id = R.string.mode_text)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.TextFields,
+                            contentDescription = null,
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.sakuraSoft,
+                        selectedLabelColor = colors.sakuraDeep,
+                        selectedLeadingIconColor = colors.sakuraDeep,
+                    ),
+                )
+                FilterChip(
+                    selected = isDrawMode,
+                    onClick = { viewModel.onInputModeChange(DailyPageInputMode.DRAW) },
+                    label = { Text(text = stringResource(id = R.string.mode_draw)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Brush,
+                            contentDescription = null,
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.sakuraSoft,
+                        selectedLabelColor = colors.sakuraDeep,
+                        selectedLeadingIconColor = colors.sakuraDeep,
+                    ),
+                )
+            }
+
+            NotebookPaperSurface(
+                template = uiState.pageTemplate,
+                backgroundImagePath = uiState.page.backgroundImageUri,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                BlackCatCornerSticker(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 84.dp, bottom = 4.dp),
+                )
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = !isDrawMode,
+                    contentPadding = PaddingValues(bottom = 160.dp),
+                ) {
+                    items(
+                        items = uiState.specialDays,
+                        key = { special -> "special_${special.id}" },
+                    ) { specialDay ->
+                        SpecialDayCountdownCard(
+                            specialDay = specialDay,
+                            today = uiState.today,
+                            onEditClick = { viewModel.onOpenEditSpecialDayEditor(specialDay) },
+                            onDeleteClick = { viewModel.onDeleteSpecialDay(specialDay.id) },
+                            modifier = Modifier.padding(start = 48.dp, end = 16.dp, top = 10.dp),
+                        )
+                    }
+
+                    item(key = "todo_header") {
+                        TodoNotebookHeader(
+                            completedCount = uiState.completedTaskCount,
+                            totalCount = uiState.tasks.size,
+                        )
+                    }
+
+                    if (uiState.tasks.isEmpty() && !uiState.isLoading) {
+                        item(key = "empty_tasks") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 52.dp, end = 24.dp, top = 16.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.daily_page_tasks_empty),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = activeFontFamily,
+                                    ),
+                                    color = colors.inkMuted,
+                                )
+                            }
+                        }
+                    } else {
+                        items(
+                            items = uiState.tasks,
+                            key = { task -> task.id },
+                        ) { task ->
+                            TaskRowItem(
+                                task = task,
+                                onToggleCompleted = { viewModel.onToggleTaskCompleted(task) },
+                                onEditClick = { viewModel.onOpenEditTaskEditor(task) },
+                                onDeleteClick = { viewModel.onDeleteTask(task.id) },
+                            )
+                        }
+                    }
+
+                    item(key = "voice_notes") {
+                        VoiceNotesSection(
+                            voiceNotes = uiState.voiceNotes,
+                            isRecording = isRecording,
+                            playingVoiceNoteId = playingVoiceNoteId,
+                            onToggleRecord = {
+                                if (isRecording) {
+                                    val result = voiceRecorder.stopRecording()
+                                    isRecording = false
+                                    if (result != null) {
+                                        val timeLabel = LocalTime.now()
+                                            .format(DateTimeFormatter.ofPattern("HH:mm"))
+                                        viewModel.onAddVoiceNote(
+                                            title = "Sesli Not ($timeLabel)",
+                                            filePath = result.filePath,
+                                            durationMillis = result.durationMillis,
+                                        )
+                                    }
+                                } else {
+                                    val hasMic = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasMic) {
+                                        isRecording = voiceRecorder.startRecording(uiState.epochDay)
+                                    } else {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+                            },
+                            onAttachAudioFile = {
+                                val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    Manifest.permission.READ_MEDIA_AUDIO
+                                } else {
+                                    Manifest.permission.READ_EXTERNAL_STORAGE
+                                }
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    audioPerm,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    voiceNoteAudioPickerLauncher.launch(
+                                        AlarmSoundPickerHelper.buildSafAudioPickerIntent(),
+                                    )
+                                } else {
+                                    audioMediaPermissionLauncher.launch(audioPerm)
+                                }
+                            },
+                            onTogglePlay = { item ->
+                                if (playingVoiceNoteId == item.id) {
+                                    voicePlayer.stop()
+                                    playingVoiceNoteId = null
+                                } else {
+                                    val started = voicePlayer.play(item.filePath) {
+                                        playingVoiceNoteId = null
+                                    }
+                                    playingVoiceNoteId = if (started) item.id else null
+                                }
+                            },
+                            onDeleteVoiceNote = { item ->
+                                if (playingVoiceNoteId == item.id) {
+                                    voicePlayer.stop()
+                                    playingVoiceNoteId = null
+                                }
+                                viewModel.onDeleteVoiceNote(item)
+                            },
+                        )
+                    }
+
+                    item(key = "freeform_note") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
+                        ) {
+                            if (uiState.page.noteText.isEmpty()) {
+                                Text(
+                                    text = stringResource(id = R.string.daily_page_freeform_hint),
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = activeFontFamily,
+                                    ),
+                                    color = colors.inkMuted,
+                                )
+                            }
+                            BasicTextField(
+                                value = uiState.page.noteText,
+                                onValueChange = viewModel::onPageNoteTextChange,
+                                enabled = !isDrawMode,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = activeFontFamily,
+                                    color = colors.inkPrimary,
+                                ),
+                                cursorBrush = SolidColor(colors.sakuraDeep),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+
+                StickerCanvasLayer(
+                    stickers = uiState.stickers,
+                    isEditable = !isDrawMode,
+                    onStickerTransformed = viewModel::onUpdateStickerTransform,
+                    onDeleteSticker = viewModel::onDeleteSticker,
+                )
+
+                DrawingCanvasLayer(
+                    strokes = uiState.drawingState.strokes,
+                    isInteractive = isDrawMode,
+                    activeTool = uiState.drawingState.activeTool,
+                    activeColorArgb = uiState.drawingState.activeColorArgb,
+                    activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                    onStrokeCompleted = viewModel::onStrokeCompleted,
+                )
+
+                if (isDrawMode) {
+                    DrawingToolbar(
+                        activeTool = uiState.drawingState.activeTool,
+                        activeColorArgb = uiState.drawingState.activeColorArgb,
+                        activeWidthDp = uiState.drawingState.activeWidthDp,
+                        canUndo = uiState.drawingState.canUndo,
+                        canRedo = uiState.drawingState.canRedo,
+                        onSelectTool = viewModel::onSelectPenTool,
+                        onSelectColor = viewModel::onSelectPenColor,
+                        onWidthChange = viewModel::onPenWidthChange,
+                        onUndo = viewModel::onUndoStroke,
+                        onRedo = viewModel::onRedoStroke,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            }
+        }
+    }
+
+    if (showStickerSheet) {
+        StickerPickerSheet(
+            onSelectSticker = viewModel::onAddSticker,
+            onDismiss = { showStickerSheet = false },
+        )
+    }
+
+    if (showStyleSheet) {
+        PageStyleSheet(
+            selectedTemplate = uiState.pageTemplate,
+            hasBackgroundImage = !uiState.page.backgroundImageUri.isNullOrBlank(),
+            selectedFontId = uiState.page.fontAssetName,
+            availableFonts = availableFonts,
+            onSelectTemplate = viewModel::onSelectTemplate,
+            onPickPhoto = {
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            },
+            onTakeCameraPhoto = {
+                val hasCam = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.CAMERA,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (hasCam) {
+                    val (uri, _) = LocalPhotoStorage.createCameraCaptureUri(context)
+                    pendingCameraUri = uri
+                    takePictureLauncher.launch(uri)
+                } else {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
+            onRemovePhoto = {
+                val previous = uiState.page.backgroundImageUri
+                viewModel.onBackgroundImageChanged(null)
+                scope.launch { LocalPhotoStorage.deleteLocalImage(previous) }
+            },
+            onSelectFont = viewModel::onSelectFont,
+            onDismiss = { showStyleSheet = false },
+        )
+    }
+
+    TaskEditorBottomSheet(
+        state = uiState.editorState,
+        onTitleChange = viewModel::onEditorTitleChange,
+        onNotesChange = viewModel::onEditorNotesChange,
+        onAlarmEnabledChange = { enabled ->
+            viewModel.onEditorAlarmEnabledChange(enabled)
+            if (enabled) {
+                val status = AlarmPermissionHelper.checkStatus(context)
+                permissionStatus = status
+                if (!status.allGranted) {
+                    showPermissionDialog = true
+                }
+            }
+        },
+        onAlarmTimeChange = viewModel::onEditorAlarmTimeChange,
+        onPickSystemRingtone = {
+            ringtonePickerLauncher.launch(
+                AlarmSoundPickerHelper.buildRingtonePickerIntent(uiState.editorState.soundUri),
+            )
+        },
+        onPickDeviceAudio = {
+            safAudioPickerLauncher.launch(
+                AlarmSoundPickerHelper.buildSafAudioPickerIntent(),
+            )
+        },
+        onResetSound = {
+            viewModel.onEditorSoundSelected(null, null)
+        },
+        onSaveClick = viewModel::onSaveEditorTask,
+        onDeleteClick = uiState.editorState.editingTaskId?.let { id ->
+            { viewModel.onDeleteTask(id) }
+        },
+        onDismiss = viewModel::onDismissTaskEditor,
+    )
+
+    SpecialDayEditorDialog(
+        state = uiState.specialDayEditorState,
+        onTitleChange = viewModel::onSpecialDayTitleChange,
+        onCategoryLabelChange = viewModel::onSpecialDayCategoryLabelChange,
+        onRepeatChange = viewModel::onSpecialDayRepeatChange,
+        onRemindMeChange = { enabled ->
+            viewModel.onSpecialDayRemindMeChange(enabled)
+            if (enabled) {
+                val status = AlarmPermissionHelper.checkStatus(context)
+                permissionStatus = status
+                if (!status.allGranted) {
+                    showPermissionDialog = true
+                }
+            }
+        },
+        onDaysBeforeChange = viewModel::onSpecialDayDaysBeforeChange,
+        onRemindTimeChange = viewModel::onSpecialDayRemindTimeChange,
+        onSave = viewModel::onSaveSpecialDay,
+        onDismiss = viewModel::onDismissSpecialDayEditor,
+    )
+
+    if (showPermissionDialog) {
+        AlarmPermissionDialog(
+            status = permissionStatus,
+            onRequestNotifications = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+            onOpenExactAlarmSettings = {
+                context.startActivity(AlarmPermissionHelper.exactAlarmSettingsIntent(context))
+            },
+            onOpenFullScreenSettings = {
+                context.startActivity(AlarmPermissionHelper.fullScreenIntentSettingsIntent(context))
+            },
+            onDismiss = {
+                permissionStatus = AlarmPermissionHelper.checkStatus(context)
+                showPermissionDialog = false
+            },
+        )
+    }
+}

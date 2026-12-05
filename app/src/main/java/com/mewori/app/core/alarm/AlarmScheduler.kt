@@ -1,0 +1,192 @@
+package com.mewori.app.core.alarm
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import com.mewori.app.MainActivity
+import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.TaskItem
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class AlarmScheduler @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val alarmManager: AlarmManager?
+        get() = context.getSystemService(AlarmManager::class.java)
+
+    fun scheduleTaskAlarm(task: TaskItem): Boolean {
+        val hour = task.alarmHour ?: return false
+        val minute = task.alarmMinute ?: return false
+        if (!task.alarmEnabled || task.isCompleted) {
+            cancelTaskAlarm(task.id)
+            return false
+        }
+
+        val triggerDateTime = LocalDate.ofEpochDay(task.epochDay).atTime(hour, minute)
+        val triggerAtMillis = triggerDateTime
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+
+        if (triggerAtMillis <= System.currentTimeMillis()) {
+            return false
+        }
+
+        return scheduleExactClock(
+            requestCode = requestCodeForTask(task.id),
+            triggerAtMillis = triggerAtMillis,
+            taskId = task.id,
+            title = task.title,
+            notes = task.notes,
+            epochDay = task.epochDay,
+            soundUri = task.soundUri,
+        )
+    }
+
+    fun scheduleSnooze(
+        taskId: Long,
+        title: String,
+        notes: String,
+        epochDay: Long,
+        soundUri: String?,
+        delayMinutes: Int = AlarmExtras.DEFAULT_SNOOZE_MINUTES,
+    ): Boolean {
+        val triggerAtMillis = System.currentTimeMillis() + delayMinutes * 60_000L
+        return scheduleExactClock(
+            requestCode = requestCodeForTask(taskId),
+            triggerAtMillis = triggerAtMillis,
+            taskId = taskId,
+            title = title,
+            notes = notes,
+            epochDay = epochDay,
+            soundUri = soundUri,
+        )
+    }
+
+    fun cancelTaskAlarm(taskId: Long) {
+        cancelByRequestCode(requestCodeForTask(taskId))
+    }
+
+    fun scheduleSpecialDayReminders(specialDay: SpecialDay) {
+        cancelSpecialDayReminders(specialDay.id)
+        if (!specialDay.remindMe) return
+
+        val targetDate = specialDay.nextOccurrenceOnOrAfter(LocalDate.now()) ?: return
+        val daysBefore = specialDay.remindDaysBefore.coerceIn(0, MAX_SPECIAL_DAY_OFFSETS)
+        val nowMillis = System.currentTimeMillis()
+
+        for (offset in 0..daysBefore) {
+            val reminderDate = targetDate.minusDays(offset.toLong())
+            val triggerMillis = reminderDate
+                .atTime(specialDay.remindHour, specialDay.remindMinute)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+
+            if (triggerMillis <= nowMillis) continue
+
+            val countdownNote = when (offset) {
+                0 -> "Bugün: ${specialDay.title} (${specialDay.categoryLabel})"
+                1 -> "Yarın: ${specialDay.title} — 1 gün kaldı!"
+                else -> "${specialDay.title} için $offset gün kaldı."
+            }
+
+            scheduleExactClock(
+                requestCode = requestCodeForSpecialDay(specialDay.id, offset),
+                triggerAtMillis = triggerMillis,
+                taskId = -specialDay.id,
+                title = specialDay.title,
+                notes = countdownNote,
+                epochDay = targetDate.toEpochDay(),
+                soundUri = null,
+            )
+        }
+    }
+
+    fun cancelSpecialDayReminders(specialDayId: Long) {
+        for (offset in 0..MAX_SPECIAL_DAY_OFFSETS) {
+            cancelByRequestCode(requestCodeForSpecialDay(specialDayId, offset))
+        }
+    }
+
+    private fun cancelByRequestCode(requestCode: Int) {
+        val manager = alarmManager ?: return
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmExtras.ACTION_ALARM_TRIGGER
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (pendingIntent != null) {
+            manager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+    }
+
+    private fun scheduleExactClock(
+        requestCode: Int,
+        triggerAtMillis: Long,
+        taskId: Long,
+        title: String,
+        notes: String,
+        epochDay: Long,
+        soundUri: String?,
+    ): Boolean {
+        val manager = alarmManager ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) {
+            return false
+        }
+
+        val triggerIntent = Intent(context, AlarmReceiver::class.java).apply {
+            action = AlarmExtras.ACTION_ALARM_TRIGGER
+            putExtra(AlarmExtras.EXTRA_TASK_ID, taskId)
+            putExtra(AlarmExtras.EXTRA_TASK_TITLE, title)
+            putExtra(AlarmExtras.EXTRA_TASK_NOTES, notes)
+            putExtra(AlarmExtras.EXTRA_EPOCH_DAY, epochDay)
+            putExtra(AlarmExtras.EXTRA_SOUND_URI, soundUri)
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            triggerIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val showIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val clockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent)
+        manager.setAlarmClock(clockInfo, pendingIntent)
+        return true
+    }
+
+    private fun requestCodeForTask(taskId: Long): Int {
+        return (taskId % 1_000_000L).toInt()
+    }
+
+    private fun requestCodeForSpecialDay(specialDayId: Long, dayOffset: Int): Int {
+        val base = 1_500_000
+        return base + ((specialDayId % 10_000L).toInt() * 32) + dayOffset
+    }
+
+    companion object {
+        private const val MAX_SPECIAL_DAY_OFFSETS = 14
+    }
+}

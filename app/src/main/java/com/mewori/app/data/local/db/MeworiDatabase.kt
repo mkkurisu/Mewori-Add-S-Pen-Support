@@ -1,0 +1,45 @@
+package com.mewori.app.data.local.db
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import com.mewori.app.data.local.db.dao.AlarmHistoryDao
+import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.dao.PageDrawingDao
+import com.mewori.app.data.local.db.dao.SpecialDayDao
+import com.mewori.app.data.local.db.dao.StickerPlacementDao
+import com.mewori.app.data.local.db.dao.TaskDao
+import com.mewori.app.data.local.db.dao.VoiceNoteDao
+import com.mewori.app.data.local.db.entity.AlarmHistoryEntity
+import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.data.local.db.entity.PageDrawingEntity
+import com.mewori.app.data.local.db.entity.SpecialDayEntity
+import com.mewori.app.data.local.db.entity.StickerPlacementEntity
+import com.mewori.app.data.local.db.entity.TaskEntity
+import com.mewori.app.data.local.db.entity.VoiceNoteEntity
+
+@Database(
+    entities = [
+        DailyPageEntity::class,
+        TaskEntity::class,
+        AlarmHistoryEntity::class,
+        SpecialDayEntity::class,
+        PageDrawingEntity::class,
+        StickerPlacementEntity::class,
+        VoiceNoteEntity::class,
+    ],
+    version = 6,
+    exportSchema = true,
+)
+abstract class MeworiDatabase : RoomDatabase() {
+    abstract fun dailyPageDao(): DailyPageDao
+    abstract fun taskDao(): TaskDao
+    abstract fun alarmHistoryDao(): AlarmHistoryDao
+    abstract fun specialDayDao(): SpecialDayDao
+    abstract fun pageDrawingDao(): PageDrawingDao
+    abstract fun stickerPlacementDao(): StickerPlacementDao
+    abstract fun voiceNoteDao(): VoiceNoteDao
+
+    companion object {
+        const val DATABASE_NAME = "mewori.db"
+    }
+}

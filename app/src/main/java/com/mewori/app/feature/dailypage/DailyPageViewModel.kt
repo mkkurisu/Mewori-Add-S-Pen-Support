@@ -1,0 +1,529 @@
+package com.mewori.app.feature.dailypage
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.mewori.app.core.alarm.AlarmScheduler
+import com.mewori.app.core.navigation.DailyPageRoute
+import com.mewori.app.domain.model.DailyPage
+import com.mewori.app.domain.model.DailyPageInputMode
+import com.mewori.app.domain.model.DrawingStroke
+import com.mewori.app.domain.model.MeworiPenPalette
+import com.mewori.app.domain.model.PageTemplate
+import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.PlacedSticker
+import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.SpecialDayRepeat
+import com.mewori.app.domain.model.StickerAsset
+import com.mewori.app.domain.model.TaskItem
+import com.mewori.app.domain.model.VoiceNoteItem
+import com.mewori.app.domain.repository.DailyPageRepository
+import com.mewori.app.domain.repository.PageDrawingRepository
+import com.mewori.app.domain.repository.SpecialDayRepository
+import com.mewori.app.domain.repository.StickerRepository
+import com.mewori.app.domain.repository.TaskRepository
+import com.mewori.app.domain.repository.VoiceNoteRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+data class TaskEditorState(
+    val isVisible: Boolean = false,
+    val editingTaskId: Long? = null,
+    val title: String = "",
+    val notes: String = "",
+    val alarmEnabled: Boolean = false,
+    val alarmHour: Int = 9,
+    val alarmMinute: Int = 0,
+    val soundUri: String? = null,
+    val soundTitle: String? = null,
+    val titleError: Boolean = false,
+)
+
+data class SpecialDayEditorState(
+    val isVisible: Boolean = false,
+    val editingId: Long? = null,
+    val title: String = "",
+    val categoryLabel: String = "",
+    val repeatRule: SpecialDayRepeat = SpecialDayRepeat.NONE,
+    val remindMe: Boolean = true,
+    val remindDaysBefore: Int = 3,
+    val remindHour: Int = 9,
+    val remindMinute: Int = 0,
+    val titleError: Boolean = false,
+)
+
+data class DrawingUiState(
+    val inputMode: DailyPageInputMode = DailyPageInputMode.TEXT,
+    val activeTool: PenToolType = PenToolType.PEN,
+    val activeColorArgb: Long = MeworiPenPalette.DEFAULT_PEN_COLOR,
+    val activeWidthDp: Float = PenToolType.PEN.defaultWidthDp,
+    val strokes: List<DrawingStroke> = emptyList(),
+    val redoStack: List<DrawingStroke> = emptyList(),
+) {
+    val canUndo: Boolean get() = strokes.isNotEmpty()
+    val canRedo: Boolean get() = redoStack.isNotEmpty()
+}
+
+data class DailyPageUiState(
+    val epochDay: Long = LocalDate.now().toEpochDay(),
+    val date: LocalDate = LocalDate.now(),
+    val today: LocalDate = LocalDate.now(),
+    val page: DailyPage = DailyPage(epochDay = LocalDate.now().toEpochDay()),
+    val tasks: List<TaskItem> = emptyList(),
+    val specialDays: List<SpecialDay> = emptyList(),
+    val stickers: List<PlacedSticker> = emptyList(),
+    val voiceNotes: List<VoiceNoteItem> = emptyList(),
+    val editorState: TaskEditorState = TaskEditorState(),
+    val specialDayEditorState: SpecialDayEditorState = SpecialDayEditorState(),
+    val drawingState: DrawingUiState = DrawingUiState(),
+    val isLoading: Boolean = true,
+) {
+    val completedTaskCount: Int
+        get() = tasks.count { it.isCompleted }
+
+    val pageTemplate: PageTemplate
+        get() = PageTemplate.fromId(page.templateId)
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class DailyPageViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val dailyPageRepository: DailyPageRepository,
+    private val taskRepository: TaskRepository,
+    private val specialDayRepository: SpecialDayRepository,
+    private val pageDrawingRepository: PageDrawingRepository,
+    private val stickerRepository: StickerRepository,
+    private val voiceNoteRepository: VoiceNoteRepository,
+    private val alarmScheduler: AlarmScheduler,
+) : ViewModel() {
+
+    private val initialEpochDay = savedStateHandle.toRoute<DailyPageRoute>().epochDay
+    private val selectedEpochDayFlow = MutableStateFlow(initialEpochDay)
+    private val editorStateFlow = MutableStateFlow(TaskEditorState())
+    private val specialDayEditorFlow = MutableStateFlow(SpecialDayEditorState())
+    private val drawingControlsFlow = MutableStateFlow(DrawingUiState())
+
+    val uiState: StateFlow<DailyPageUiState> = selectedEpochDayFlow
+        .flatMapLatest { epochDay ->
+            val coreFlow = combine(
+                dailyPageRepository.observePage(epochDay),
+                taskRepository.observeTasksForDay(epochDay),
+                specialDayRepository.observeForDay(epochDay),
+            ) { page, tasks, specialDays ->
+                Triple(page, tasks, specialDays)
+            }
+
+            val creativeFlow = combine(
+                pageDrawingRepository.observeStrokes(epochDay),
+                stickerRepository.observeStickers(epochDay),
+                voiceNoteRepository.observeVoiceNotes(epochDay),
+            ) { persistedStrokes, stickers, voiceNotes ->
+                Triple(persistedStrokes, stickers, voiceNotes)
+            }
+
+            combine(
+                coreFlow,
+                creativeFlow,
+                editorStateFlow,
+                specialDayEditorFlow,
+                drawingControlsFlow,
+            ) { (page, tasks, specialDays), (persistedStrokes, stickers, voiceNotes), editor, specialEditor, controls ->
+                DailyPageUiState(
+                    epochDay = epochDay,
+                    date = LocalDate.ofEpochDay(epochDay),
+                    today = LocalDate.now(),
+                    page = page,
+                    tasks = tasks,
+                    specialDays = specialDays,
+                    stickers = stickers,
+                    voiceNotes = voiceNotes,
+                    editorState = editor,
+                    specialDayEditorState = specialEditor,
+                    drawingState = controls.copy(strokes = persistedStrokes),
+                    isLoading = false,
+                )
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DailyPageUiState(
+                epochDay = initialEpochDay,
+                date = LocalDate.ofEpochDay(initialEpochDay),
+                page = DailyPage(epochDay = initialEpochDay),
+                isLoading = true,
+            ),
+        )
+
+    fun onPreviousDay() {
+        selectedEpochDayFlow.value = selectedEpochDayFlow.value - 1L
+        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+    }
+
+    fun onNextDay() {
+        selectedEpochDayFlow.value = selectedEpochDayFlow.value + 1L
+        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+    }
+
+    fun onSelectTemplate(template: PageTemplate) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            dailyPageRepository.updateTemplate(epochDay, template.id)
+        }
+    }
+
+    fun onBackgroundImageChanged(imagePath: String?) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            dailyPageRepository.updateBackgroundImage(epochDay, imagePath)
+        }
+    }
+
+    fun onSelectFont(fontId: String?) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            dailyPageRepository.updateFontAsset(epochDay, fontId)
+        }
+    }
+
+    fun onPageNoteTextChange(newText: String) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            dailyPageRepository.updateNoteText(epochDay, newText)
+        }
+    }
+
+    fun onInputModeChange(mode: DailyPageInputMode) {
+        drawingControlsFlow.update { it.copy(inputMode = mode) }
+    }
+
+    fun onSelectPenTool(tool: PenToolType) {
+        drawingControlsFlow.update { current ->
+            val nextColor = if (tool == PenToolType.HIGHLIGHTER &&
+                current.activeColorArgb == MeworiPenPalette.DEFAULT_PEN_COLOR
+            ) {
+                MeworiPenPalette.DEFAULT_HIGHLIGHTER_COLOR
+            } else {
+                current.activeColorArgb
+            }
+            current.copy(
+                activeTool = tool,
+                activeWidthDp = tool.defaultWidthDp,
+                activeColorArgb = nextColor,
+            )
+        }
+    }
+
+    fun onSelectPenColor(colorArgb: Long) {
+        drawingControlsFlow.update { it.copy(activeColorArgb = colorArgb) }
+    }
+
+    fun onPenWidthChange(widthDp: Float) {
+        drawingControlsFlow.update { it.copy(activeWidthDp = widthDp) }
+    }
+
+    fun onStrokeCompleted(stroke: DrawingStroke) {
+        val epochDay = selectedEpochDayFlow.value
+        val updated = uiState.value.drawingState.strokes + stroke
+        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+        viewModelScope.launch {
+            pageDrawingRepository.saveStrokes(epochDay, updated)
+        }
+    }
+
+    fun onUndoStroke() {
+        val epochDay = selectedEpochDayFlow.value
+        val currentStrokes = uiState.value.drawingState.strokes
+        if (currentStrokes.isEmpty()) return
+        val popped = currentStrokes.last()
+        val remaining = currentStrokes.dropLast(1)
+        drawingControlsFlow.update { it.copy(redoStack = it.redoStack + popped) }
+        viewModelScope.launch {
+            pageDrawingRepository.saveStrokes(epochDay, remaining)
+        }
+    }
+
+    fun onRedoStroke() {
+        val epochDay = selectedEpochDayFlow.value
+        val redoStack = drawingControlsFlow.value.redoStack
+        if (redoStack.isEmpty()) return
+        val restored = redoStack.last()
+        val updatedStrokes = uiState.value.drawingState.strokes + restored
+        drawingControlsFlow.update { it.copy(redoStack = redoStack.dropLast(1)) }
+        viewModelScope.launch {
+            pageDrawingRepository.saveStrokes(epochDay, updatedStrokes)
+        }
+    }
+
+    fun onAddSticker(asset: StickerAsset) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            stickerRepository.saveSticker(
+                PlacedSticker(
+                    epochDay = epochDay,
+                    stickerId = asset.id,
+                    normalizedX = 0.5f,
+                    normalizedY = 0.45f,
+                    scale = 1.0f,
+                    rotationDegrees = 0f,
+                ),
+            )
+        }
+    }
+
+    fun onUpdateStickerTransform(sticker: PlacedSticker) {
+        viewModelScope.launch {
+            stickerRepository.saveSticker(sticker)
+        }
+    }
+
+    fun onDeleteSticker(id: Long) {
+        viewModelScope.launch {
+            stickerRepository.deleteSticker(id)
+        }
+    }
+
+    fun onAddVoiceNote(title: String, filePath: String, durationMillis: Long) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            voiceNoteRepository.addVoiceNote(
+                VoiceNoteItem(
+                    epochDay = epochDay,
+                    title = title,
+                    filePath = filePath,
+                    durationMillis = durationMillis,
+                ),
+            )
+        }
+    }
+
+    fun onDeleteVoiceNote(item: VoiceNoteItem) {
+        viewModelScope.launch {
+            voiceNoteRepository.deleteVoiceNote(item)
+        }
+    }
+
+    fun onToggleTaskCompleted(task: TaskItem) {
+        val newCompleted = !task.isCompleted
+        viewModelScope.launch {
+            taskRepository.setTaskCompleted(
+                taskId = task.id,
+                completed = newCompleted,
+            )
+            if (newCompleted) {
+                alarmScheduler.cancelTaskAlarm(task.id)
+            } else if (task.alarmEnabled) {
+                alarmScheduler.scheduleTaskAlarm(task.copy(isCompleted = false))
+            }
+        }
+    }
+
+    fun onDeleteTask(taskId: Long) {
+        viewModelScope.launch {
+            alarmScheduler.cancelTaskAlarm(taskId)
+            taskRepository.deleteTask(taskId)
+            editorStateFlow.update { current ->
+                if (current.editingTaskId == taskId) TaskEditorState() else current
+            }
+        }
+    }
+
+    fun onOpenNewTaskEditor() {
+        editorStateFlow.value = TaskEditorState(isVisible = true)
+    }
+
+    fun onOpenEditTaskEditor(task: TaskItem) {
+        editorStateFlow.value = TaskEditorState(
+            isVisible = true,
+            editingTaskId = task.id,
+            title = task.title,
+            notes = task.notes,
+            alarmEnabled = task.alarmEnabled,
+            alarmHour = task.alarmHour ?: 9,
+            alarmMinute = task.alarmMinute ?: 0,
+            soundUri = task.soundUri,
+            soundTitle = task.soundTitle,
+            titleError = false,
+        )
+    }
+
+    fun onDismissTaskEditor() {
+        editorStateFlow.value = TaskEditorState()
+    }
+
+    fun onEditorTitleChange(newTitle: String) {
+        editorStateFlow.update { it.copy(title = newTitle, titleError = false) }
+    }
+
+    fun onEditorNotesChange(newNotes: String) {
+        editorStateFlow.update { it.copy(notes = newNotes) }
+    }
+
+    fun onEditorAlarmEnabledChange(enabled: Boolean) {
+        editorStateFlow.update { it.copy(alarmEnabled = enabled) }
+    }
+
+    fun onEditorAlarmTimeChange(hour: Int, minute: Int) {
+        editorStateFlow.update {
+            it.copy(alarmHour = hour, alarmMinute = minute, alarmEnabled = true)
+        }
+    }
+
+    fun onEditorSoundSelected(soundUri: String?, soundTitle: String?) {
+        editorStateFlow.update {
+            it.copy(soundUri = soundUri, soundTitle = soundTitle)
+        }
+    }
+
+    fun onSaveEditorTask() {
+        val current = editorStateFlow.value
+        val trimmedTitle = current.title.trim()
+        if (trimmedTitle.isEmpty()) {
+            editorStateFlow.update { it.copy(titleError = true) }
+            return
+        }
+
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            val existing = current.editingTaskId?.let { taskRepository.getTaskById(it) }
+            val taskToSave = if (existing != null) {
+                existing.copy(
+                    title = trimmedTitle,
+                    notes = current.notes.trim(),
+                    alarmEnabled = current.alarmEnabled,
+                    alarmHour = if (current.alarmEnabled) current.alarmHour else null,
+                    alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
+                    soundUri = if (current.alarmEnabled) current.soundUri else null,
+                    soundTitle = if (current.alarmEnabled) current.soundTitle else null,
+                )
+            } else {
+                TaskItem(
+                    epochDay = epochDay,
+                    title = trimmedTitle,
+                    notes = current.notes.trim(),
+                    alarmEnabled = current.alarmEnabled,
+                    alarmHour = if (current.alarmEnabled) current.alarmHour else null,
+                    alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
+                    soundUri = if (current.alarmEnabled) current.soundUri else null,
+                    soundTitle = if (current.alarmEnabled) current.soundTitle else null,
+                )
+            }
+            val savedId = taskRepository.saveTask(taskToSave)
+            val effectiveId = if (taskToSave.id != 0L) taskToSave.id else savedId
+            val finalTask = taskToSave.copy(id = effectiveId)
+            if (finalTask.alarmEnabled && !finalTask.isCompleted) {
+                alarmScheduler.scheduleTaskAlarm(finalTask)
+            } else {
+                alarmScheduler.cancelTaskAlarm(effectiveId)
+            }
+            editorStateFlow.value = TaskEditorState()
+        }
+    }
+
+    fun onOpenNewSpecialDayEditor() {
+        specialDayEditorFlow.value = SpecialDayEditorState(isVisible = true)
+    }
+
+    fun onOpenEditSpecialDayEditor(specialDay: SpecialDay) {
+        specialDayEditorFlow.value = SpecialDayEditorState(
+            isVisible = true,
+            editingId = specialDay.id,
+            title = specialDay.title,
+            categoryLabel = specialDay.categoryLabel,
+            repeatRule = specialDay.repeatRule,
+            remindMe = specialDay.remindMe,
+            remindDaysBefore = specialDay.remindDaysBefore,
+            remindHour = specialDay.remindHour,
+            remindMinute = specialDay.remindMinute,
+            titleError = false,
+        )
+    }
+
+    fun onDismissSpecialDayEditor() {
+        specialDayEditorFlow.value = SpecialDayEditorState()
+    }
+
+    fun onSpecialDayTitleChange(newTitle: String) {
+        specialDayEditorFlow.update { it.copy(title = newTitle, titleError = false) }
+    }
+
+    fun onSpecialDayCategoryLabelChange(label: String) {
+        specialDayEditorFlow.update { it.copy(categoryLabel = label) }
+    }
+
+    fun onSpecialDayRepeatChange(repeat: SpecialDayRepeat) {
+        specialDayEditorFlow.update { it.copy(repeatRule = repeat) }
+    }
+
+    fun onSpecialDayRemindMeChange(remindMe: Boolean) {
+        specialDayEditorFlow.update { it.copy(remindMe = remindMe) }
+    }
+
+    fun onSpecialDayDaysBeforeChange(days: Int) {
+        specialDayEditorFlow.update { it.copy(remindDaysBefore = days) }
+    }
+
+    fun onSpecialDayRemindTimeChange(hour: Int, minute: Int) {
+        specialDayEditorFlow.update { it.copy(remindHour = hour, remindMinute = minute) }
+    }
+
+    fun onSaveSpecialDay() {
+        val current = specialDayEditorFlow.value
+        val trimmedTitle = current.title.trim()
+        if (trimmedTitle.isEmpty()) {
+            specialDayEditorFlow.update { it.copy(titleError = true) }
+            return
+        }
+        val cleanCategory = current.categoryLabel.trim().ifEmpty { "Özel Gün" }
+
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            val existing = current.editingId?.let { specialDayRepository.getById(it) }
+            val toSave = if (existing != null) {
+                existing.copy(
+                    title = trimmedTitle,
+                    categoryLabel = cleanCategory,
+                    repeatRule = current.repeatRule,
+                    remindMe = current.remindMe,
+                    remindDaysBefore = current.remindDaysBefore,
+                    remindHour = current.remindHour,
+                    remindMinute = current.remindMinute,
+                )
+            } else {
+                SpecialDay(
+                    epochDay = epochDay,
+                    title = trimmedTitle,
+                    categoryLabel = cleanCategory,
+                    repeatRule = current.repeatRule,
+                    remindMe = current.remindMe,
+                    remindDaysBefore = current.remindDaysBefore,
+                    remindHour = current.remindHour,
+                    remindMinute = current.remindMinute,
+                )
+            }
+            val savedId = specialDayRepository.save(toSave)
+            val effectiveId = if (toSave.id != 0L) toSave.id else savedId
+            alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
+            specialDayEditorFlow.value = SpecialDayEditorState()
+        }
+    }
+
+    fun onDeleteSpecialDay(id: Long) {
+        viewModelScope.launch {
+            alarmScheduler.cancelSpecialDayReminders(id)
+            specialDayRepository.delete(id)
+        }
+    }
+}
