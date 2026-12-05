@@ -47,10 +47,10 @@ class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
 
             val moodByDay = mutableMapOf<Long, DailyMood>()
             pageMoods.forEach { tuple ->
-                DailyMood.fromName(tuple.mood)?.let { moodByDay[tuple.epochDay] = it }
+                DailyMood.fromId(tuple.mood)?.let { moodByDay[tuple.epochDay] = it }
             }
             diaryEntries.forEach { entry ->
-                DailyMood.fromName(entry.mood)?.let { moodByDay[entry.epochDay] = it }
+                DailyMood.fromId(entry.mood)?.let { moodByDay[entry.epochDay] = it }
             }
 
             val todayEntry = diaryEntries.firstOrNull { it.epochDay == today.toEpochDay() }

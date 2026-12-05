@@ -44,7 +44,7 @@ class MeworiWidgetProvider : AppWidgetProvider() {
             val db = MeworiWidgetRouter.entryPoint(context).database()
             val tasks = db.taskDao().getByEpochDay(epochDay)
             val pageMood = db.dailyPageDao().getByEpochDay(epochDay)?.mood
-                ?.let { DailyMood.fromName(it) }
+                ?.let { DailyMood.fromId(it) }
             val pending = tasks.filterNot { it.isCompleted }
             val lines = if (pending.isEmpty()) {
                 if (tasks.isEmpty()) {

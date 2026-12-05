@@ -220,9 +220,9 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = colors.paperLine)
 
-                SettingsSwitchRow(
+                ToggleSettingRow(
                     title = stringResource(id = R.string.settings_dynamic_color_title),
-                    subtitle = stringResource(
+                    description = stringResource(
                         id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             R.string.settings_dynamic_color_desc
                         } else {
