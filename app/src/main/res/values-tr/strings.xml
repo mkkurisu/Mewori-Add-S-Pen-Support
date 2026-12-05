@@ -284,7 +284,6 @@
     <string name="diary_content_hint">Sevgili günlük, bugün neler oldu…</string>
     <string name="diary_open_planner_day">Günün Planlayıcısına Geç</string>
 
-    <string name="voice_note_default_title">Sesli Not (%1$s)</string>
     <string name="channel_alarms_name">Görev Alarmları</string>
     <string name="channel_alarms_desc">Görev saati geldiğinde kilit ekranında sesli ve tam ekran hatırlatma gösterir.</string>
     <string name="channel_missed_name">Kaçırılan Hatırlatmalar</string>

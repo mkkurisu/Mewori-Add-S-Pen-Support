@@ -284,7 +284,6 @@
     <string name="diary_content_hint">Liebes Tagebuch, wie war dein Tag…</string>
     <string name="diary_open_planner_day">Tagesplaner öffnen</string>
 
-    <string name="voice_note_default_title">Sprachnotiz (%1$s)</string>
     <string name="channel_alarms_name">Aufgaben-Alarme</string>
     <string name="channel_alarms_desc">Zeigt hörbare Vollbild-Erinnerungen auf dem Sperrbildschirm, wenn eine Aufgabe fällig ist.</string>
     <string name="channel_missed_name">Verpasste Erinnerungen</string>

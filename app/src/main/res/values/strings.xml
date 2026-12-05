@@ -284,7 +284,6 @@
     <string name="diary_content_hint">Dear diary, write about your day…</string>
     <string name="diary_open_planner_day">Open Day's Planner</string>
 
-    <string name="voice_note_default_title">Voice Note (%1$s)</string>
     <string name="channel_alarms_name">Task Alarms</string>
     <string name="channel_alarms_desc">Shows audible full-screen reminders on the lock screen when a task is due.</string>
     <string name="channel_missed_name">Missed Reminders</string>
