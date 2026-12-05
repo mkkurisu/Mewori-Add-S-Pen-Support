@@ -90,7 +90,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpcomingEventsScreen(
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     onOpenDayClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: UpcomingEventsViewModel = hiltViewModel(),
@@ -130,12 +130,14 @@ fun UpcomingEventsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_back),
-                            tint = colors.inkPrimary,
-                        )
+                    if (onBackClick != null) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(id = R.string.cd_back),
+                                tint = colors.inkPrimary,
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

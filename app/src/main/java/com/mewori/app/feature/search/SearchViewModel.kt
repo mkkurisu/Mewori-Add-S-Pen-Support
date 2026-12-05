@@ -3,6 +3,7 @@ package com.mewori.app.feature.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.dao.DiaryEntryDao
 import com.mewori.app.data.local.db.dao.ExtraPageDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.TaskDao
@@ -38,6 +39,7 @@ data class SearchUiState(
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     dailyPageDao: DailyPageDao,
+    diaryEntryDao: DiaryEntryDao,
     extraPageDao: ExtraPageDao,
     taskDao: TaskDao,
     specialDayDao: SpecialDayDao,
@@ -49,14 +51,18 @@ class SearchViewModel @Inject constructor(
 
     val uiState: StateFlow<SearchUiState> = combine(
         combine(queryFlow, selectedTagFlow, ::Pair),
-        dailyPageDao.observeAll(),
+        combine(dailyPageDao.observeAll(), diaryEntryDao.observeAll(), ::Pair),
         extraPageDao.observeAll(),
         taskDao.observeAll(),
         specialDayDao.observeAll(),
-    ) { (rawQuery, selectedTag), pages, extraPages, tasks, specialDays ->
+    ) { (rawQuery, selectedTag), (pages, diaryEntries), extraPages, tasks, specialDays ->
         val allTags = linkedSetOf<String>()
         pages.forEach { p ->
             tagRegex.findAll(p.noteText).forEach { allTags += it.value }
+        }
+        diaryEntries.forEach { d ->
+            tagRegex.findAll(d.title).forEach { allTags += it.value }
+            tagRegex.findAll(d.content).forEach { allTags += it.value }
         }
         extraPages.forEach { ep ->
             tagRegex.findAll(ep.noteText).forEach { allTags += it.value }
@@ -75,6 +81,21 @@ class SearchViewModel @Inject constructor(
                 val queryMatch = needle.isEmpty() || text.contains(needle, ignoreCase = true)
                 val tagMatch = activeTag == null || text.contains(activeTag, ignoreCase = true)
                 return queryMatch && tagMatch
+            }
+
+            diaryEntries.forEach { d ->
+                val combined = "${d.title} ${d.content}"
+                if (combined.isNotBlank() && matches(combined)) {
+                    results += SearchResultItem(
+                        key = "diary_${d.epochDay}",
+                        epochDay = d.epochDay,
+                        type = SearchResultType.NOTE,
+                        title = d.title.ifBlank {
+                            d.content.lineSequence().firstOrNull { it.isNotBlank() }?.take(60) ?: ""
+                        },
+                        snippet = d.content.trim().take(120),
+                    )
+                }
             }
 
             pages.forEach { p ->

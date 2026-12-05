@@ -1,0 +1,66 @@
+package com.mewori.app.data.repository
+
+import com.mewori.app.data.local.db.dao.DiaryEntryDao
+import com.mewori.app.data.local.db.entity.DiaryEntryEntity
+import com.mewori.app.domain.model.DailyMood
+import com.mewori.app.domain.model.DiaryEntry
+import com.mewori.app.domain.repository.DailyPageRepository
+import com.mewori.app.domain.repository.DiaryRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DiaryRepositoryImpl @Inject constructor(
+    private val diaryEntryDao: DiaryEntryDao,
+    private val dailyPageRepository: DailyPageRepository,
+) : DiaryRepository {
+
+    override fun observeAllEntries(): Flow<List<DiaryEntry>> {
+        return diaryEntryDao.observeAll().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override fun observeEntry(epochDay: Long): Flow<DiaryEntry?> {
+        return diaryEntryDao.observeByEpochDay(epochDay).map { it?.toDomain() }
+    }
+
+    override suspend fun saveEntry(entry: DiaryEntry) {
+        val now = System.currentTimeMillis()
+        if (entry.isBlank) {
+            diaryEntryDao.deleteByEpochDay(entry.epochDay)
+            dailyPageRepository.updateMood(entry.epochDay, null)
+            return
+        }
+        val existing = diaryEntryDao.getByEpochDay(entry.epochDay)
+        diaryEntryDao.upsert(
+            DiaryEntryEntity(
+                epochDay = entry.epochDay,
+                title = entry.title,
+                content = entry.content,
+                mood = entry.mood?.id,
+                createdAtMillis = existing?.createdAtMillis ?: now,
+                updatedAtMillis = now,
+            ),
+        )
+        dailyPageRepository.updateMood(entry.epochDay, entry.mood?.id)
+    }
+
+    override suspend fun deleteEntry(epochDay: Long) {
+        diaryEntryDao.deleteByEpochDay(epochDay)
+        dailyPageRepository.updateMood(epochDay, null)
+    }
+
+    private fun DiaryEntryEntity.toDomain(): DiaryEntry {
+        return DiaryEntry(
+            epochDay = epochDay,
+            title = title,
+            content = content,
+            mood = DailyMood.fromId(mood),
+            createdAtMillis = createdAtMillis,
+            updatedAtMillis = updatedAtMillis,
+        )
+    }
+}

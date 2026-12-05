@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
@@ -120,13 +119,6 @@ fun CalendarScreen(
                         Icon(
                             imageVector = Icons.Outlined.Search,
                             contentDescription = stringResource(id = R.string.cd_search),
-                            tint = colors.inkPrimary,
-                        )
-                    }
-                    IconButton(onClick = onUpcomingClick) {
-                        Icon(
-                            imageVector = Icons.Outlined.EventNote,
-                            contentDescription = stringResource(id = R.string.cd_upcoming_events),
                             tint = colors.inkPrimary,
                         )
                     }

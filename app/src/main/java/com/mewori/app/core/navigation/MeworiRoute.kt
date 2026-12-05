@@ -6,6 +6,14 @@ import kotlinx.serialization.Serializable
 data object CalendarRoute
 
 @Serializable
+data object DiaryRoute
+
+@Serializable
+data class DiaryEntryRoute(
+    val epochDay: Long,
+)
+
+@Serializable
 data class DailyPageRoute(
     val epochDay: Long,
 )

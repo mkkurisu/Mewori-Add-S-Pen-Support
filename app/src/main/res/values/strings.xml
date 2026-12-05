@@ -269,4 +269,18 @@
     <string name="widget_no_tasks">No tasks yet for today. Tap to open Mewori.</string>
     <string name="widget_all_done">All tasks for today are done!</string>
     <string name="widget_task_progress">%1$d / %2$d completed</string>
+
+    <string name="nav_tab_calendar">Calendar</string>
+    <string name="nav_tab_diary">Diary</string>
+    <string name="nav_tab_upcoming">Planned</string>
+
+    <string name="diary_title">Diary</string>
+    <string name="diary_write_today">Write Today</string>
+    <string name="diary_filter_all">All</string>
+    <string name="diary_empty_title">Your diary is empty</string>
+    <string name="diary_empty_desc">Tap Write Today to record your mood and memories in a calm, distraction-free space.</string>
+    <string name="diary_mood_prompt">How are you feeling today?</string>
+    <string name="diary_title_hint">Title (optional)…</string>
+    <string name="diary_content_hint">Dear diary, write about your day…</string>
+    <string name="diary_open_planner_day">Open Day's Planner</string>
 </resources>

@@ -9,6 +9,7 @@ import com.mewori.app.data.local.db.DatabaseMigrations
 import com.mewori.app.data.local.db.MeworiDatabase
 import com.mewori.app.data.local.db.dao.AlarmHistoryDao
 import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.dao.DiaryEntryDao
 import com.mewori.app.data.local.db.dao.ExtraPageDao
 import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
@@ -73,6 +74,9 @@ object LocalStorageModule {
     @Provides
     fun provideMediaAttachmentDao(database: MeworiDatabase): MediaAttachmentDao =
         database.mediaAttachmentDao()
+
+    @Provides
+    fun provideDiaryEntryDao(database: MeworiDatabase): DiaryEntryDao = database.diaryEntryDao()
 
     @Provides
     @Singleton

@@ -269,4 +269,18 @@
     <string name="widget_no_tasks">Bugün için henüz görev yok. Mewori'yi açmak için dokun.</string>
     <string name="widget_all_done">Bugünün tüm görevleri tamamlandı!</string>
     <string name="widget_task_progress">%1$d / %2$d tamamlandı</string>
+
+    <string name="nav_tab_calendar">Takvim</string>
+    <string name="nav_tab_diary">Günlük</string>
+    <string name="nav_tab_upcoming">Planlananlar</string>
+
+    <string name="diary_title">Günlük</string>
+    <string name="diary_write_today">Bugüne Yaz</string>
+    <string name="diary_filter_all">Tümü</string>
+    <string name="diary_empty_title">Henüz günlük kaydı yok</string>
+    <string name="diary_empty_desc">Sakin bir alanda ruh hâlini ve günün anılarını kaydetmek için Bugüne Yaz tuşuna dokun.</string>
+    <string name="diary_mood_prompt">Bugün kendini nasıl hissediyorsun?</string>
+    <string name="diary_title_hint">Başlık (isteğe bağlı)…</string>
+    <string name="diary_content_hint">Sevgili günlük, bugün neler oldu…</string>
+    <string name="diary_open_planner_day">Günün Planlayıcısına Geç</string>
 </resources>

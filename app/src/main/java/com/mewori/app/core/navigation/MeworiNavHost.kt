@@ -1,85 +1,203 @@
 package com.mewori.app.core.navigation
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.mewori.app.R
 import com.mewori.app.feature.calendar.CalendarScreen
 import com.mewori.app.feature.dailypage.DailyPageScreen
+import com.mewori.app.feature.diary.DiaryEntryScreen
+import com.mewori.app.feature.diary.DiaryScreen
 import com.mewori.app.feature.notifications.NotificationsScreen
 import com.mewori.app.feature.search.SearchScreen
 import com.mewori.app.feature.settings.SettingsScreen
 import com.mewori.app.feature.upcoming.UpcomingEventsScreen
+import com.mewori.app.ui.theme.MeworiThemeTokens
 
 @Composable
 fun MeworiNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = CalendarRoute,
+    val colors = MeworiThemeTokens.colors
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+
+    val isCalendarTab = destination?.hasRoute<CalendarRoute>() == true
+    val isDiaryTab = destination?.hasRoute<DiaryRoute>() == true
+    val isUpcomingTab = destination?.hasRoute<UpcomingRoute>() == true
+    val showBottomBar = isCalendarTab || isDiaryTab || isUpcomingTab
+
+    fun navigateTopTab(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
         modifier = modifier,
-    ) {
-        composable<CalendarRoute> {
-            CalendarScreen(
-                onDayClick = { epochDay ->
-                    navController.navigate(DailyPageRoute(epochDay = epochDay))
-                },
-                onSearchClick = {
-                    navController.navigate(SearchRoute)
-                },
-                onUpcomingClick = {
-                    navController.navigate(UpcomingRoute)
-                },
-                onNotificationsClick = {
-                    navController.navigate(NotificationsRoute)
-                },
-                onSettingsClick = {
-                    navController.navigate(SettingsRoute)
-                },
-            )
-        }
+        containerColor = colors.paperCream,
+        bottomBar = {
+            if (showBottomBar) {
+                androidx.compose.foundation.layout.Column {
+                    HorizontalDivider(color = colors.paperLine, thickness = 1.dp)
+                    NavigationBar(
+                        containerColor = colors.paperSurface,
+                        tonalElevation = 0.dp,
+                    ) {
+                        val itemColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = colors.sakuraDeep,
+                            selectedTextColor = colors.sakuraDeep,
+                            indicatorColor = colors.sakuraSoft,
+                            unselectedIconColor = colors.inkSecondary,
+                            unselectedTextColor = colors.inkSecondary,
+                        )
+                        NavigationBarItem(
+                            selected = isCalendarTab,
+                            onClick = { navigateTopTab(CalendarRoute) },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.CalendarMonth,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(text = stringResource(id = R.string.nav_tab_calendar)) },
+                            colors = itemColors,
+                        )
+                        NavigationBarItem(
+                            selected = isDiaryTab,
+                            onClick = { navigateTopTab(DiaryRoute) },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Book,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(text = stringResource(id = R.string.nav_tab_diary)) },
+                            colors = itemColors,
+                        )
+                        NavigationBarItem(
+                            selected = isUpcomingTab,
+                            onClick = { navigateTopTab(UpcomingRoute) },
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.EventNote,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(text = stringResource(id = R.string.nav_tab_upcoming)) },
+                            colors = itemColors,
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = CalendarRoute,
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+        ) {
+            composable<CalendarRoute> {
+                CalendarScreen(
+                    onDayClick = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                    onSearchClick = {
+                        navController.navigate(SearchRoute)
+                    },
+                    onUpcomingClick = {
+                        navigateTopTab(UpcomingRoute)
+                    },
+                    onNotificationsClick = {
+                        navController.navigate(NotificationsRoute)
+                    },
+                    onSettingsClick = {
+                        navController.navigate(SettingsRoute)
+                    },
+                )
+            }
 
-        composable<DailyPageRoute> {
-            DailyPageScreen(
-                onBackClick = { navController.popBackStack() },
-            )
-        }
+            composable<DiaryRoute> {
+                DiaryScreen(
+                    onOpenEntry = { epochDay ->
+                        navController.navigate(DiaryEntryRoute(epochDay = epochDay))
+                    },
+                )
+            }
 
-        composable<SearchRoute> {
-            SearchScreen(
-                onBackClick = { navController.popBackStack() },
-                onOpenDayClick = { epochDay ->
-                    navController.navigate(DailyPageRoute(epochDay = epochDay))
-                },
-            )
-        }
+            composable<DiaryEntryRoute> {
+                DiaryEntryScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenPlannerDay = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                )
+            }
 
-        composable<UpcomingRoute> {
-            UpcomingEventsScreen(
-                onBackClick = { navController.popBackStack() },
-                onOpenDayClick = { epochDay ->
-                    navController.navigate(DailyPageRoute(epochDay = epochDay))
-                },
-            )
-        }
+            composable<DailyPageRoute> {
+                DailyPageScreen(
+                    onBackClick = { navController.popBackStack() },
+                )
+            }
 
-        composable<NotificationsRoute> {
-            NotificationsScreen(
-                onBackClick = { navController.popBackStack() },
-                onOpenDayClick = { epochDay ->
-                    navController.navigate(DailyPageRoute(epochDay = epochDay))
-                },
-            )
-        }
+            composable<SearchRoute> {
+                SearchScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenDayClick = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                )
+            }
 
-        composable<SettingsRoute> {
-            SettingsScreen(
-                onBackClick = { navController.popBackStack() },
-            )
+            composable<UpcomingRoute> {
+                UpcomingEventsScreen(
+                    onBackClick = null,
+                    onOpenDayClick = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                )
+            }
+
+            composable<NotificationsRoute> {
+                NotificationsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenDayClick = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                )
+            }
+
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    onBackClick = { navController.popBackStack() },
+                )
+            }
         }
     }
 }

@@ -34,8 +34,8 @@ fun MoodSelectorBar(
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 10.dp),
-        contentPadding = PaddingValues(start = 52.dp, end = 16.dp),
+            .padding(top = 4.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(

@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.mewori.app.data.local.db.dao.AlarmHistoryDao
 import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.dao.DiaryEntryDao
 import com.mewori.app.data.local.db.dao.ExtraPageDao
 import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
@@ -13,6 +14,7 @@ import com.mewori.app.data.local.db.dao.TaskDao
 import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import com.mewori.app.data.local.db.entity.AlarmHistoryEntity
 import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.data.local.db.entity.DiaryEntryEntity
 import com.mewori.app.data.local.db.entity.ExtraPageEntity
 import com.mewori.app.data.local.db.entity.MediaAttachmentEntity
 import com.mewori.app.data.local.db.entity.PageDrawingEntity
@@ -32,8 +34,9 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
         VoiceNoteEntity::class,
         ExtraPageEntity::class,
         MediaAttachmentEntity::class,
+        DiaryEntryEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class MeworiDatabase : RoomDatabase() {
@@ -46,6 +49,7 @@ abstract class MeworiDatabase : RoomDatabase() {
     abstract fun voiceNoteDao(): VoiceNoteDao
     abstract fun extraPageDao(): ExtraPageDao
     abstract fun mediaAttachmentDao(): MediaAttachmentDao
+    abstract fun diaryEntryDao(): DiaryEntryDao
 
     companion object {
         const val DATABASE_NAME = "mewori.db"

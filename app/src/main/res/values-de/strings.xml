@@ -269,4 +269,18 @@
     <string name="widget_no_tasks">Heute noch keine Aufgaben. Tippe, um Mewori zu öffnen.</string>
     <string name="widget_all_done">Alle Aufgaben für heute sind erledigt!</string>
     <string name="widget_task_progress">%1$d / %2$d erledigt</string>
+
+    <string name="nav_tab_calendar">Kalender</string>
+    <string name="nav_tab_diary">Tagebuch</string>
+    <string name="nav_tab_upcoming">Geplant</string>
+
+    <string name="diary_title">Tagebuch</string>
+    <string name="diary_write_today">Heute schreiben</string>
+    <string name="diary_filter_all">Alle</string>
+    <string name="diary_empty_title">Noch keine Tagebucheinträge</string>
+    <string name="diary_empty_desc">Tippe auf Heute schreiben, um deine Stimmung und Erinnerungen in Ruhe festzuhalten.</string>
+    <string name="diary_mood_prompt">Wie fühlst du dich heute?</string>
+    <string name="diary_title_hint">Titel (optional)…</string>
+    <string name="diary_content_hint">Liebes Tagebuch, wie war dein Tag…</string>
+    <string name="diary_open_planner_day">Tagesplaner öffnen</string>
 </resources>

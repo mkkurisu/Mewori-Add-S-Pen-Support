@@ -1,0 +1,261 @@
+package com.mewori.app.feature.diary
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mewori.app.R
+import com.mewori.app.domain.model.DailyMood
+import com.mewori.app.domain.model.DiaryEntry
+import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DiaryScreen(
+    onOpenEntry: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DiaryViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val colors = MeworiThemeTokens.colors
+    val dateFormatter = remember {
+        DateTimeFormatter.ofPattern("d MMM yyyy, EEE", Locale.getDefault())
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.paperCream,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(id = R.string.diary_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = colors.inkPrimary,
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.paperCream,
+                ),
+            )
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { onOpenEntry(uiState.todayEpochDay) },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = null,
+                    )
+                },
+                text = { Text(text = stringResource(id = R.string.diary_write_today)) },
+                containerColor = colors.sakuraDeep,
+                contentColor = colors.paperElevated,
+                shape = MaterialTheme.shapes.large,
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "all_moods") {
+                    FilterChip(
+                        selected = uiState.selectedMoodFilter == null,
+                        onClick = { viewModel.onToggleMoodFilter(null) },
+                        label = { Text(text = stringResource(id = R.string.diary_filter_all)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.sakuraSoft,
+                            selectedLabelColor = colors.sakuraDeep,
+                        ),
+                    )
+                }
+                items(
+                    items = DailyMood.entries,
+                    key = { it.id },
+                ) { mood ->
+                    val count = uiState.moodCounts[mood] ?: 0
+                    val label = if (count > 0) {
+                        "${mood.emoji} ${stringResource(id = mood.labelRes)} ($count)"
+                    } else {
+                        "${mood.emoji} ${stringResource(id = mood.labelRes)}"
+                    }
+                    FilterChip(
+                        selected = uiState.selectedMoodFilter == mood,
+                        onClick = { viewModel.onToggleMoodFilter(mood) },
+                        label = { Text(text = label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(mood.colorArgb).copy(alpha = 0.35f),
+                            selectedLabelColor = colors.inkPrimary,
+                        ),
+                    )
+                }
+            }
+
+            if (uiState.entries.isEmpty()) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = colors.paperSurface,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.diary_empty_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.inkPrimary,
+                        )
+                        Text(
+                            text = stringResource(id = R.string.diary_empty_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.inkSecondary,
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(
+                        items = uiState.entries,
+                        key = { it.epochDay },
+                    ) { entry ->
+                        DiaryFeedCard(
+                            entry = entry,
+                            dateLabel = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter),
+                            onClick = { onOpenEntry(entry.epochDay) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiaryFeedCard(
+    entry: DiaryEntry,
+    dateLabel: String,
+    onClick: () -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    val mood = entry.mood
+    val borderTint = mood?.let { Color(it.colorArgb).copy(alpha = 0.7f) } ?: colors.paperLine
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.paperSurface,
+        border = BorderStroke(1.2.dp, borderTint),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = colors.sakuraDeep,
+                )
+
+                if (mood != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(mood.colorArgb).copy(alpha = 0.3f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    ) {
+                        Text(text = mood.emoji, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            text = stringResource(id = mood.labelRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkPrimary,
+                        )
+                    }
+                }
+            }
+
+            if (entry.title.isNotBlank()) {
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (entry.content.isNotBlank()) {
+                Text(
+                    text = entry.content.trim(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.inkSecondary,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

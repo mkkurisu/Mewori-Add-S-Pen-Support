@@ -3,6 +3,7 @@ package com.mewori.app.data.di
 import com.mewori.app.data.repository.AlarmHistoryRepositoryImpl
 import com.mewori.app.data.repository.CalendarRepositoryImpl
 import com.mewori.app.data.repository.DailyPageRepositoryImpl
+import com.mewori.app.data.repository.DiaryRepositoryImpl
 import com.mewori.app.data.repository.ExtraPageRepositoryImpl
 import com.mewori.app.data.repository.MediaAttachmentRepositoryImpl
 import com.mewori.app.data.repository.PageDrawingRepositoryImpl
@@ -13,6 +14,7 @@ import com.mewori.app.data.repository.VoiceNoteRepositoryImpl
 import com.mewori.app.domain.repository.AlarmHistoryRepository
 import com.mewori.app.domain.repository.CalendarRepository
 import com.mewori.app.domain.repository.DailyPageRepository
+import com.mewori.app.domain.repository.DiaryRepository
 import com.mewori.app.domain.repository.ExtraPageRepository
 import com.mewori.app.domain.repository.MediaAttachmentRepository
 import com.mewori.app.domain.repository.PageDrawingRepository
@@ -71,4 +73,8 @@ abstract class RepositoryModule {
     abstract fun bindMediaAttachmentRepository(
         impl: MediaAttachmentRepositoryImpl,
     ): MediaAttachmentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDiaryRepository(impl: DiaryRepositoryImpl): DiaryRepository
 }
