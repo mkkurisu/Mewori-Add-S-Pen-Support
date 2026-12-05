@@ -25,7 +25,6 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -62,7 +61,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -91,10 +89,10 @@ import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
-import com.mewori.app.feature.dailypage.components.LinkPreviewCards
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.MoodSelectorBar
+import com.mewori.app.feature.dailypage.components.NotebookNoteEditor
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
 import com.mewori.app.feature.dailypage.components.PageStyleSheet
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
@@ -1052,38 +1050,15 @@ private fun MainDailyPageContent(
         }
 
         item(key = "freeform_note") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
-            ) {
-                if (uiState.page.noteText.isEmpty()) {
-                    Text(
-                        text = stringResource(id = R.string.daily_page_freeform_hint),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = activeFontFamily,
-                        ),
-                        color = colors.inkMuted,
-                    )
-                }
-                BasicTextField(
-                    value = uiState.page.noteText,
-                    onValueChange = onNoteTextChange,
-                    enabled = !isDrawMode,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = activeFontFamily,
-                        color = colors.inkPrimary,
-                    ),
-                    cursorBrush = SolidColor(colors.sakuraDeep),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        item(key = "link_previews") {
-            LinkPreviewCards(
-                noteText = uiState.page.noteText,
-                allowNetworkFetch = uiState.linkPreviewsEnabled,
+            NotebookNoteEditor(
+                pageKey = "main_${uiState.epochDay}",
+                persistedText = uiState.page.noteText,
+                isLoaded = !uiState.isLoading,
+                hintText = stringResource(id = R.string.daily_page_freeform_hint),
+                activeFontFamily = activeFontFamily,
+                enabled = !isDrawMode,
+                linkPreviewsEnabled = uiState.linkPreviewsEnabled,
+                onPersistText = onNoteTextChange,
             )
         }
     }
@@ -1123,36 +1098,15 @@ private fun ExtraDailyPageContent(
             onDeleteAttachment = onDeleteMedia,
         )
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 52.dp, end = 20.dp, top = 20.dp),
-        ) {
-            if (extraPage.noteText.isEmpty()) {
-                Text(
-                    text = stringResource(id = R.string.daily_page_extra_hint),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = activeFontFamily,
-                    ),
-                    color = colors.inkMuted,
-                )
-            }
-            BasicTextField(
-                value = extraPage.noteText,
-                onValueChange = onNoteTextChange,
-                enabled = !isDrawMode,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = activeFontFamily,
-                    color = colors.inkPrimary,
-                ),
-                cursorBrush = SolidColor(colors.sakuraDeep),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        LinkPreviewCards(
-            noteText = extraPage.noteText,
-            allowNetworkFetch = linkPreviewsEnabled,
+        NotebookNoteEditor(
+            pageKey = "extra_${extraPage.epochDay}_${extraPage.pageIndex}",
+            persistedText = extraPage.noteText,
+            isLoaded = true,
+            hintText = stringResource(id = R.string.daily_page_extra_hint),
+            activeFontFamily = activeFontFamily,
+            enabled = !isDrawMode,
+            linkPreviewsEnabled = linkPreviewsEnabled,
+            onPersistText = onNoteTextChange,
         )
     }
 }
