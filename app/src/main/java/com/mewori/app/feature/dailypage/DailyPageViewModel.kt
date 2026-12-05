@@ -1,5 +1,6 @@
 package com.mewori.app.feature.dailypage
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.navigation.DailyPageRoute
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DailyPage
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.DrawingStroke
@@ -31,7 +33,9 @@ import com.mewori.app.domain.repository.SpecialDayRepository
 import com.mewori.app.domain.repository.StickerRepository
 import com.mewori.app.domain.repository.TaskRepository
 import com.mewori.app.domain.repository.VoiceNoteRepository
+import com.mewori.app.feature.widget.MeworiWidgetProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -139,6 +143,7 @@ private data class PageSettingsBundle(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DailyPageViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
     private val dailyPageRepository: DailyPageRepository,
     private val extraPageRepository: ExtraPageRepository,
@@ -320,6 +325,13 @@ class DailyPageViewModel @Inject constructor(
         val epochDay = selectedEpochDayFlow.value
         viewModelScope.launch {
             dailyPageRepository.updateBackgroundImage(epochDay, imagePath)
+        }
+    }
+
+    fun onSelectMood(mood: DailyMood?) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            dailyPageRepository.updateMood(epochDay, mood?.id)
         }
     }
 
@@ -507,6 +519,7 @@ class DailyPageViewModel @Inject constructor(
             } else if (task.alarmEnabled) {
                 alarmScheduler.scheduleTaskAlarm(task.copy(isCompleted = false))
             }
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
@@ -517,6 +530,7 @@ class DailyPageViewModel @Inject constructor(
             editorStateFlow.update { current ->
                 if (current.editingTaskId == taskId) TaskEditorState() else current
             }
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
@@ -609,6 +623,7 @@ class DailyPageViewModel @Inject constructor(
                 alarmScheduler.cancelTaskAlarm(effectiveId)
             }
             editorStateFlow.value = TaskEditorState()
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 

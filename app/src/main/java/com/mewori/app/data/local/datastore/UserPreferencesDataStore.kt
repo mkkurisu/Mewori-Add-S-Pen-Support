@@ -31,6 +31,7 @@ class UserPreferencesDataStore @Inject constructor(
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
         val LINK_PREVIEWS_ENABLED = booleanPreferencesKey("link_previews_enabled")
+        val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val CYCLE_TRACKING_ENABLED = booleanPreferencesKey("cycle_tracking_enabled")
         val LAST_PERIOD_START_EPOCH_DAY = longPreferencesKey("last_period_start_epoch_day")
@@ -69,6 +70,7 @@ class UserPreferencesDataStore @Inject constructor(
                 appLanguage = appLanguage,
                 showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
                 linkPreviewsEnabled = prefs[Keys.LINK_PREVIEWS_ENABLED] ?: true,
+                appLockEnabled = prefs[Keys.APP_LOCK_ENABLED] ?: false,
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
                 cycleTrackingEnabled = prefs[Keys.CYCLE_TRACKING_ENABLED] ?: false,
                 lastPeriodStartEpochDay = prefs[Keys.LAST_PERIOD_START_EPOCH_DAY],
@@ -143,6 +145,12 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setLinkPreviewsEnabled(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.LINK_PREVIEWS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setAppLockEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.APP_LOCK_ENABLED] = enabled
         }
     }
 

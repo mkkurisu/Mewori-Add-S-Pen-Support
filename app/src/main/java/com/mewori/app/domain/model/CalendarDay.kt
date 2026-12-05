@@ -12,6 +12,7 @@ data class CalendarDay(
     val isPeriodDay: Boolean = false,
     val isPredictedPeriodDay: Boolean = false,
     val isFertileDay: Boolean = false,
+    val mood: DailyMood? = null,
 )
 
 data class CalendarMonthData(

@@ -7,16 +7,40 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.core.navigation.MeworiNavHost
 import com.mewori.app.core.util.AppLocaleManager
+import com.mewori.app.core.util.AppLockHelper
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.ui.theme.MeworiTheme
+import com.mewori.app.ui.theme.MeworiThemeTokens
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -26,8 +50,15 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userPreferencesDataStore: UserPreferencesDataStore
 
+    private var isUnlocked by mutableStateOf(false)
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        isUnlocked = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,8 +86,81 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            val needsLock = prefs.appLockEnabled && !isUnlocked && AppLockHelper.isDeviceSecure(this)
+
+            LaunchedEffect(needsLock) {
+                if (needsLock) {
+                    AppLockHelper.authenticate(
+                        context = this@MainActivity,
+                        onSuccess = { isUnlocked = true },
+                        onFailure = {},
+                    )
+                }
+            }
+
             MeworiTheme(darkTheme = darkTheme) {
-                MeworiNavHost()
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MeworiNavHost()
+                    if (needsLock) {
+                        AppLockOverlay(
+                            onUnlockClick = {
+                                AppLockHelper.authenticate(
+                                    context = this@MainActivity,
+                                    onSuccess = { isUnlocked = true },
+                                    onFailure = {},
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppLockOverlay(
+    onUnlockClick: () -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.paperCream)
+            .padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            BlackCatCornerSticker()
+            Text(
+                text = stringResource(id = R.string.app_lock_screen_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.inkPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(id = R.string.app_lock_screen_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.inkSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                onClick = onUnlockClick,
+                shape = MaterialTheme.shapes.large,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.sakuraDeep,
+                    contentColor = colors.paperElevated,
+                ),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                Text(text = stringResource(id = R.string.app_lock_unlock_button))
             }
         }
     }

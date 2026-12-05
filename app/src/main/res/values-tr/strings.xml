@@ -231,4 +231,42 @@
     <string name="cycle_late_days_headline">Tahmini başlangıç %1$d gün geçti</string>
     <string name="cycle_ovulation_estimate">Tahmini yumurtlama: %1$s</string>
     <string name="cycle_estimate_disclaimer">Tahminler yalnızca cihazında saklanan kişisel hesaplamalardır, tıbbi tavsiye yerine geçmez.</string>
+
+    <string name="mood_happy">Mutlu</string>
+    <string name="mood_calm">Sakin</string>
+    <string name="mood_loved">İyi</string>
+    <string name="mood_tired">Yorgun</string>
+    <string name="mood_stressed">Stresli</string>
+    <string name="mood_sad">Üzgün</string>
+
+    <string name="cd_search">Notlarda ve etiketlerde ara</string>
+    <string name="search_title">Arama</string>
+    <string name="search_hint">Not, görev, olay veya #etiket ara…</string>
+    <string name="search_empty_prompt">Notlarını, görevlerini ve planlanan olaylarını bulmak için kelime yaz veya yukarıdan bir #etiket seç.</string>
+    <string name="search_no_results">Eşleşen not, görev veya olay bulunamadı.</string>
+
+    <string name="app_lock_prompt_title">Mewori Kilidini Aç</string>
+    <string name="app_lock_prompt_subtitle">Parmak izi, yüz tanıma veya cihaz PIN'i ile doğrula.</string>
+    <string name="app_lock_screen_title">Mewori Kilitli</string>
+    <string name="app_lock_screen_desc">Kişisel defterini açmak için kimliğini doğrula.</string>
+    <string name="app_lock_unlock_button">Kilidi Aç</string>
+
+    <string name="settings_privacy_backup_section">Gizlilik ve Yedekleme</string>
+    <string name="settings_app_lock_title">Defter Kilidi</string>
+    <string name="settings_app_lock_desc">Mewori açılırken parmak izi, yüz tanıma veya cihaz PIN'i ister.</string>
+    <string name="settings_app_lock_unavailable">Önce Android ayarlarından bir ekran kilidi belirlemelisin.</string>
+    <string name="settings_backup_title">Yerel Yedekleme ve Geri Yükleme</string>
+    <string name="settings_backup_desc">Tüm notlarını, çizimlerini, fotoğraflarını, ses kayıtlarını ve ayarlarını tek bir ZIP dosyasına aktar.</string>
+    <string name="settings_backup_export">Yedeği Dışa Aktar</string>
+    <string name="settings_backup_import">Yedekten Geri Yükle</string>
+    <string name="settings_backup_busy">İşleniyor…</string>
+    <string name="settings_backup_export_ok">Yedek başarıyla kaydedildi.</string>
+    <string name="settings_backup_import_ok">Yedek geri yüklendi, yeniden başlatılıyor…</string>
+    <string name="settings_backup_failed">Yedekleme işlemi tamamlanamadı.</string>
+
+    <string name="widget_name">Mewori Bugün</string>
+    <string name="widget_description">Bugünün görevlerini ve ilerlemesini ana ekranda gösterir.</string>
+    <string name="widget_no_tasks">Bugün için henüz görev yok. Mewori'yi açmak için dokun.</string>
+    <string name="widget_all_done">Bugünün tüm görevleri tamamlandı!</string>
+    <string name="widget_task_progress">%1$d / %2$d tamamlandı</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.mewori.app.core.util
 
 import com.mewori.app.domain.model.CalendarDay
+import com.mewori.app.domain.model.DailyMood
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -27,6 +28,7 @@ object CalendarGridBuilder {
         periodEpochDays: Set<Long> = emptySet(),
         predictedPeriodEpochDays: Set<Long> = emptySet(),
         fertileEpochDays: Set<Long> = emptySet(),
+        moodByEpochDay: Map<Long, DailyMood> = emptyMap(),
         weekStartsOnMonday: Boolean = true,
     ): List<CalendarDay> {
         val (gridStart, gridEnd) = gridDateRange(yearMonth, weekStartsOnMonday)
@@ -43,6 +45,7 @@ object CalendarGridBuilder {
                 isPeriodDay = epochDay in periodEpochDays,
                 isPredictedPeriodDay = epochDay in predictedPeriodEpochDays,
                 isFertileDay = epochDay in fertileEpochDays,
+                mood = moodByEpochDay[epochDay],
             )
             current = current.plusDays(1)
         }

@@ -23,6 +23,18 @@ interface TaskDao {
     )
     fun observeByEpochDay(epochDay: Long): Flow<List<TaskEntity>>
 
+    @Query(
+        """
+        SELECT * FROM tasks
+        WHERE epoch_day = :epochDay
+        ORDER BY is_completed ASC, sort_order ASC, created_at_millis ASC
+        """
+    )
+    suspend fun getByEpochDay(epochDay: Long): List<TaskEntity>
+
+    @Query("SELECT * FROM tasks ORDER BY epoch_day DESC, created_at_millis DESC")
+    fun observeAll(): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
     suspend fun getById(taskId: Long): TaskEntity?
 

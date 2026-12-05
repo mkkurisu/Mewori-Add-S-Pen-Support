@@ -30,12 +30,15 @@ fun CalendarDayCell(
     day: CalendarDay,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showMoodColors: Boolean = true,
 ) {
     val colors = MeworiThemeTokens.colors
     val shape = MaterialTheme.shapes.small
+    val moodTint = day.mood?.let { Color(it.colorArgb).copy(alpha = 0.28f) }
 
     val backgroundColor = when {
         day.isToday -> colors.sakuraSoft
+        showMoodColors && moodTint != null -> moodTint
         day.isPeriodDay -> colors.alarmCoral.copy(alpha = 0.22f)
         day.isPredictedPeriodDay -> colors.sakuraSoft.copy(alpha = 0.45f)
         day.isFertileDay -> colors.softLavender.copy(alpha = 0.5f)

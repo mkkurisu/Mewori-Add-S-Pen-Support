@@ -3,11 +3,13 @@ package com.mewori.app.data.repository
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.data.local.db.dao.DailyPageDao
 import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DailyPage
 import com.mewori.app.domain.repository.DailyPageRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -29,6 +31,7 @@ class DailyPageRepositoryImpl @Inject constructor(
                     fontAssetName = entity.fontAssetName,
                     backgroundImageUri = entity.backgroundImageUri,
                     noteText = entity.noteText,
+                    mood = entity.mood,
                     updatedAtMillis = entity.updatedAtMillis,
                 )
             } else {
@@ -37,6 +40,22 @@ class DailyPageRepositoryImpl @Inject constructor(
                     templateId = prefs.defaultTemplateId,
                     fontAssetName = prefs.defaultFontAssetName,
                 )
+            }
+        }
+    }
+
+    override fun observeMoodsInRange(
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): Flow<Map<Long, DailyMood>> {
+        return dailyPageDao.observeMoodsInRange(startEpochDay, endEpochDay).map { list ->
+            buildMap {
+                list.forEach { tuple ->
+                    val parsed = DailyMood.fromId(tuple.mood)
+                    if (parsed != null) {
+                        put(tuple.epochDay, parsed)
+                    }
+                }
             }
         }
     }
@@ -55,6 +74,10 @@ class DailyPageRepositoryImpl @Inject constructor(
 
     override suspend fun updateFontAsset(epochDay: Long, fontAssetName: String?) {
         updatePage(epochDay) { it.copy(fontAssetName = fontAssetName) }
+    }
+
+    override suspend fun updateMood(epochDay: Long, moodId: String?) {
+        updatePage(epochDay) { it.copy(mood = moodId) }
     }
 
     private suspend fun updatePage(

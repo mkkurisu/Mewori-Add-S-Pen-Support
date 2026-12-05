@@ -66,6 +66,7 @@ import com.mewori.app.R
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.permission.BatteryOptimizationHelper
 import com.mewori.app.core.util.AppLocaleManager
+import com.mewori.app.core.util.AppLockHelper
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
@@ -86,6 +87,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
+    val backupStatus by viewModel.backupStatus.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -100,6 +102,22 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) {
         alarmStatus = AlarmPermissionHelper.checkStatus(context)
+    }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onExportBackup(context, uri)
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onImportBackup(context, uri)
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -550,6 +568,97 @@ fun SettingsScreen(
                                 color = colors.sakuraDeep,
                             )
                         }
+                    }
+                }
+            }
+
+            SettingsSectionCard(title = stringResource(id = R.string.settings_privacy_backup_section)) {
+                val deviceSecure = remember(context) { AppLockHelper.isDeviceSecure(context) }
+
+                ToggleSettingRow(
+                    title = stringResource(id = R.string.settings_app_lock_title),
+                    description = stringResource(
+                        id = if (deviceSecure) {
+                            R.string.settings_app_lock_desc
+                        } else {
+                            R.string.settings_app_lock_unavailable
+                        },
+                    ),
+                    checked = prefs.appLockEnabled && deviceSecure,
+                    onCheckedChange = { enabled ->
+                        if (!deviceSecure) return@ToggleSettingRow
+                        if (enabled) {
+                            AppLockHelper.authenticate(
+                                context = context,
+                                onSuccess = { viewModel.onAppLockChange(true) },
+                                onFailure = {},
+                            )
+                        } else {
+                            viewModel.onAppLockChange(false)
+                        }
+                    },
+                )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_backup_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_backup_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                val fileName = "mewori_backup_${LocalDate.now()}.zip"
+                                exportBackupLauncher.launch(fileName)
+                            },
+                            enabled = backupStatus != BackupUiStatus.BUSY,
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.sakuraDeep,
+                                contentColor = colors.paperElevated,
+                            ),
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.settings_backup_export),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                importBackupLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                            },
+                            enabled = backupStatus != BackupUiStatus.BUSY,
+                            shape = MaterialTheme.shapes.small,
+                            border = BorderStroke(1.dp, colors.sakuraPink),
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.settings_backup_import),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.sakuraDeep,
+                            )
+                        }
+                    }
+
+                    val statusText = when (backupStatus) {
+                        BackupUiStatus.IDLE -> null
+                        BackupUiStatus.BUSY -> stringResource(id = R.string.settings_backup_busy)
+                        BackupUiStatus.EXPORT_SUCCESS -> stringResource(id = R.string.settings_backup_export_ok)
+                        BackupUiStatus.IMPORT_SUCCESS -> stringResource(id = R.string.settings_backup_import_ok)
+                        BackupUiStatus.FAILED -> stringResource(id = R.string.settings_backup_failed)
+                    }
+                    if (statusText != null) {
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (backupStatus == BackupUiStatus.FAILED) colors.alarmCoral else colors.sakuraDeep,
+                        )
                     }
                 }
             }

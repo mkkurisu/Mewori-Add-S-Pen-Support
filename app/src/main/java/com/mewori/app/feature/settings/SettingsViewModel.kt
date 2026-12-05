@@ -1,23 +1,38 @@
 package com.mewori.app.feature.settings
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mewori.app.core.util.BackupManager
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.data.local.db.MeworiDatabase
 import com.mewori.app.domain.model.PageTemplate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+enum class BackupUiStatus {
+    IDLE,
+    BUSY,
+    EXPORT_SUCCESS,
+    IMPORT_SUCCESS,
+    FAILED,
+}
+
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val database: MeworiDatabase,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = userPreferencesDataStore.preferencesFlow
@@ -26,6 +41,9 @@ class SettingsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = UserPreferences(),
         )
+
+    private val _backupStatus = MutableStateFlow(BackupUiStatus.IDLE)
+    val backupStatus: StateFlow<BackupUiStatus> = _backupStatus.asStateFlow()
 
     fun onThemeModeChange(mode: ThemeMode) {
         viewModelScope.launch {
@@ -60,6 +78,12 @@ class SettingsViewModel @Inject constructor(
     fun onLinkPreviewsChange(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setLinkPreviewsEnabled(enabled)
+        }
+    }
+
+    fun onAppLockChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setAppLockEnabled(enabled)
         }
     }
 
@@ -102,6 +126,27 @@ class SettingsViewModel @Inject constructor(
     fun onPageTurnSoundChange(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setPageTurnSoundEnabled(enabled)
+        }
+    }
+
+    fun onExportBackup(context: Context, destinationUri: Uri) {
+        viewModelScope.launch {
+            _backupStatus.value = BackupUiStatus.BUSY
+            val ok = BackupManager.exportBackup(context, database, destinationUri)
+            _backupStatus.value = if (ok) BackupUiStatus.EXPORT_SUCCESS else BackupUiStatus.FAILED
+        }
+    }
+
+    fun onImportBackup(context: Context, sourceUri: Uri) {
+        viewModelScope.launch {
+            _backupStatus.value = BackupUiStatus.BUSY
+            val ok = BackupManager.importBackup(context, database, sourceUri)
+            if (ok) {
+                _backupStatus.value = BackupUiStatus.IMPORT_SUCCESS
+                BackupManager.restartApp(context)
+            } else {
+                _backupStatus.value = BackupUiStatus.FAILED
+            }
         }
     }
 }

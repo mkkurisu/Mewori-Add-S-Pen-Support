@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
@@ -62,6 +63,7 @@ import com.mewori.app.ui.theme.MeworiThemeTokens
 @Composable
 fun CalendarScreen(
     onDayClick: (Long) -> Unit,
+    onSearchClick: () -> Unit,
     onUpcomingClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -114,6 +116,13 @@ fun CalendarScreen(
                     titleContentColor = colors.inkPrimary,
                 ),
                 actions = {
+                    IconButton(onClick = onSearchClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = stringResource(id = R.string.cd_search),
+                            tint = colors.inkPrimary,
+                        )
+                    }
                     IconButton(onClick = onUpcomingClick) {
                         Icon(
                             imageVector = Icons.Outlined.EventNote,
@@ -210,6 +219,34 @@ fun CalendarScreen(
                                     onClick = { onDayClick(day.date.toEpochDay()) },
                                     modifier = Modifier.weight(1f),
                                 )
+                            }
+                        }
+                    }
+
+                    if (uiState.monthlyMoodCounts.isNotEmpty()) {
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp, start = 6.dp, end = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            uiState.monthlyMoodCounts.forEach { (mood, count) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .clip(MaterialTheme.shapes.extraSmall)
+                                        .background(Color(mood.colorArgb).copy(alpha = 0.25f))
+                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                ) {
+                                    Text(text = mood.emoji, style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        text = count.toString(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.inkPrimary,
+                                    )
+                                }
                             }
                         }
                     }

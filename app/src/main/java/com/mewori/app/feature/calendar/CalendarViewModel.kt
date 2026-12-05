@@ -8,9 +8,11 @@ import com.mewori.app.core.util.CyclePeriodWindow
 import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.CalendarDay
+import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.repository.AlarmHistoryRepository
 import com.mewori.app.domain.repository.CalendarRepository
+import com.mewori.app.domain.repository.DailyPageRepository
 import com.mewori.app.domain.repository.SpecialDayRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,6 +32,7 @@ data class CalendarUiState(
     val today: LocalDate = LocalDate.now(),
     val weekStartsOnMonday: Boolean = true,
     val days: List<CalendarDay> = emptyList(),
+    val monthlyMoodCounts: Map<DailyMood, Int> = emptyMap(),
     val upcomingSpecialDays: List<SpecialDay> = emptyList(),
     val nextPredictedCycle: CyclePeriodWindow? = null,
     val cycleStatus: CycleStatus? = null,
@@ -45,6 +48,7 @@ data class CalendarUiState(
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val calendarRepository: CalendarRepository,
+    private val dailyPageRepository: DailyPageRepository,
     private val specialDayRepository: SpecialDayRepository,
     private val alarmHistoryRepository: AlarmHistoryRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
@@ -120,27 +124,39 @@ class CalendarViewModel @Inject constructor(
                 startEpochDay = gridStart.toEpochDay(),
                 endEpochDay = gridEnd.toEpochDay(),
             ),
+            dailyPageRepository.observeMoodsInRange(
+                startEpochDay = gridStart.toEpochDay(),
+                endEpochDay = gridEnd.toEpochDay(),
+            ),
             specialDayRepository.observeSpecialEpochDays(
                 startEpochDay = gridStart.toEpochDay(),
                 endEpochDay = gridEnd.toEpochDay(),
             ),
             specialDayRepository.observeUpcoming(fromEpochDay = today.toEpochDay(), limit = 3),
             alarmHistoryRepository.observeUnreadCount(),
-        ) { activeDays, specialDays, upcomingSpecialDays, unreadCount ->
+        ) { activeDays, moodMap, specialDays, upcomingSpecialDays, unreadCount ->
+            val monthDays = CalendarGridBuilder.buildMonthDays(
+                yearMonth = month,
+                today = today,
+                activeEpochDays = activeDays,
+                specialEpochDays = specialDays,
+                periodEpochDays = loggedPeriodDays,
+                predictedPeriodEpochDays = predictedPeriodDays,
+                fertileEpochDays = fertileDays,
+                moodByEpochDay = moodMap,
+                weekStartsOnMonday = prefs.weekStartsOnMonday,
+            )
+            val moodCounts = monthDays
+                .filter { it.isCurrentMonth && it.mood != null }
+                .groupingBy { it.mood!! }
+                .eachCount()
+
             CalendarUiState(
                 displayedMonth = month,
                 today = today,
                 weekStartsOnMonday = prefs.weekStartsOnMonday,
-                days = CalendarGridBuilder.buildMonthDays(
-                    yearMonth = month,
-                    today = today,
-                    activeEpochDays = activeDays,
-                    specialEpochDays = specialDays,
-                    periodEpochDays = loggedPeriodDays,
-                    predictedPeriodEpochDays = predictedPeriodDays,
-                    fertileEpochDays = fertileDays,
-                    weekStartsOnMonday = prefs.weekStartsOnMonday,
-                ),
+                days = monthDays,
+                monthlyMoodCounts = moodCounts,
                 upcomingSpecialDays = upcomingSpecialDays,
                 nextPredictedCycle = nextPredicted,
                 cycleStatus = cycleStatus,

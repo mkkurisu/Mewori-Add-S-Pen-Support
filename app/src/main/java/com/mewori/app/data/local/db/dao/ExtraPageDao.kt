@@ -12,6 +12,9 @@ interface ExtraPageDao {
     @Query("SELECT * FROM extra_pages WHERE epoch_day = :epochDay ORDER BY page_index ASC")
     fun observeByEpochDay(epochDay: Long): Flow<List<ExtraPageEntity>>
 
+    @Query("SELECT * FROM extra_pages ORDER BY epoch_day DESC, page_index ASC")
+    fun observeAll(): Flow<List<ExtraPageEntity>>
+
     @Query("SELECT * FROM extra_pages WHERE epoch_day = :epochDay AND page_index = :pageIndex LIMIT 1")
     suspend fun getPage(epochDay: Long, pageIndex: Int): ExtraPageEntity?
 

@@ -231,4 +231,42 @@
     <string name="cycle_late_days_headline">%1$d Tage über dem geschätzten Beginn</string>
     <string name="cycle_ovulation_estimate">Geschätzter Eisprung: %1$s</string>
     <string name="cycle_estimate_disclaimer">Vorhersagen sind persönliche Schätzungen nur auf deinem Gerät und keine medizinische Beratung.</string>
+
+    <string name="mood_happy">Glücklich</string>
+    <string name="mood_calm">Ruhig</string>
+    <string name="mood_loved">Wohl</string>
+    <string name="mood_tired">Müde</string>
+    <string name="mood_stressed">Gestresst</string>
+    <string name="mood_sad">Traurig</string>
+
+    <string name="cd_search">Notizen &amp; Tags durchsuchen</string>
+    <string name="search_title">Suche</string>
+    <string name="search_hint">Notizen, Aufgaben, Termine oder #Tags suchen…</string>
+    <string name="search_empty_prompt">Gib einen Suchbegriff ein oder tippe oben auf ein #Tag, um Notizen, Aufgaben und Termine zu finden.</string>
+    <string name="search_no_results">Keine passenden Notizen, Aufgaben oder Termine gefunden.</string>
+
+    <string name="app_lock_prompt_title">Mewori entsperren</string>
+    <string name="app_lock_prompt_subtitle">Mit Fingerabdruck, Gesicht oder Geräte-PIN bestätigen.</string>
+    <string name="app_lock_screen_title">Mewori ist gesperrt</string>
+    <string name="app_lock_screen_desc">Bestätige deine Identität, um dein Notizbuch zu öffnen.</string>
+    <string name="app_lock_unlock_button">Entsperren</string>
+
+    <string name="settings_privacy_backup_section">Datenschutz &amp; Sicherung</string>
+    <string name="settings_app_lock_title">Notizbuch-Sperre</string>
+    <string name="settings_app_lock_desc">Verlangt beim Öffnen von Mewori Fingerabdruck, Gesicht oder Geräte-PIN.</string>
+    <string name="settings_app_lock_unavailable">Richte zuerst eine Displaysperre in den Android-Einstellungen ein.</string>
+    <string name="settings_backup_title">Lokale Sicherung &amp; Wiederherstellung</string>
+    <string name="settings_backup_desc">Exportiere alle Notizen, Zeichnungen, Fotos, Sprachmemos und Einstellungen in eine ZIP-Datei.</string>
+    <string name="settings_backup_export">Sicherung exportieren</string>
+    <string name="settings_backup_import">Wiederherstellen</string>
+    <string name="settings_backup_busy">Wird ausgeführt…</string>
+    <string name="settings_backup_export_ok">Sicherung erfolgreich gespeichert.</string>
+    <string name="settings_backup_import_ok">Sicherung wiederhergestellt. Neustart…</string>
+    <string name="settings_backup_failed">Sicherungsvorgang konnte nicht abgeschlossen werden.</string>
+
+    <string name="widget_name">Mewori Heute</string>
+    <string name="widget_description">Zeigt heutige Aufgaben und Fortschritt auf dem Startbildschirm.</string>
+    <string name="widget_no_tasks">Heute noch keine Aufgaben. Tippe, um Mewori zu öffnen.</string>
+    <string name="widget_all_done">Alle Aufgaben für heute sind erledigt!</string>
+    <string name="widget_task_progress">%1$d / %2$d erledigt</string>
 </resources>

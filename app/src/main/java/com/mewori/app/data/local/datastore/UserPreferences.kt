@@ -37,6 +37,7 @@ data class UserPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showCornerCat: Boolean = true,
     val linkPreviewsEnabled: Boolean = true,
+    val appLockEnabled: Boolean = false,
     val onboardingCompleted: Boolean = false,
     val cycleTrackingEnabled: Boolean = false,
     val lastPeriodStartEpochDay: Long? = null,

@@ -17,6 +17,8 @@ data class DailyPageEntity(
     val backgroundImageUri: String? = null,
     @ColumnInfo(name = "note_text")
     val noteText: String = "",
+    @ColumnInfo(name = "mood")
+    val mood: String? = null,
     @ColumnInfo(name = "updated_at_millis")
     val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {

@@ -231,4 +231,42 @@
     <string name="cycle_late_days_headline">%1$d days past estimated start</string>
     <string name="cycle_ovulation_estimate">Estimated ovulation: %1$s</string>
     <string name="cycle_estimate_disclaimer">Predictions are personal estimates stored only on your device, not medical advice.</string>
+
+    <string name="mood_happy">Happy</string>
+    <string name="mood_calm">Calm</string>
+    <string name="mood_loved">Loved</string>
+    <string name="mood_tired">Tired</string>
+    <string name="mood_stressed">Stressed</string>
+    <string name="mood_sad">Sad</string>
+
+    <string name="cd_search">Search notes &amp; tags</string>
+    <string name="search_title">Search</string>
+    <string name="search_hint">Search notes, tasks, events, or #tags…</string>
+    <string name="search_empty_prompt">Type a keyword or tap a #tag above to find notes, tasks, and planned events.</string>
+    <string name="search_no_results">No matching notes, tasks, or events found.</string>
+
+    <string name="app_lock_prompt_title">Unlock Mewori</string>
+    <string name="app_lock_prompt_subtitle">Verify with fingerprint, face, or device PIN.</string>
+    <string name="app_lock_screen_title">Mewori is Locked</string>
+    <string name="app_lock_screen_desc">Authenticate to open your personal notebook.</string>
+    <string name="app_lock_unlock_button">Unlock</string>
+
+    <string name="settings_privacy_backup_section">Privacy &amp; Backup</string>
+    <string name="settings_app_lock_title">Notebook Lock</string>
+    <string name="settings_app_lock_desc">Require fingerprint, face, or device PIN when opening Mewori.</string>
+    <string name="settings_app_lock_unavailable">Set up a screen lock in Android settings first.</string>
+    <string name="settings_backup_title">Local Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Export all notes, drawings, photos, voice memos, and settings into one ZIP file.</string>
+    <string name="settings_backup_export">Export Backup</string>
+    <string name="settings_backup_import">Restore Backup</string>
+    <string name="settings_backup_busy">Working…</string>
+    <string name="settings_backup_export_ok">Backup saved successfully.</string>
+    <string name="settings_backup_import_ok">Backup restored. Restarting…</string>
+    <string name="settings_backup_failed">Backup operation could not be completed.</string>
+
+    <string name="widget_name">Mewori Today</string>
+    <string name="widget_description">Shows today's tasks and progress on your home screen.</string>
+    <string name="widget_no_tasks">No tasks yet for today. Tap to open Mewori.</string>
+    <string name="widget_all_done">All tasks for today are done!</string>
+    <string name="widget_task_progress">%1$d / %2$d completed</string>
 </resources>

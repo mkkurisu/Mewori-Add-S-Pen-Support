@@ -9,6 +9,7 @@ import androidx.navigation.compose.rememberNavController
 import com.mewori.app.feature.calendar.CalendarScreen
 import com.mewori.app.feature.dailypage.DailyPageScreen
 import com.mewori.app.feature.notifications.NotificationsScreen
+import com.mewori.app.feature.search.SearchScreen
 import com.mewori.app.feature.settings.SettingsScreen
 import com.mewori.app.feature.upcoming.UpcomingEventsScreen
 
@@ -27,6 +28,9 @@ fun MeworiNavHost(
                 onDayClick = { epochDay ->
                     navController.navigate(DailyPageRoute(epochDay = epochDay))
                 },
+                onSearchClick = {
+                    navController.navigate(SearchRoute)
+                },
                 onUpcomingClick = {
                     navController.navigate(UpcomingRoute)
                 },
@@ -42,6 +46,15 @@ fun MeworiNavHost(
         composable<DailyPageRoute> {
             DailyPageScreen(
                 onBackClick = { navController.popBackStack() },
+            )
+        }
+
+        composable<SearchRoute> {
+            SearchScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenDayClick = { epochDay ->
+                    navController.navigate(DailyPageRoute(epochDay = epochDay))
+                },
             )
         }
 

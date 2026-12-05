@@ -83,6 +83,7 @@ import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
 import com.mewori.app.data.local.datastore.PageTurnStyle
+import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.MediaAttachment
@@ -93,6 +94,7 @@ import com.mewori.app.feature.dailypage.components.DrawingToolbar
 import com.mewori.app.feature.dailypage.components.LinkPreviewCards
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
+import com.mewori.app.feature.dailypage.components.MoodSelectorBar
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
 import com.mewori.app.feature.dailypage.components.PageStyleSheet
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
@@ -625,6 +627,7 @@ fun DailyPageScreen(
                                 playingVoiceNoteId = playingVoiceNoteId,
                                 onEditSpecialDay = viewModel::onOpenEditSpecialDayEditor,
                                 onDeleteSpecialDay = viewModel::onDeleteSpecialDay,
+                                onSelectMood = viewModel::onSelectMood,
                                 onToggleTaskCompleted = viewModel::onToggleTaskCompleted,
                                 onEditTask = viewModel::onOpenEditTaskEditor,
                                 onDeleteTask = viewModel::onDeleteTask,
@@ -944,6 +947,7 @@ private fun MainDailyPageContent(
     playingVoiceNoteId: Long?,
     onEditSpecialDay: (com.mewori.app.domain.model.SpecialDay) -> Unit,
     onDeleteSpecialDay: (Long) -> Unit,
+    onSelectMood: (DailyMood?) -> Unit,
     onToggleTaskCompleted: (com.mewori.app.domain.model.TaskItem) -> Unit,
     onEditTask: (com.mewori.app.domain.model.TaskItem) -> Unit,
     onDeleteTask: (Long) -> Unit,
@@ -976,6 +980,13 @@ private fun MainDailyPageContent(
                 onEditClick = { onEditSpecialDay(specialDay) },
                 onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
                 modifier = Modifier.padding(start = 48.dp, end = 16.dp, top = 10.dp),
+            )
+        }
+
+        item(key = "mood_selector") {
+            MoodSelectorBar(
+                selectedMoodId = uiState.page.mood,
+                onSelectMood = onSelectMood,
             )
         }
 

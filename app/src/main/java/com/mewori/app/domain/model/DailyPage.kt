@@ -8,5 +8,6 @@ data class DailyPage(
     val fontAssetName: String? = null,
     val backgroundImageUri: String? = null,
     val noteText: String = "",
+    val mood: String? = null,
     val updatedAtMillis: Long = 0L,
 )
