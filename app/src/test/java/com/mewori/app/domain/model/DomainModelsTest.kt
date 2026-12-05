@@ -3,6 +3,8 @@ package com.mewori.app.domain.model
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import com.mewori.app.core.util.StrokeHitTest
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -99,5 +101,22 @@ class DomainModelsTest {
             durationMillis = 65_000L,
         )
         assertEquals("01:05", voice.formattedDuration)
+    }
+
+    @Test
+    fun strokeHitTest_ignoresEmptyAreaAndFindsTouchedStroke() {
+        val stroke = DrawingStroke(
+            id = 42L,
+            tool = PenToolType.PEN,
+            colorArgb = MeworiPenPalette.DEFAULT_PEN_COLOR,
+            strokeWidthDp = 4f,
+            alpha = 1f,
+            points = listOf(StrokePoint(0.2f, 0.2f), StrokePoint(0.6f, 0.2f)),
+        )
+        assertFalse(StrokeHitTest.touchesAnyStroke(listOf(StrokePoint(0.9f, 0.9f)), listOf(stroke)))
+        assertEquals(
+            setOf(42L),
+            StrokeHitTest.findTouchedStrokeIds(listOf(StrokePoint(0.4f, 0.21f)), listOf(stroke)),
+        )
     }
 }

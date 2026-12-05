@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -253,6 +256,8 @@ fun DailyPageScreen(
                         text = formattedDate,
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.inkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -292,20 +297,6 @@ fun DailyPageScreen(
                             } else {
                                 colors.inkPrimary
                             },
-                        )
-                    }
-                    IconButton(onClick = viewModel::onPreviousDay) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = stringResource(id = R.string.cd_previous_day),
-                            tint = colors.inkPrimary,
-                        )
-                    }
-                    IconButton(onClick = viewModel::onNextDay) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = stringResource(id = R.string.cd_next_day),
-                            tint = colors.inkPrimary,
                         )
                     }
                 },
@@ -374,6 +365,27 @@ fun DailyPageScreen(
                         selectedLeadingIconColor = colors.sakuraDeep,
                     ),
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                IconButton(
+                    onClick = viewModel::onPreviousDay,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = stringResource(id = R.string.cd_previous_day),
+                        tint = colors.inkPrimary,
+                    )
+                }
+                IconButton(
+                    onClick = viewModel::onNextDay,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = stringResource(id = R.string.cd_next_day),
+                        tint = colors.inkPrimary,
+                    )
+                }
             }
 
             NotebookPaperSurface(
@@ -556,7 +568,9 @@ fun DailyPageScreen(
                     activeTool = uiState.drawingState.activeTool,
                     activeColorArgb = uiState.drawingState.activeColorArgb,
                     activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                    eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
                     onStrokeCompleted = viewModel::onStrokeCompleted,
+                    onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
                 )
 
                 if (isDrawMode) {
@@ -564,11 +578,13 @@ fun DailyPageScreen(
                         activeTool = uiState.drawingState.activeTool,
                         activeColorArgb = uiState.drawingState.activeColorArgb,
                         activeWidthDp = uiState.drawingState.activeWidthDp,
+                        eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
                         canUndo = uiState.drawingState.canUndo,
                         canRedo = uiState.drawingState.canRedo,
                         onSelectTool = viewModel::onSelectPenTool,
                         onSelectColor = viewModel::onSelectPenColor,
                         onWidthChange = viewModel::onPenWidthChange,
+                        onToggleEraseWholeStroke = viewModel::onToggleEraseWholeStroke,
                         onUndo = viewModel::onUndoStroke,
                         onRedo = viewModel::onRedoStroke,
                         modifier = Modifier.align(Alignment.BottomCenter),

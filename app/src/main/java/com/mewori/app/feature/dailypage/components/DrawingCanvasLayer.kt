@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.mewori.app.core.util.StrokeHitTest
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.PenToolType
 import com.mewori.app.domain.model.StrokePoint
@@ -33,15 +36,21 @@ fun DrawingCanvasLayer(
     activeTool: PenToolType,
     activeColorArgb: Long,
     activeStrokeWidthDp: Float,
+    eraseWholeStroke: Boolean,
     onStrokeCompleted: (DrawingStroke) -> Unit,
+    onEraseWholeStrokes: (Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val activePoints = remember { mutableStateListOf<StrokePoint>() }
+    var pendingErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
+    val currentStrokes by rememberUpdatedState(strokes)
     val currentTool by rememberUpdatedState(activeTool)
     val currentColor by rememberUpdatedState(activeColorArgb)
     val currentWidth by rememberUpdatedState(activeStrokeWidthDp)
+    val currentEraseWhole by rememberUpdatedState(eraseWholeStroke)
     val currentOnComplete by rememberUpdatedState(onStrokeCompleted)
+    val currentOnEraseWhole by rememberUpdatedState(onEraseWholeStrokes)
 
     val gestureModifier = if (isInteractive) {
         Modifier.pointerInput(Unit) {
@@ -49,6 +58,8 @@ fun DrawingCanvasLayer(
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val canvasW = size.width.toFloat().coerceAtLeast(1f)
                 val canvasH = size.height.toFloat().coerceAtLeast(1f)
+                val hitRadiusNorm = ((currentWidth.dp.toPx() * 0.65f) / minOf(canvasW, canvasH))
+                    .coerceIn(0.02f, 0.08f)
 
                 val downPressure = if (down.type == PointerType.Stylus) {
                     down.pressure.coerceIn(0.4f, 1.5f)
@@ -57,13 +68,22 @@ fun DrawingCanvasLayer(
                 }
 
                 activePoints.clear()
-                activePoints.add(
-                    StrokePoint(
-                        x = (down.position.x / canvasW).coerceIn(0f, 1f),
-                        y = (down.position.y / canvasH).coerceIn(0f, 1f),
-                        pressure = downPressure,
-                    ),
+                pendingErasedIds = emptySet()
+
+                val firstPoint = StrokePoint(
+                    x = (down.position.x / canvasW).coerceIn(0f, 1f),
+                    y = (down.position.y / canvasH).coerceIn(0f, 1f),
+                    pressure = downPressure,
                 )
+                activePoints.add(firstPoint)
+
+                if (currentTool == PenToolType.ERASER && currentEraseWhole) {
+                    pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
+                        eraserPoints = listOf(firstPoint),
+                        strokes = currentStrokes,
+                        hitRadiusNorm = hitRadiusNorm,
+                    )
+                }
                 down.consume()
 
                 while (true) {
@@ -78,28 +98,71 @@ fun DrawingCanvasLayer(
                     } else {
                         1f
                     }
-                    activePoints.add(
-                        StrokePoint(
-                            x = (change.position.x / canvasW).coerceIn(0f, 1f),
-                            y = (change.position.y / canvasH).coerceIn(0f, 1f),
-                            pressure = pressure,
-                        ),
+                    val nextPoint = StrokePoint(
+                        x = (change.position.x / canvasW).coerceIn(0f, 1f),
+                        y = (change.position.y / canvasH).coerceIn(0f, 1f),
+                        pressure = pressure,
                     )
+                    activePoints.add(nextPoint)
+
+                    if (currentTool == PenToolType.ERASER && currentEraseWhole) {
+                        val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
+                            eraserPoints = listOf(nextPoint),
+                            strokes = currentStrokes,
+                            hitRadiusNorm = hitRadiusNorm,
+                        )
+                        if (newlyTouched.isNotEmpty()) {
+                            pendingErasedIds = pendingErasedIds + newlyTouched
+                        }
+                    }
                     change.consume()
                 }
 
-                if (activePoints.isNotEmpty()) {
-                    val tool = currentTool
-                    val completed = DrawingStroke(
-                        id = System.nanoTime(),
-                        tool = tool,
-                        colorArgb = currentColor,
-                        strokeWidthDp = currentWidth,
-                        alpha = tool.defaultAlpha,
-                        points = activePoints.toList(),
-                    )
-                    activePoints.clear()
-                    currentOnComplete(completed)
+                val collectedPoints = activePoints.toList()
+                val tool = currentTool
+                val erasedIds = pendingErasedIds
+                activePoints.clear()
+                pendingErasedIds = emptySet()
+
+                if (collectedPoints.isEmpty()) return@awaitEachGesture
+
+                when {
+                    tool == PenToolType.ERASER && currentEraseWhole -> {
+                        if (erasedIds.isNotEmpty()) {
+                            currentOnEraseWhole(erasedIds)
+                        }
+                    }
+                    tool == PenToolType.ERASER -> {
+                        val touchedAny = StrokeHitTest.touchesAnyStroke(
+                            eraserPoints = collectedPoints,
+                            strokes = currentStrokes,
+                            hitRadiusNorm = hitRadiusNorm,
+                        )
+                        if (touchedAny) {
+                            currentOnComplete(
+                                DrawingStroke(
+                                    id = System.nanoTime(),
+                                    tool = tool,
+                                    colorArgb = currentColor,
+                                    strokeWidthDp = currentWidth,
+                                    alpha = tool.defaultAlpha,
+                                    points = collectedPoints,
+                                ),
+                            )
+                        }
+                    }
+                    else -> {
+                        currentOnComplete(
+                            DrawingStroke(
+                                id = System.nanoTime(),
+                                tool = tool,
+                                colorArgb = currentColor,
+                                strokeWidthDp = currentWidth,
+                                alpha = tool.defaultAlpha,
+                                points = collectedPoints,
+                            ),
+                        )
+                    }
                 }
             }
         }
@@ -116,10 +179,12 @@ fun DrawingCanvasLayer(
             .then(gestureModifier),
     ) {
         strokes.forEach { stroke ->
-            drawStroke(stroke)
+            if (stroke.id !in pendingErasedIds) {
+                drawStroke(stroke)
+            }
         }
 
-        if (activePoints.isNotEmpty()) {
+        if (activePoints.isNotEmpty() && !(activeTool == PenToolType.ERASER && eraseWholeStroke)) {
             drawStroke(
                 DrawingStroke(
                     id = 0L,

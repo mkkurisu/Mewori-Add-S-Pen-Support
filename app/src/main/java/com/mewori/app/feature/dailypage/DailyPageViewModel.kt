@@ -68,10 +68,12 @@ data class DrawingUiState(
     val activeTool: PenToolType = PenToolType.PEN,
     val activeColorArgb: Long = MeworiPenPalette.DEFAULT_PEN_COLOR,
     val activeWidthDp: Float = PenToolType.PEN.defaultWidthDp,
+    val eraseWholeStroke: Boolean = false,
     val strokes: List<DrawingStroke> = emptyList(),
-    val redoStack: List<DrawingStroke> = emptyList(),
+    val undoStack: List<List<DrawingStroke>> = emptyList(),
+    val redoStack: List<List<DrawingStroke>> = emptyList(),
 ) {
-    val canUndo: Boolean get() = strokes.isNotEmpty()
+    val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
 }
 
@@ -169,12 +171,12 @@ class DailyPageViewModel @Inject constructor(
 
     fun onPreviousDay() {
         selectedEpochDayFlow.value = selectedEpochDayFlow.value - 1L
-        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+        drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
     }
 
     fun onNextDay() {
         selectedEpochDayFlow.value = selectedEpochDayFlow.value + 1L
-        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+        drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
     }
 
     fun onSelectTemplate(template: PageTemplate) {
@@ -234,24 +236,56 @@ class DailyPageViewModel @Inject constructor(
         drawingControlsFlow.update { it.copy(activeWidthDp = widthDp) }
     }
 
+    fun onToggleEraseWholeStroke(enabled: Boolean) {
+        drawingControlsFlow.update { it.copy(eraseWholeStroke = enabled) }
+    }
+
     fun onStrokeCompleted(stroke: DrawingStroke) {
         val epochDay = selectedEpochDayFlow.value
-        val updated = uiState.value.drawingState.strokes + stroke
-        drawingControlsFlow.update { it.copy(redoStack = emptyList()) }
+        val previous = uiState.value.drawingState.strokes
+        val updated = previous + stroke
+        drawingControlsFlow.update {
+            it.copy(
+                undoStack = (it.undoStack + listOf(previous)).takeLast(50),
+                redoStack = emptyList(),
+            )
+        }
         viewModelScope.launch {
             pageDrawingRepository.saveStrokes(epochDay, updated)
         }
     }
 
-    fun onUndoStroke() {
+    fun onEraseWholeStrokes(strokeIds: Set<Long>) {
+        if (strokeIds.isEmpty()) return
         val epochDay = selectedEpochDayFlow.value
-        val currentStrokes = uiState.value.drawingState.strokes
-        if (currentStrokes.isEmpty()) return
-        val popped = currentStrokes.last()
-        val remaining = currentStrokes.dropLast(1)
-        drawingControlsFlow.update { it.copy(redoStack = it.redoStack + popped) }
+        val previous = uiState.value.drawingState.strokes
+        val remaining = previous.filterNot { it.id in strokeIds }
+        if (remaining.size == previous.size) return
+        drawingControlsFlow.update {
+            it.copy(
+                undoStack = (it.undoStack + listOf(previous)).takeLast(50),
+                redoStack = emptyList(),
+            )
+        }
         viewModelScope.launch {
             pageDrawingRepository.saveStrokes(epochDay, remaining)
+        }
+    }
+
+    fun onUndoStroke() {
+        val epochDay = selectedEpochDayFlow.value
+        val undoStack = drawingControlsFlow.value.undoStack
+        if (undoStack.isEmpty()) return
+        val currentStrokes = uiState.value.drawingState.strokes
+        val restored = undoStack.last()
+        drawingControlsFlow.update {
+            it.copy(
+                undoStack = undoStack.dropLast(1),
+                redoStack = (it.redoStack + listOf(currentStrokes)).takeLast(50),
+            )
+        }
+        viewModelScope.launch {
+            pageDrawingRepository.saveStrokes(epochDay, restored)
         }
     }
 
@@ -259,11 +293,16 @@ class DailyPageViewModel @Inject constructor(
         val epochDay = selectedEpochDayFlow.value
         val redoStack = drawingControlsFlow.value.redoStack
         if (redoStack.isEmpty()) return
+        val currentStrokes = uiState.value.drawingState.strokes
         val restored = redoStack.last()
-        val updatedStrokes = uiState.value.drawingState.strokes + restored
-        drawingControlsFlow.update { it.copy(redoStack = redoStack.dropLast(1)) }
+        drawingControlsFlow.update {
+            it.copy(
+                undoStack = (it.undoStack + listOf(currentStrokes)).takeLast(50),
+                redoStack = redoStack.dropLast(1),
+            )
+        }
         viewModelScope.launch {
-            pageDrawingRepository.saveStrokes(epochDay, updatedStrokes)
+            pageDrawingRepository.saveStrokes(epochDay, restored)
         }
     }
 

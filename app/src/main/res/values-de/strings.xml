@@ -30,6 +30,7 @@
     <string name="mode_text">Text</string>
     <string name="mode_draw">Zeichnen</string>
     <string name="drawing_thickness_label">Stärke</string>
+    <string name="drawing_erase_whole_stroke">Ganze Linie löschen</string>
 
     <string name="pen_tool_pen">Stift</string>
     <string name="pen_tool_pencil">Bleistift</string>

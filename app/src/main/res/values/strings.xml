@@ -30,6 +30,7 @@
     <string name="mode_text">Text</string>
     <string name="mode_draw">Draw</string>
     <string name="drawing_thickness_label">Size</string>
+    <string name="drawing_erase_whole_stroke">Erase whole stroke</string>
 
     <string name="pen_tool_pen">Pen</string>
     <string name="pen_tool_pencil">Pencil</string>

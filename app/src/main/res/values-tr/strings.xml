@@ -28,8 +28,9 @@
     <string name="daily_page_freeform_hint">Deftere serbest not veya günün planını yaz…</string>
 
     <string name="mode_text">Metin</string>
-    <string name="mode_draw">El Yazısı / Çizim</string>
+    <string name="mode_draw">Çizim</string>
     <string name="drawing_thickness_label">Kalınlık</string>
+    <string name="drawing_erase_whole_stroke">Çizgiyi tamamen sil</string>
 
     <string name="pen_tool_pen">Kalem</string>
     <string name="pen_tool_pencil">Kurşun</string>

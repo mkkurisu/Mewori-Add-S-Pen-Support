@@ -21,6 +21,8 @@ import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.BorderColor
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,11 +48,13 @@ fun DrawingToolbar(
     activeTool: PenToolType,
     activeColorArgb: Long,
     activeWidthDp: Float,
+    eraseWholeStroke: Boolean,
     canUndo: Boolean,
     canRedo: Boolean,
     onSelectTool: (PenToolType) -> Unit,
     onSelectColor: (Long) -> Unit,
     onWidthChange: (Float) -> Unit,
+    onToggleEraseWholeStroke: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     modifier: Modifier = Modifier,
@@ -120,7 +124,30 @@ fun DrawingToolbar(
                 }
             }
 
-            if (activeTool != PenToolType.ERASER) {
+            if (activeTool == PenToolType.ERASER) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable { onToggleEraseWholeStroke(!eraseWholeStroke) }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = eraseWholeStroke,
+                        onCheckedChange = onToggleEraseWholeStroke,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = colors.sakuraDeep,
+                            uncheckedColor = colors.inkSecondary,
+                        ),
+                    )
+                    Text(
+                        text = stringResource(id = R.string.drawing_erase_whole_stroke),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkPrimary,
+                    )
+                }
+            } else {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
