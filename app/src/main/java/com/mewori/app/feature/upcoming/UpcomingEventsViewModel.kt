@@ -66,7 +66,7 @@ class UpcomingEventsViewModel @Inject constructor(
     ) { upcomingEvents, prefs, editorEpochDay, editorState ->
         val today = LocalDate.now()
         val eventItems = upcomingEvents.map { event ->
-            val nextDate = event.nextOccurrenceFrom(today)
+            val nextDate = event.nextOccurrenceOnOrAfter(today) ?: LocalDate.ofEpochDay(event.epochDay)
             UpcomingTimelineItem.PlannedEvent(
                 specialDay = event,
                 sortEpochDay = nextDate.toEpochDay(),

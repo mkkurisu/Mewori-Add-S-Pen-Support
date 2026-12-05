@@ -26,8 +26,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.RotateLeft
-import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.RotateLeft
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -332,7 +332,7 @@ private fun StickerControlBar(
                         modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.RotateLeft,
+                            imageVector = Icons.Rounded.RotateLeft,
                             contentDescription = stringResource(id = R.string.cd_sticker_rotate_left),
                             tint = colors.inkPrimary,
                             modifier = Modifier.size(20.dp),
@@ -349,7 +349,7 @@ private fun StickerControlBar(
                         modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.RotateRight,
+                            imageVector = Icons.Rounded.RotateRight,
                             contentDescription = stringResource(id = R.string.cd_sticker_rotate_right),
                             tint = colors.inkPrimary,
                             modifier = Modifier.size(20.dp),
