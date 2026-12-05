@@ -17,4 +17,7 @@ interface StickerPlacementDao {
 
     @Query("DELETE FROM sticker_placements WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM sticker_placements WHERE epoch_day = :epochDay AND page_index = :pageIndex")
+    suspend fun deleteByPage(epochDay: Long, pageIndex: Int)
 }

@@ -3,6 +3,7 @@ package com.mewori.app.data.di
 import com.mewori.app.data.repository.AlarmHistoryRepositoryImpl
 import com.mewori.app.data.repository.CalendarRepositoryImpl
 import com.mewori.app.data.repository.DailyPageRepositoryImpl
+import com.mewori.app.data.repository.ExtraPageRepositoryImpl
 import com.mewori.app.data.repository.PageDrawingRepositoryImpl
 import com.mewori.app.data.repository.SpecialDayRepositoryImpl
 import com.mewori.app.data.repository.StickerRepositoryImpl
@@ -11,6 +12,7 @@ import com.mewori.app.data.repository.VoiceNoteRepositoryImpl
 import com.mewori.app.domain.repository.AlarmHistoryRepository
 import com.mewori.app.domain.repository.CalendarRepository
 import com.mewori.app.domain.repository.DailyPageRepository
+import com.mewori.app.domain.repository.ExtraPageRepository
 import com.mewori.app.domain.repository.PageDrawingRepository
 import com.mewori.app.domain.repository.SpecialDayRepository
 import com.mewori.app.domain.repository.StickerRepository
@@ -57,4 +59,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindVoiceNoteRepository(impl: VoiceNoteRepositoryImpl): VoiceNoteRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindExtraPageRepository(impl: ExtraPageRepositoryImpl): ExtraPageRepository
 }

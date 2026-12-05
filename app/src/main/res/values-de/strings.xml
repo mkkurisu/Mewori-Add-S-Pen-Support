@@ -139,4 +139,16 @@
     <string name="settings_status_needed">Prüfen</string>
     <string name="settings_week_start_title">Woche am Montag beginnen</string>
     <string name="settings_week_start_desc">Deaktivieren, um am Sonntag zu starten.</string>
+
+    <string name="daily_page_indicator">Seite %1$d / %2$d</string>
+    <string name="daily_page_extra_hint">Auf dieser Seite weiterschreiben…</string>
+    <string name="cd_add_page">Seite hinzufügen</string>
+    <string name="cd_delete_page">Seite löschen</string>
+
+    <string name="settings_notebook_section">Notizbuch</string>
+    <string name="settings_page_turn_style_title">Seitenwechsel-Stil</string>
+    <string name="settings_page_turn_horizontal">Seitlich blättern</string>
+    <string name="settings_page_turn_vertical">Vertikal scrollen</string>
+    <string name="settings_page_turn_sound_title">Umblättergeräusch</string>
+    <string name="settings_page_turn_sound_desc">Spielt beim Blättern ein sanftes Papierrascheln ab.</string>
 </resources>

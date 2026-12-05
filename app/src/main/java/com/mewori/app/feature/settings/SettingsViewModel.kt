@@ -2,6 +2,7 @@ package com.mewori.app.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,18 @@ class SettingsViewModel @Inject constructor(
     fun onWeekStartsOnMondayChange(startsOnMonday: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setWeekStartsOnMonday(startsOnMonday)
+        }
+    }
+
+    fun onPageTurnStyleChange(style: PageTurnStyle) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPageTurnStyle(style)
+        }
+    }
+
+    fun onPageTurnSoundChange(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPageTurnSoundEnabled(enabled)
         }
     }
 }

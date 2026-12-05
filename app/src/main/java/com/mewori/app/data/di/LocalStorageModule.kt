@@ -9,6 +9,7 @@ import com.mewori.app.data.local.db.DatabaseMigrations
 import com.mewori.app.data.local.db.MeworiDatabase
 import com.mewori.app.data.local.db.dao.AlarmHistoryDao
 import com.mewori.app.data.local.db.dao.DailyPageDao
+import com.mewori.app.data.local.db.dao.ExtraPageDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
@@ -64,6 +65,9 @@ object LocalStorageModule {
 
     @Provides
     fun provideVoiceNoteDao(database: MeworiDatabase): VoiceNoteDao = database.voiceNoteDao()
+
+    @Provides
+    fun provideExtraPageDao(database: MeworiDatabase): ExtraPageDao = database.extraPageDao()
 
     @Provides
     @Singleton

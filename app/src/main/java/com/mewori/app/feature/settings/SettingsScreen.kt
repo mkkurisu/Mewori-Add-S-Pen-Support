@@ -8,6 +8,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,9 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.permission.BatteryOptimizationHelper
+import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.ui.theme.MeworiThemeTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
@@ -126,6 +131,92 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = colors.paperSurface,
+                border = BorderStroke(1.dp, colors.paperLine),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.settings_notebook_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(id = R.string.settings_page_turn_style_title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.inkPrimary,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            FilterChip(
+                                selected = prefs.pageTurnStyle == PageTurnStyle.HORIZONTAL_FLIP,
+                                onClick = {
+                                    viewModel.onPageTurnStyleChange(PageTurnStyle.HORIZONTAL_FLIP)
+                                },
+                                label = {
+                                    Text(text = stringResource(id = R.string.settings_page_turn_horizontal))
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.sakuraSoft,
+                                    selectedLabelColor = colors.sakuraDeep,
+                                ),
+                            )
+                            FilterChip(
+                                selected = prefs.pageTurnStyle == PageTurnStyle.VERTICAL_SCROLL,
+                                onClick = {
+                                    viewModel.onPageTurnStyleChange(PageTurnStyle.VERTICAL_SCROLL)
+                                },
+                                label = {
+                                    Text(text = stringResource(id = R.string.settings_page_turn_vertical))
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.sakuraSoft,
+                                    selectedLabelColor = colors.sakuraDeep,
+                                ),
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = colors.paperLine)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.settings_page_turn_sound_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = stringResource(id = R.string.settings_page_turn_sound_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = prefs.pageTurnSoundEnabled,
+                            onCheckedChange = viewModel::onPageTurnSoundChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.paperElevated,
+                                checkedTrackColor = colors.sakuraDeep,
+                            ),
+                        )
+                    }
+                }
+            }
+
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = colors.paperSurface,

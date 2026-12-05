@@ -14,19 +14,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.TextFields
@@ -40,12 +48,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,8 +65,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -62,13 +77,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmSoundPickerHelper
+import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.core.media.VoiceNotePlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
+import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.domain.model.DailyPageInputMode
+import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
@@ -87,6 +105,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,6 +126,7 @@ fun DailyPageScreen(
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
     val voicePlayer = remember { VoiceNotePlayer() }
+    val pageTurnSoundPlayer = remember { PageTurnSoundPlayer(context) }
     var isRecording by remember { mutableStateOf(false) }
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
 
@@ -116,6 +136,40 @@ fun DailyPageScreen(
         onDispose {
             voiceRecorder.stopAndRelease()
             voicePlayer.stop()
+            pageTurnSoundPlayer.release()
+        }
+    }
+
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { uiState.totalPages },
+    )
+    var lastSettledPage by remember { mutableIntStateOf(0) }
+    var lastEpochDay by remember { mutableLongStateOf(uiState.epochDay) }
+
+    LaunchedEffect(uiState.epochDay) {
+        if (lastEpochDay != uiState.epochDay) {
+            lastEpochDay = uiState.epochDay
+            lastSettledPage = 0
+            pagerState.scrollToPage(0)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage) {
+        val settled = pagerState.settledPage
+        if (settled != lastSettledPage) {
+            if (lastEpochDay == uiState.epochDay && uiState.pageTurnSoundEnabled) {
+                pageTurnSoundPlayer.play()
+            }
+            lastSettledPage = settled
+            viewModel.onActivePageSlotChange(settled)
+        }
+    }
+
+    LaunchedEffect(uiState.activePageSlot, uiState.totalPages) {
+        val target = uiState.activePageSlot.coerceIn(0, (uiState.totalPages - 1).coerceAtLeast(0))
+        if (pagerState.currentPage != target) {
+            pagerState.animateScrollToPage(target)
         }
     }
 
@@ -239,8 +293,8 @@ fun DailyPageScreen(
     }
 
     val formattedDate = remember(uiState.date) {
-        val turkishLocale = Locale.getDefault()
-        val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, EEE", turkishLocale)
+        val currentLocale = Locale.getDefault()
+        val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
         uiState.date.format(formatter)
     }
 
@@ -306,7 +360,7 @@ fun DailyPageScreen(
             )
         },
         floatingActionButton = {
-            if (!isDrawMode) {
+            if (!isDrawMode && uiState.activePageSlot == 0) {
                 FloatingActionButton(
                     onClick = viewModel::onOpenNewTaskEditor,
                     containerColor = colors.sakuraDeep,
@@ -388,190 +442,235 @@ fun DailyPageScreen(
                 }
             }
 
-            NotebookPaperSurface(
-                template = uiState.pageTemplate,
-                backgroundImagePath = uiState.page.backgroundImageUri,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = colors.paperElevated,
+                ) {
+                    Text(
+                        text = stringResource(
+                            id = R.string.daily_page_indicator,
+                            uiState.activePageSlot + 1,
+                            uiState.totalPages,
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.inkSecondary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                if (uiState.activePageSlot > 0) {
+                    IconButton(
+                        onClick = viewModel::onDeleteActiveExtraPage,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = stringResource(id = R.string.cd_delete_page),
+                            tint = colors.inkMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = viewModel::onAddExtraPage,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.NoteAdd,
+                        contentDescription = stringResource(id = R.string.cd_add_page),
+                        tint = colors.sakuraDeep,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
             ) {
-                BlackCatCornerSticker(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 84.dp, bottom = 4.dp),
-                )
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = !isDrawMode,
-                    contentPadding = PaddingValues(bottom = 160.dp),
-                ) {
-                    items(
-                        items = uiState.specialDays,
-                        key = { special -> "special_${special.id}" },
-                    ) { specialDay ->
-                        SpecialDayCountdownCard(
-                            specialDay = specialDay,
-                            today = uiState.today,
-                            onEditClick = { viewModel.onOpenEditSpecialDayEditor(specialDay) },
-                            onDeleteClick = { viewModel.onDeleteSpecialDay(specialDay.id) },
-                            modifier = Modifier.padding(start = 48.dp, end = 16.dp, top = 10.dp),
-                        )
+                val pageContent: @Composable (Int, Modifier) -> Unit = { pageSlot, pageModifier ->
+                    val pageIndex = uiState.pageIndexForSlot(pageSlot)
+                    val pageStickers = remember(uiState.stickers, pageIndex) {
+                        uiState.stickers.filter { it.pageIndex == pageIndex }
                     }
-
-                    item(key = "todo_header") {
-                        TodoNotebookHeader(
-                            completedCount = uiState.completedTaskCount,
-                            totalCount = uiState.tasks.size,
-                        )
-                    }
-
-                    if (uiState.tasks.isEmpty() && !uiState.isLoading) {
-                        item(key = "empty_tasks") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 52.dp, end = 24.dp, top = 16.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(id = R.string.daily_page_tasks_empty),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = activeFontFamily,
-                                    ),
-                                    color = colors.inkMuted,
-                                )
-                            }
-                        }
+                    val pageStrokes = if (pageSlot == 0) {
+                        uiState.mainPageStrokes
                     } else {
-                        items(
-                            items = uiState.tasks,
-                            key = { task -> task.id },
-                        ) { task ->
-                            TaskRowItem(
-                                task = task,
-                                onToggleCompleted = { viewModel.onToggleTaskCompleted(task) },
-                                onEditClick = { viewModel.onOpenEditTaskEditor(task) },
-                                onDeleteClick = { viewModel.onDeleteTask(task.id) },
-                            )
-                        }
+                        uiState.extraPages.getOrNull(pageSlot - 1)?.strokes ?: emptyList()
                     }
+                    val isCurrentSlot = pageSlot == uiState.activePageSlot
 
-                    item(key = "voice_notes") {
-                        VoiceNotesSection(
-                            voiceNotes = uiState.voiceNotes,
-                            isRecording = isRecording,
-                            playingVoiceNoteId = playingVoiceNoteId,
-                            onToggleRecord = {
-                                if (isRecording) {
-                                    val result = voiceRecorder.stopRecording()
-                                    isRecording = false
-                                    if (result != null) {
-                                        val timeLabel = LocalTime.now()
-                                            .format(DateTimeFormatter.ofPattern("HH:mm"))
-                                        viewModel.onAddVoiceNote(
-                                            title = "Sesli Not ($timeLabel)",
-                                            filePath = result.filePath,
-                                            durationMillis = result.durationMillis,
-                                        )
-                                    }
-                                } else {
-                                    val hasMic = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.RECORD_AUDIO,
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (hasMic) {
-                                        isRecording = voiceRecorder.startRecording(uiState.epochDay)
+                    NotebookPaperSurface(
+                        template = uiState.pageTemplate,
+                        backgroundImagePath = uiState.page.backgroundImageUri,
+                        modifier = pageModifier.fillMaxSize(),
+                    ) {
+                        if (pageSlot == 0) {
+                            BlackCatCornerSticker(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(end = 84.dp, bottom = 4.dp),
+                            )
+
+                            MainDailyPageContent(
+                                uiState = uiState,
+                                activeFontFamily = activeFontFamily,
+                                isDrawMode = isDrawMode,
+                                isRecording = isRecording,
+                                playingVoiceNoteId = playingVoiceNoteId,
+                                onEditSpecialDay = viewModel::onOpenEditSpecialDayEditor,
+                                onDeleteSpecialDay = viewModel::onDeleteSpecialDay,
+                                onToggleTaskCompleted = viewModel::onToggleTaskCompleted,
+                                onEditTask = viewModel::onOpenEditTaskEditor,
+                                onDeleteTask = viewModel::onDeleteTask,
+                                onToggleRecord = {
+                                    if (isRecording) {
+                                        val result = voiceRecorder.stopRecording()
+                                        isRecording = false
+                                        if (result != null) {
+                                            val timeLabel = LocalTime.now()
+                                                .format(DateTimeFormatter.ofPattern("HH:mm"))
+                                            viewModel.onAddVoiceNote(
+                                                title = "Sesli Not ($timeLabel)",
+                                                filePath = result.filePath,
+                                                durationMillis = result.durationMillis,
+                                            )
+                                        }
                                     } else {
-                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        val hasMic = ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.RECORD_AUDIO,
+                                        ) == PackageManager.PERMISSION_GRANTED
+                                        if (hasMic) {
+                                            isRecording = voiceRecorder.startRecording(uiState.epochDay)
+                                        } else {
+                                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                        }
                                     }
-                                }
-                            },
-                            onAttachAudioFile = {
-                                val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    Manifest.permission.READ_MEDIA_AUDIO
-                                } else {
-                                    Manifest.permission.READ_EXTERNAL_STORAGE
-                                }
-                                val granted = ContextCompat.checkSelfPermission(
-                                    context,
-                                    audioPerm,
-                                ) == PackageManager.PERMISSION_GRANTED
-                                if (granted) {
-                                    voiceNoteAudioPickerLauncher.launch(
-                                        AlarmSoundPickerHelper.buildSafAudioPickerIntent(),
-                                    )
-                                } else {
-                                    audioMediaPermissionLauncher.launch(audioPerm)
-                                }
-                            },
-                            onTogglePlay = { item ->
-                                if (playingVoiceNoteId == item.id) {
-                                    voicePlayer.stop()
-                                    playingVoiceNoteId = null
-                                } else {
-                                    val started = voicePlayer.play(item.filePath) {
+                                },
+                                onAttachAudioFile = {
+                                    val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                        Manifest.permission.READ_MEDIA_AUDIO
+                                    } else {
+                                        Manifest.permission.READ_EXTERNAL_STORAGE
+                                    }
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        audioPerm,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) {
+                                        voiceNoteAudioPickerLauncher.launch(
+                                            AlarmSoundPickerHelper.buildSafAudioPickerIntent(),
+                                        )
+                                    } else {
+                                        audioMediaPermissionLauncher.launch(audioPerm)
+                                    }
+                                },
+                                onTogglePlay = { item ->
+                                    if (playingVoiceNoteId == item.id) {
+                                        voicePlayer.stop()
+                                        playingVoiceNoteId = null
+                                    } else {
+                                        val started = voicePlayer.play(item.filePath) {
+                                            playingVoiceNoteId = null
+                                        }
+                                        playingVoiceNoteId = if (started) item.id else null
+                                    }
+                                },
+                                onDeleteVoiceNote = { item ->
+                                    if (playingVoiceNoteId == item.id) {
+                                        voicePlayer.stop()
                                         playingVoiceNoteId = null
                                     }
-                                    playingVoiceNoteId = if (started) item.id else null
-                                }
-                            },
-                            onDeleteVoiceNote = { item ->
-                                if (playingVoiceNoteId == item.id) {
-                                    voicePlayer.stop()
-                                    playingVoiceNoteId = null
-                                }
-                                viewModel.onDeleteVoiceNote(item)
-                            },
-                        )
-                    }
-
-                    item(key = "freeform_note") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
-                        ) {
-                            if (uiState.page.noteText.isEmpty()) {
-                                Text(
-                                    text = stringResource(id = R.string.daily_page_freeform_hint),
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontFamily = activeFontFamily,
-                                    ),
-                                    color = colors.inkMuted,
+                                    viewModel.onDeleteVoiceNote(item)
+                                },
+                                onNoteTextChange = viewModel::onPageNoteTextChange,
+                            )
+                        } else {
+                            val extraPage = uiState.extraPages.getOrNull(pageSlot - 1)
+                            if (extraPage != null) {
+                                ExtraDailyPageContent(
+                                    extraPage = extraPage,
+                                    activeFontFamily = activeFontFamily,
+                                    isDrawMode = isDrawMode,
+                                    onNoteTextChange = { text ->
+                                        viewModel.onExtraPageNoteTextChange(extraPage.pageIndex, text)
+                                    },
                                 )
                             }
-                            BasicTextField(
-                                value = uiState.page.noteText,
-                                onValueChange = viewModel::onPageNoteTextChange,
-                                enabled = !isDrawMode,
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = activeFontFamily,
-                                    color = colors.inkPrimary,
-                                ),
-                                cursorBrush = SolidColor(colors.sakuraDeep),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
+
+                        StickerCanvasLayer(
+                            stickers = pageStickers,
+                            isEditable = !isDrawMode && isCurrentSlot,
+                            onStickerTransformed = viewModel::onUpdateStickerTransform,
+                            onDeleteSticker = viewModel::onDeleteSticker,
+                        )
+
+                        DrawingCanvasLayer(
+                            strokes = pageStrokes,
+                            isInteractive = isDrawMode && isCurrentSlot,
+                            activeTool = uiState.drawingState.activeTool,
+                            activeColorArgb = uiState.drawingState.activeColorArgb,
+                            activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                            eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                            onStrokeCompleted = viewModel::onStrokeCompleted,
+                            onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
+                        )
                     }
                 }
 
-                StickerCanvasLayer(
-                    stickers = uiState.stickers,
-                    isEditable = !isDrawMode,
-                    onStickerTransformed = viewModel::onUpdateStickerTransform,
-                    onDeleteSticker = viewModel::onDeleteSticker,
-                )
+                when (uiState.pageTurnStyle) {
+                    PageTurnStyle.HORIZONTAL_FLIP -> {
+                        HorizontalPager(
+                            state = pagerState,
+                            userScrollEnabled = !isDrawMode,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { pageSlot ->
+                            val pageOffset = pagerState.getOffsetDistanceInPages(pageSlot)
+                            val flipModifier = Modifier.graphicsLayer {
+                                val clamped = pageOffset.coerceIn(-1f, 1f)
+                                cameraDistance = 14f * density
+                                rotationY = clamped * -22f
+                                val scale = 1f - (abs(clamped) * 0.04f)
+                                scaleX = scale
+                                scaleY = scale
+                                alpha = 1f - (abs(clamped) * 0.22f)
+                                transformOrigin = TransformOrigin(
+                                    pivotFractionX = if (clamped >= 0f) 0f else 1f,
+                                    pivotFractionY = 0.5f,
+                                )
+                            }
+                            pageContent(pageSlot, flipModifier)
+                        }
+                    }
 
-                DrawingCanvasLayer(
-                    strokes = uiState.drawingState.strokes,
-                    isInteractive = isDrawMode,
-                    activeTool = uiState.drawingState.activeTool,
-                    activeColorArgb = uiState.drawingState.activeColorArgb,
-                    activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
-                    eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
-                    onStrokeCompleted = viewModel::onStrokeCompleted,
-                    onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
-                )
+                    PageTurnStyle.VERTICAL_SCROLL -> {
+                        VerticalPager(
+                            state = pagerState,
+                            userScrollEnabled = !isDrawMode,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { pageSlot ->
+                            val pageOffset = pagerState.getOffsetDistanceInPages(pageSlot)
+                            val slideModifier = Modifier.graphicsLayer {
+                                val clamped = pageOffset.coerceIn(-1f, 1f)
+                                alpha = 1f - (abs(clamped) * 0.15f)
+                            }
+                            pageContent(pageSlot, slideModifier)
+                        }
+                    }
+                }
 
                 if (isDrawMode) {
                     DrawingToolbar(
@@ -711,5 +810,164 @@ fun DailyPageScreen(
                 showPermissionDialog = false
             },
         )
+    }
+}
+
+@Composable
+private fun MainDailyPageContent(
+    uiState: DailyPageUiState,
+    activeFontFamily: FontFamily,
+    isDrawMode: Boolean,
+    isRecording: Boolean,
+    playingVoiceNoteId: Long?,
+    onEditSpecialDay: (com.mewori.app.domain.model.SpecialDay) -> Unit,
+    onDeleteSpecialDay: (Long) -> Unit,
+    onToggleTaskCompleted: (com.mewori.app.domain.model.TaskItem) -> Unit,
+    onEditTask: (com.mewori.app.domain.model.TaskItem) -> Unit,
+    onDeleteTask: (Long) -> Unit,
+    onToggleRecord: () -> Unit,
+    onAttachAudioFile: () -> Unit,
+    onTogglePlay: (com.mewori.app.domain.model.VoiceNoteItem) -> Unit,
+    onDeleteVoiceNote: (com.mewori.app.domain.model.VoiceNoteItem) -> Unit,
+    onNoteTextChange: (String) -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !isDrawMode,
+        contentPadding = PaddingValues(bottom = 160.dp),
+    ) {
+        items(
+            items = uiState.specialDays,
+            key = { special -> "special_${special.id}" },
+        ) { specialDay ->
+            SpecialDayCountdownCard(
+                specialDay = specialDay,
+                today = uiState.today,
+                onEditClick = { onEditSpecialDay(specialDay) },
+                onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
+                modifier = Modifier.padding(start = 48.dp, end = 16.dp, top = 10.dp),
+            )
+        }
+
+        item(key = "todo_header") {
+            TodoNotebookHeader(
+                completedCount = uiState.completedTaskCount,
+                totalCount = uiState.tasks.size,
+            )
+        }
+
+        if (uiState.tasks.isEmpty() && !uiState.isLoading) {
+            item(key = "empty_tasks") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 52.dp, end = 24.dp, top = 16.dp),
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.daily_page_tasks_empty),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = activeFontFamily,
+                        ),
+                        color = colors.inkMuted,
+                    )
+                }
+            }
+        } else {
+            items(
+                items = uiState.tasks,
+                key = { task -> task.id },
+            ) { task ->
+                TaskRowItem(
+                    task = task,
+                    onToggleCompleted = { onToggleTaskCompleted(task) },
+                    onEditClick = { onEditTask(task) },
+                    onDeleteClick = { onDeleteTask(task.id) },
+                )
+            }
+        }
+
+        item(key = "voice_notes") {
+            VoiceNotesSection(
+                voiceNotes = uiState.voiceNotes,
+                isRecording = isRecording,
+                playingVoiceNoteId = playingVoiceNoteId,
+                onToggleRecord = onToggleRecord,
+                onAttachAudioFile = onAttachAudioFile,
+                onTogglePlay = onTogglePlay,
+                onDeleteVoiceNote = onDeleteVoiceNote,
+            )
+        }
+
+        item(key = "freeform_note") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
+            ) {
+                if (uiState.page.noteText.isEmpty()) {
+                    Text(
+                        text = stringResource(id = R.string.daily_page_freeform_hint),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontFamily = activeFontFamily,
+                        ),
+                        color = colors.inkMuted,
+                    )
+                }
+                BasicTextField(
+                    value = uiState.page.noteText,
+                    onValueChange = onNoteTextChange,
+                    enabled = !isDrawMode,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = activeFontFamily,
+                        color = colors.inkPrimary,
+                    ),
+                    cursorBrush = SolidColor(colors.sakuraDeep),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtraDailyPageContent(
+    extraPage: ExtraPage,
+    activeFontFamily: FontFamily,
+    isDrawMode: Boolean,
+    onNoteTextChange: (String) -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scrollState, enabled = !isDrawMode)
+            .padding(start = 52.dp, end = 20.dp, top = 20.dp, bottom = 160.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (extraPage.noteText.isEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.daily_page_extra_hint),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = activeFontFamily,
+                    ),
+                    color = colors.inkMuted,
+                )
+            }
+            BasicTextField(
+                value = extraPage.noteText,
+                onValueChange = onNoteTextChange,
+                enabled = !isDrawMode,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = activeFontFamily,
+                    color = colors.inkPrimary,
+                ),
+                cursorBrush = SolidColor(colors.sakuraDeep),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

@@ -139,4 +139,16 @@
     <string name="settings_status_needed">Action Needed</string>
     <string name="settings_week_start_title">Start Week on Monday</string>
     <string name="settings_week_start_desc">Turn off to start the calendar on Sunday.</string>
+
+    <string name="daily_page_indicator">Page %1$d / %2$d</string>
+    <string name="daily_page_extra_hint">Continue writing on this page…</string>
+    <string name="cd_add_page">Add page</string>
+    <string name="cd_delete_page">Delete page</string>
+
+    <string name="settings_notebook_section">Notebook</string>
+    <string name="settings_page_turn_style_title">Next Page Style</string>
+    <string name="settings_page_turn_horizontal">Horizontal Flip</string>
+    <string name="settings_page_turn_vertical">Vertical Scroll</string>
+    <string name="settings_page_turn_sound_title">Page Turn Sound</string>
+    <string name="settings_page_turn_sound_desc">Play a soft paper rustle when turning pages.</string>
 </resources>

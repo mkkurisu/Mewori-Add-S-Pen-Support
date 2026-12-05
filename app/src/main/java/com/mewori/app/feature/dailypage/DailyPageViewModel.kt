@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.navigation.DailyPageRoute
+import com.mewori.app.data.local.datastore.PageTurnStyle
+import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.DailyPage
 import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.DrawingStroke
+import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.domain.model.PenToolType
@@ -19,6 +22,7 @@ import com.mewori.app.domain.model.StickerAsset
 import com.mewori.app.domain.model.TaskItem
 import com.mewori.app.domain.model.VoiceNoteItem
 import com.mewori.app.domain.repository.DailyPageRepository
+import com.mewori.app.domain.repository.ExtraPageRepository
 import com.mewori.app.domain.repository.PageDrawingRepository
 import com.mewori.app.domain.repository.SpecialDayRepository
 import com.mewori.app.domain.repository.StickerRepository
@@ -82,6 +86,11 @@ data class DailyPageUiState(
     val date: LocalDate = LocalDate.now(),
     val today: LocalDate = LocalDate.now(),
     val page: DailyPage = DailyPage(epochDay = LocalDate.now().toEpochDay()),
+    val mainPageStrokes: List<DrawingStroke> = emptyList(),
+    val extraPages: List<ExtraPage> = emptyList(),
+    val activePageSlot: Int = 0,
+    val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
+    val pageTurnSoundEnabled: Boolean = true,
     val tasks: List<TaskItem> = emptyList(),
     val specialDays: List<SpecialDay> = emptyList(),
     val stickers: List<PlacedSticker> = emptyList(),
@@ -96,23 +105,46 @@ data class DailyPageUiState(
 
     val pageTemplate: PageTemplate
         get() = PageTemplate.fromId(page.templateId)
+
+    val totalPages: Int
+        get() = 1 + extraPages.size
+
+    fun pageIndexForSlot(slot: Int): Int {
+        return if (slot <= 0) 0 else extraPages.getOrNull(slot - 1)?.pageIndex ?: 0
+    }
 }
+
+private data class CreativeBundle(
+    val mainStrokes: List<DrawingStroke>,
+    val extraPages: List<ExtraPage>,
+    val stickers: List<PlacedSticker>,
+    val voiceNotes: List<VoiceNoteItem>,
+)
+
+private data class PageSettingsBundle(
+    val activeSlot: Int,
+    val pageTurnStyle: PageTurnStyle,
+    val pageTurnSoundEnabled: Boolean,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DailyPageViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val dailyPageRepository: DailyPageRepository,
+    private val extraPageRepository: ExtraPageRepository,
     private val taskRepository: TaskRepository,
     private val specialDayRepository: SpecialDayRepository,
     private val pageDrawingRepository: PageDrawingRepository,
     private val stickerRepository: StickerRepository,
     private val voiceNoteRepository: VoiceNoteRepository,
+    private val userPreferencesDataStore: UserPreferencesDataStore,
     private val alarmScheduler: AlarmScheduler,
 ) : ViewModel() {
 
     private val initialEpochDay = savedStateHandle.toRoute<DailyPageRoute>().epochDay
     private val selectedEpochDayFlow = MutableStateFlow(initialEpochDay)
+    private val activePageSlotFlow = MutableStateFlow(0)
     private val editorStateFlow = MutableStateFlow(TaskEditorState())
     private val specialDayEditorFlow = MutableStateFlow(SpecialDayEditorState())
     private val drawingControlsFlow = MutableStateFlow(DrawingUiState())
@@ -129,31 +161,54 @@ class DailyPageViewModel @Inject constructor(
 
             val creativeFlow = combine(
                 pageDrawingRepository.observeStrokes(epochDay),
+                extraPageRepository.observeExtraPages(epochDay),
                 stickerRepository.observeStickers(epochDay),
                 voiceNoteRepository.observeVoiceNotes(epochDay),
-            ) { persistedStrokes, stickers, voiceNotes ->
-                Triple(persistedStrokes, stickers, voiceNotes)
+            ) { mainStrokes, extraPages, stickers, voiceNotes ->
+                CreativeBundle(mainStrokes, extraPages, stickers, voiceNotes)
+            }
+
+            val pageSettingsFlow = combine(
+                activePageSlotFlow,
+                userPreferencesDataStore.preferences,
+            ) { activeSlot, prefs ->
+                PageSettingsBundle(
+                    activeSlot = activeSlot,
+                    pageTurnStyle = prefs.pageTurnStyle,
+                    pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
+                )
             }
 
             combine(
                 coreFlow,
                 creativeFlow,
+                pageSettingsFlow,
                 editorStateFlow,
-                specialDayEditorFlow,
-                drawingControlsFlow,
-            ) { (page, tasks, specialDays), (persistedStrokes, stickers, voiceNotes), editor, specialEditor, controls ->
+                combine(specialDayEditorFlow, drawingControlsFlow, ::Pair),
+            ) { (page, tasks, specialDays), creative, pageSettings, editor, (specialEditor, controls) ->
+                val clampedSlot = pageSettings.activeSlot.coerceIn(0, creative.extraPages.size)
+                val activeStrokes = if (clampedSlot == 0) {
+                    creative.mainStrokes
+                } else {
+                    creative.extraPages.getOrNull(clampedSlot - 1)?.strokes ?: emptyList()
+                }
                 DailyPageUiState(
                     epochDay = epochDay,
                     date = LocalDate.ofEpochDay(epochDay),
                     today = LocalDate.now(),
                     page = page,
+                    mainPageStrokes = creative.mainStrokes,
+                    extraPages = creative.extraPages,
+                    activePageSlot = clampedSlot,
+                    pageTurnStyle = pageSettings.pageTurnStyle,
+                    pageTurnSoundEnabled = pageSettings.pageTurnSoundEnabled,
                     tasks = tasks,
                     specialDays = specialDays,
-                    stickers = stickers,
-                    voiceNotes = voiceNotes,
+                    stickers = creative.stickers,
+                    voiceNotes = creative.voiceNotes,
                     editorState = editor,
                     specialDayEditorState = specialEditor,
-                    drawingState = controls.copy(strokes = persistedStrokes),
+                    drawingState = controls.copy(strokes = activeStrokes),
                     isLoading = false,
                 )
             }
@@ -171,12 +226,44 @@ class DailyPageViewModel @Inject constructor(
 
     fun onPreviousDay() {
         selectedEpochDayFlow.value = selectedEpochDayFlow.value - 1L
+        activePageSlotFlow.value = 0
         drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
     }
 
     fun onNextDay() {
         selectedEpochDayFlow.value = selectedEpochDayFlow.value + 1L
+        activePageSlotFlow.value = 0
         drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
+    }
+
+    fun onActivePageSlotChange(slot: Int) {
+        if (activePageSlotFlow.value == slot) return
+        activePageSlotFlow.value = slot.coerceAtLeast(0)
+        drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
+    }
+
+    fun onAddExtraPage() {
+        val epochDay = selectedEpochDayFlow.value
+        val nextSlot = uiState.value.extraPages.size + 1
+        viewModelScope.launch {
+            extraPageRepository.addNewPage(epochDay)
+            activePageSlotFlow.value = nextSlot
+            drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
+        }
+    }
+
+    fun onDeleteActiveExtraPage() {
+        val state = uiState.value
+        val slot = state.activePageSlot
+        if (slot <= 0) return
+        val extraPage = state.extraPages.getOrNull(slot - 1) ?: return
+        val epochDay = state.epochDay
+        viewModelScope.launch {
+            extraPageRepository.deletePage(epochDay, extraPage.pageIndex)
+            stickerRepository.deleteStickersForPage(epochDay, extraPage.pageIndex)
+            activePageSlotFlow.value = (slot - 1).coerceAtLeast(0)
+            drawingControlsFlow.update { it.copy(undoStack = emptyList(), redoStack = emptyList()) }
+        }
     }
 
     fun onSelectTemplate(template: PageTemplate) {
@@ -204,6 +291,13 @@ class DailyPageViewModel @Inject constructor(
         val epochDay = selectedEpochDayFlow.value
         viewModelScope.launch {
             dailyPageRepository.updateNoteText(epochDay, newText)
+        }
+    }
+
+    fun onExtraPageNoteTextChange(pageIndex: Int, newText: String) {
+        val epochDay = selectedEpochDayFlow.value
+        viewModelScope.launch {
+            extraPageRepository.updateNoteText(epochDay, pageIndex, newText)
         }
     }
 
@@ -240,8 +334,20 @@ class DailyPageViewModel @Inject constructor(
         drawingControlsFlow.update { it.copy(eraseWholeStroke = enabled) }
     }
 
+    private fun persistStrokesForActivePage(strokes: List<DrawingStroke>) {
+        val state = uiState.value
+        val epochDay = state.epochDay
+        val activePageIndex = state.pageIndexForSlot(state.activePageSlot)
+        viewModelScope.launch {
+            if (activePageIndex == 0) {
+                pageDrawingRepository.saveStrokes(epochDay, strokes)
+            } else {
+                extraPageRepository.saveStrokes(epochDay, activePageIndex, strokes)
+            }
+        }
+    }
+
     fun onStrokeCompleted(stroke: DrawingStroke) {
-        val epochDay = selectedEpochDayFlow.value
         val previous = uiState.value.drawingState.strokes
         val updated = previous + stroke
         drawingControlsFlow.update {
@@ -250,14 +356,11 @@ class DailyPageViewModel @Inject constructor(
                 redoStack = emptyList(),
             )
         }
-        viewModelScope.launch {
-            pageDrawingRepository.saveStrokes(epochDay, updated)
-        }
+        persistStrokesForActivePage(updated)
     }
 
     fun onEraseWholeStrokes(strokeIds: Set<Long>) {
         if (strokeIds.isEmpty()) return
-        val epochDay = selectedEpochDayFlow.value
         val previous = uiState.value.drawingState.strokes
         val remaining = previous.filterNot { it.id in strokeIds }
         if (remaining.size == previous.size) return
@@ -267,13 +370,10 @@ class DailyPageViewModel @Inject constructor(
                 redoStack = emptyList(),
             )
         }
-        viewModelScope.launch {
-            pageDrawingRepository.saveStrokes(epochDay, remaining)
-        }
+        persistStrokesForActivePage(remaining)
     }
 
     fun onUndoStroke() {
-        val epochDay = selectedEpochDayFlow.value
         val undoStack = drawingControlsFlow.value.undoStack
         if (undoStack.isEmpty()) return
         val currentStrokes = uiState.value.drawingState.strokes
@@ -284,13 +384,10 @@ class DailyPageViewModel @Inject constructor(
                 redoStack = (it.redoStack + listOf(currentStrokes)).takeLast(50),
             )
         }
-        viewModelScope.launch {
-            pageDrawingRepository.saveStrokes(epochDay, restored)
-        }
+        persistStrokesForActivePage(restored)
     }
 
     fun onRedoStroke() {
-        val epochDay = selectedEpochDayFlow.value
         val redoStack = drawingControlsFlow.value.redoStack
         if (redoStack.isEmpty()) return
         val currentStrokes = uiState.value.drawingState.strokes
@@ -301,17 +398,17 @@ class DailyPageViewModel @Inject constructor(
                 redoStack = redoStack.dropLast(1),
             )
         }
-        viewModelScope.launch {
-            pageDrawingRepository.saveStrokes(epochDay, restored)
-        }
+        persistStrokesForActivePage(restored)
     }
 
     fun onAddSticker(asset: StickerAsset) {
-        val epochDay = selectedEpochDayFlow.value
+        val state = uiState.value
+        val activePageIndex = state.pageIndexForSlot(state.activePageSlot)
         viewModelScope.launch {
             stickerRepository.saveSticker(
                 PlacedSticker(
-                    epochDay = epochDay,
+                    epochDay = state.epochDay,
+                    pageIndex = activePageIndex,
                     stickerId = asset.id,
                     normalizedX = 0.5f,
                     normalizedY = 0.45f,

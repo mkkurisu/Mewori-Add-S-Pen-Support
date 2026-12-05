@@ -23,6 +23,8 @@ class UserPreferencesDataStore @Inject constructor(
         val DEFAULT_FONT_ASSET_NAME = stringPreferencesKey("default_font_asset_name")
         val WEEK_STARTS_ON_MONDAY = booleanPreferencesKey("week_starts_on_monday")
         val BATTERY_GUIDE_DISMISSED = booleanPreferencesKey("battery_guide_dismissed")
+        val PAGE_TURN_STYLE = stringPreferencesKey("page_turn_style")
+        val PAGE_TURN_SOUND_ENABLED = booleanPreferencesKey("page_turn_sound_enabled")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -34,12 +36,18 @@ class UserPreferencesDataStore @Inject constructor(
             }
         }
         .map { prefs ->
+            val style = prefs[Keys.PAGE_TURN_STYLE]?.let { raw ->
+                runCatching { PageTurnStyle.valueOf(raw) }.getOrNull()
+            } ?: PageTurnStyle.HORIZONTAL_FLIP
+
             UserPreferences(
                 defaultTemplateId = prefs[Keys.DEFAULT_TEMPLATE_ID]
                     ?: DailyPageEntity.DEFAULT_TEMPLATE_ID,
                 defaultFontAssetName = prefs[Keys.DEFAULT_FONT_ASSET_NAME],
                 weekStartsOnMonday = prefs[Keys.WEEK_STARTS_ON_MONDAY] ?: true,
                 batteryGuideDismissed = prefs[Keys.BATTERY_GUIDE_DISMISSED] ?: false,
+                pageTurnStyle = style,
+                pageTurnSoundEnabled = prefs[Keys.PAGE_TURN_SOUND_ENABLED] ?: true,
             )
         }
 
@@ -68,6 +76,18 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setBatteryGuideDismissed(dismissed: Boolean) {
         dataStore.edit { prefs ->
             prefs[Keys.BATTERY_GUIDE_DISMISSED] = dismissed
+        }
+    }
+
+    suspend fun setPageTurnStyle(style: PageTurnStyle) {
+        dataStore.edit { prefs ->
+            prefs[Keys.PAGE_TURN_STYLE] = style.name
+        }
+    }
+
+    suspend fun setPageTurnSoundEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.PAGE_TURN_SOUND_ENABLED] = enabled
         }
     }
 }

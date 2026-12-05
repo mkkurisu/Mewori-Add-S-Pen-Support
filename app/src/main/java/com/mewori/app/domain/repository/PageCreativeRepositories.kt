@@ -1,6 +1,7 @@
 package com.mewori.app.domain.repository
 
 import com.mewori.app.domain.model.DrawingStroke
+import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.VoiceNoteItem
 import kotlinx.coroutines.flow.Flow
@@ -14,10 +15,19 @@ interface StickerRepository {
     fun observeStickers(epochDay: Long): Flow<List<PlacedSticker>>
     suspend fun saveSticker(sticker: PlacedSticker): Long
     suspend fun deleteSticker(id: Long)
+    suspend fun deleteStickersForPage(epochDay: Long, pageIndex: Int)
 }
 
 interface VoiceNoteRepository {
     fun observeVoiceNotes(epochDay: Long): Flow<List<VoiceNoteItem>>
     suspend fun addVoiceNote(item: VoiceNoteItem): Long
     suspend fun deleteVoiceNote(item: VoiceNoteItem)
+}
+
+interface ExtraPageRepository {
+    fun observeExtraPages(epochDay: Long): Flow<List<ExtraPage>>
+    suspend fun addNewPage(epochDay: Long): Int
+    suspend fun updateNoteText(epochDay: Long, pageIndex: Int, noteText: String)
+    suspend fun saveStrokes(epochDay: Long, pageIndex: Int, strokes: List<DrawingStroke>)
+    suspend fun deletePage(epochDay: Long, pageIndex: Int)
 }

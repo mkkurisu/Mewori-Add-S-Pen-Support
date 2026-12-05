@@ -129,11 +129,35 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `extra_pages` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `page_index` INTEGER NOT NULL,
+                    `note_text` TEXT NOT NULL,
+                    `strokes_json` TEXT NOT NULL,
+                    `updated_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_extra_pages_epoch_day_page_index` ON `extra_pages` (`epoch_day`, `page_index`)",
+            )
+            db.execSQL(
+                "ALTER TABLE `sticker_placements` ADD COLUMN `page_index` INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
         MIGRATION_3_4,
         MIGRATION_4_5,
         MIGRATION_5_6,
+        MIGRATION_6_7,
     )
 }

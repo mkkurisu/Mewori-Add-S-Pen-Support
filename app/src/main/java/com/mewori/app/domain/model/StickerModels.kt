@@ -13,6 +13,7 @@ data class StickerAsset(
 data class PlacedSticker(
     val id: Long = 0L,
     val epochDay: Long,
+    val pageIndex: Int = 0,
     val stickerId: String,
     val normalizedX: Float = 0.5f,
     val normalizedY: Float = 0.45f,

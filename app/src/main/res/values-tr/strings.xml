@@ -139,4 +139,16 @@
     <string name="settings_status_needed">Ayar Gerekli</string>
     <string name="settings_week_start_title">Hafta Pazartesi Başlasın</string>
     <string name="settings_week_start_desc">Kapatılırsa takvim Pazar gününden başlar.</string>
+
+    <string name="daily_page_indicator">Sayfa %1$d / %2$d</string>
+    <string name="daily_page_extra_hint">Bu sayfaya yazmaya devam et…</string>
+    <string name="cd_add_page">Sayfa ekle</string>
+    <string name="cd_delete_page">Sayfayı sil</string>
+
+    <string name="settings_notebook_section">Defter</string>
+    <string name="settings_page_turn_style_title">Sonraki Sayfa Stili</string>
+    <string name="settings_page_turn_horizontal">Sağa / Sola Çevir</string>
+    <string name="settings_page_turn_vertical">Aşağı / Yukarı Kaydır</string>
+    <string name="settings_page_turn_sound_title">Sayfa Değişme Sesi</string>
+    <string name="settings_page_turn_sound_desc">Sayfaları çevirirken yumuşak kağıt hışırtısı çalar.</string>
 </resources>
