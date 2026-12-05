@@ -210,4 +210,25 @@
     <string name="cycle_length_label">Cycle length: %1$d days</string>
     <string name="cycle_duration_label">Period duration: %1$d days</string>
     <string name="cycle_predicted_title">Estimated Period</string>
+
+    <string name="onboarding_title">Welcome to Mewori</string>
+    <string name="onboarding_cycle_explanation">We only ask this so we can automatically enable or hide the optional period &amp; cycle calendar for you. This stays strictly on your device and can be changed anytime in Settings.</string>
+    <string name="onboarding_option_female">Female (Enable cycle calendar)</string>
+    <string name="onboarding_option_male">Male (Keep cycle calendar off)</string>
+    <string name="onboarding_option_skip">Skip for now</string>
+
+    <string name="cycle_legend_logged">Period</string>
+    <string name="cycle_legend_predicted">Estimated</string>
+    <string name="cycle_legend_fertile">Fertile window</string>
+    <string name="cycle_day_progress_short">Day %1$d / %2$d</string>
+    <string name="cycle_phase_menstrual">Period</string>
+    <string name="cycle_phase_follicular">Follicular</string>
+    <string name="cycle_phase_fertile">Fertile Window</string>
+    <string name="cycle_phase_luteal">Luteal</string>
+    <string name="cycle_phase_late">Late</string>
+    <string name="cycle_days_until_next_headline">Next estimated period in %1$d days</string>
+    <string name="cycle_expected_today_headline">Estimated period starts today</string>
+    <string name="cycle_late_days_headline">%1$d days past estimated start</string>
+    <string name="cycle_ovulation_estimate">Estimated ovulation: %1$s</string>
+    <string name="cycle_estimate_disclaimer">Predictions are personal estimates stored only on your device, not medical advice.</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.util.CycleCalculator
 import com.mewori.app.core.util.CyclePeriodWindow
+import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
@@ -42,6 +43,7 @@ data class UpcomingEventsUiState(
     val lastPeriodStartEpochDay: Long? = null,
     val cycleLengthDays: Int = 28,
     val periodDurationDays: Int = 5,
+    val cycleStatus: CycleStatus? = null,
     val editorEpochDay: Long = LocalDate.now().toEpochDay(),
     val editorState: SpecialDayEditorState = SpecialDayEditorState(),
 )
@@ -83,6 +85,17 @@ class UpcomingEventsViewModel @Inject constructor(
             emptyList()
         }
 
+        val cycleStatus = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.currentStatus(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                today = today,
+            )
+        } else {
+            null
+        }
+
         UpcomingEventsUiState(
             today = today,
             timelineItems = (eventItems + cycleItems).sortedBy { it.sortEpochDay },
@@ -90,6 +103,7 @@ class UpcomingEventsViewModel @Inject constructor(
             lastPeriodStartEpochDay = prefs.lastPeriodStartEpochDay,
             cycleLengthDays = prefs.cycleLengthDays,
             periodDurationDays = prefs.periodDurationDays,
+            cycleStatus = cycleStatus,
             editorEpochDay = editorEpochDay,
             editorState = editorState,
         )

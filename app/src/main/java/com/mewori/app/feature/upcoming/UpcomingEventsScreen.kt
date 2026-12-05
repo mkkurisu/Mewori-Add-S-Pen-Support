@@ -8,13 +8,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -41,8 +40,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -68,12 +69,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
+import com.mewori.app.core.util.CyclePhase
+import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.feature.dailypage.SpecialDayEditorState
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -108,6 +112,9 @@ fun UpcomingEventsScreen(
 
     val dateFormatter = remember {
         DateTimeFormatter.ofPattern("d MMM yyyy, EEE", Locale.getDefault())
+    }
+    val shortDateFormatter = remember {
+        DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
     }
 
     Scaffold(
@@ -163,7 +170,9 @@ fun UpcomingEventsScreen(
                         lastPeriodStartEpochDay = uiState.lastPeriodStartEpochDay,
                         cycleLengthDays = uiState.cycleLengthDays,
                         periodDurationDays = uiState.periodDurationDays,
+                        cycleStatus = uiState.cycleStatus,
                         dateFormatter = dateFormatter,
+                        shortDateFormatter = shortDateFormatter,
                         onLogToday = { viewModel.onSetLastPeriodStart(uiState.today.toEpochDay()) },
                         onPickDate = { showPeriodDatePicker = true },
                         onCycleLengthChange = viewModel::onSetCycleLength,
@@ -417,7 +426,9 @@ private fun CycleTrackerCard(
     lastPeriodStartEpochDay: Long?,
     cycleLengthDays: Int,
     periodDurationDays: Int,
+    cycleStatus: CycleStatus?,
     dateFormatter: DateTimeFormatter,
+    shortDateFormatter: DateTimeFormatter,
     onLogToday: () -> Unit,
     onPickDate: () -> Unit,
     onCycleLengthChange: (Int) -> Unit,
@@ -439,19 +450,113 @@ private fun CycleTrackerCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.FavoriteBorder,
-                    contentDescription = null,
-                    tint = colors.alarmCoral,
-                )
-                Text(
-                    text = stringResource(id = R.string.cycle_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.inkPrimary,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.FavoriteBorder,
+                        contentDescription = null,
+                        tint = colors.alarmCoral,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.cycle_card_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.inkPrimary,
+                    )
+                }
+
+                if (cycleStatus != null) {
+                    val phaseLabel = when (cycleStatus.phase) {
+                        CyclePhase.MENSTRUAL -> stringResource(id = R.string.cycle_phase_menstrual)
+                        CyclePhase.FOLLICULAR -> stringResource(id = R.string.cycle_phase_follicular)
+                        CyclePhase.FERTILE -> stringResource(id = R.string.cycle_phase_fertile)
+                        CyclePhase.LUTEAL -> stringResource(id = R.string.cycle_phase_luteal)
+                        CyclePhase.LATE -> stringResource(id = R.string.cycle_phase_late)
+                    }
+                    Text(
+                        text = phaseLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.alarmCoral,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.sakuraSoft)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+
+            if (cycleStatus != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.paperElevated,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            val headline = when {
+                                cycleStatus.lateDays > 0L -> stringResource(
+                                    id = R.string.cycle_late_days_headline,
+                                    cycleStatus.lateDays,
+                                )
+                                cycleStatus.daysUntilNextPeriod == 0L -> stringResource(
+                                    id = R.string.cycle_expected_today_headline,
+                                )
+                                else -> stringResource(
+                                    id = R.string.cycle_days_until_next_headline,
+                                    cycleStatus.daysUntilNextPeriod,
+                                )
+                            }
+                            Text(
+                                text = headline,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = colors.inkPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = stringResource(
+                                    id = R.string.cycle_day_progress_short,
+                                    cycleStatus.cycleDay,
+                                    cycleStatus.cycleLengthDays,
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.sakuraDeep,
+                            )
+                        }
+
+                        LinearProgressIndicator(
+                            progress = { cycleStatus.progressFraction },
+                            color = colors.alarmCoral,
+                            trackColor = colors.sakuraSoft,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(6.dp)),
+                        )
+
+                        val ovulationLabel = LocalDate.ofEpochDay(cycleStatus.estimatedOvulationEpochDay)
+                            .format(shortDateFormatter)
+                        Text(
+                            text = stringResource(id = R.string.cycle_ovulation_estimate, ovulationLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inkSecondary,
+                        )
+                    }
+                }
             }
 
             Text(
@@ -486,6 +591,8 @@ private fun CycleTrackerCard(
                     )
                 }
             }
+
+            HorizontalDivider(color = colors.paperLine)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -558,6 +665,12 @@ private fun CycleTrackerCard(
                     }
                 }
             }
+
+            Text(
+                text = stringResource(id = R.string.cycle_estimate_disclaimer),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.inkMuted,
+            )
         }
     }
 }

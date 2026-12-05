@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mewori.app.core.util.CalendarGridBuilder
 import com.mewori.app.core.util.CycleCalculator
 import com.mewori.app.core.util.CyclePeriodWindow
+import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.CalendarDay
 import com.mewori.app.domain.model.SpecialDay
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -30,7 +32,9 @@ data class CalendarUiState(
     val days: List<CalendarDay> = emptyList(),
     val upcomingSpecialDays: List<SpecialDay> = emptyList(),
     val nextPredictedCycle: CyclePeriodWindow? = null,
+    val cycleStatus: CycleStatus? = null,
     val cycleTrackingEnabled: Boolean = false,
+    val showOnboarding: Boolean = false,
     val unreadNotificationCount: Int = 0,
 ) {
     val isCurrentMonthDisplayed: Boolean
@@ -79,6 +83,16 @@ class CalendarViewModel @Inject constructor(
         } else {
             emptySet()
         }
+        val fertileDays = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.predictedFertileEpochDaysInRange(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                rangeStartEpochDay = gridStart.toEpochDay(),
+                rangeEndEpochDay = gridEnd.toEpochDay(),
+            )
+        } else {
+            emptySet()
+        }
         val nextPredicted = if (prefs.cycleTrackingEnabled) {
             CycleCalculator.upcomingPredictedWindows(
                 lastStartEpochDay = prefs.lastPeriodStartEpochDay,
@@ -87,6 +101,16 @@ class CalendarViewModel @Inject constructor(
                 fromDate = today,
                 count = 1,
             ).firstOrNull()
+        } else {
+            null
+        }
+        val cycleStatus = if (prefs.cycleTrackingEnabled) {
+            CycleCalculator.currentStatus(
+                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                today = today,
+            )
         } else {
             null
         }
@@ -114,11 +138,14 @@ class CalendarViewModel @Inject constructor(
                     specialEpochDays = specialDays,
                     periodEpochDays = loggedPeriodDays,
                     predictedPeriodEpochDays = predictedPeriodDays,
+                    fertileEpochDays = fertileDays,
                     weekStartsOnMonday = prefs.weekStartsOnMonday,
                 ),
                 upcomingSpecialDays = upcomingSpecialDays,
                 nextPredictedCycle = nextPredicted,
+                cycleStatus = cycleStatus,
                 cycleTrackingEnabled = prefs.cycleTrackingEnabled,
+                showOnboarding = !prefs.onboardingCompleted,
                 unreadNotificationCount = unreadCount,
             )
         }
@@ -134,6 +161,12 @@ class CalendarViewModel @Inject constructor(
             ),
         ),
     )
+
+    fun onCompleteOnboarding(enableCycleTracking: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.completeOnboarding(enableCycleTracking)
+        }
+    }
 
     fun onPreviousMonth() {
         displayedMonthFlow.value = displayedMonthFlow.value.minusMonths(1)

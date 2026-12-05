@@ -210,4 +210,25 @@
     <string name="cycle_length_label">Döngü süresi: %1$d gün</string>
     <string name="cycle_duration_label">Regl süresi: %1$d gün</string>
     <string name="cycle_predicted_title">Tahmini Regl Günü</string>
+
+    <string name="onboarding_title">Mewori'ye Hoş Geldin</string>
+    <string name="onboarding_cycle_explanation">Bu seçim yalnızca isteğe bağlı regl takvimi özelliğini senin için otomatik açıp kapatmak amacıyla sorulur. Yalnızca cihazında saklanır, Ayarlar'dan istediğin zaman değiştirebilirsin.</string>
+    <string name="onboarding_option_female">Kadın (Regl takvimini aç)</string>
+    <string name="onboarding_option_male">Erkek (Regl takvimini kapalı tut)</string>
+    <string name="onboarding_option_skip">Şimdilik atla</string>
+
+    <string name="cycle_legend_logged">Regl</string>
+    <string name="cycle_legend_predicted">Tahmini</string>
+    <string name="cycle_legend_fertile">Doğurgan dönem</string>
+    <string name="cycle_day_progress_short">%1$d. / %2$d gün</string>
+    <string name="cycle_phase_menstrual">Regl Dönemi</string>
+    <string name="cycle_phase_follicular">Foliküler</string>
+    <string name="cycle_phase_fertile">Doğurgan Pencere</string>
+    <string name="cycle_phase_luteal">Luteal</string>
+    <string name="cycle_phase_late">Gecikme</string>
+    <string name="cycle_days_until_next_headline">Sonraki tahmini regle %1$d gün kaldı</string>
+    <string name="cycle_expected_today_headline">Tahmini regl bugün başlıyor</string>
+    <string name="cycle_late_days_headline">Tahmini başlangıç %1$d gün geçti</string>
+    <string name="cycle_ovulation_estimate">Tahmini yumurtlama: %1$s</string>
+    <string name="cycle_estimate_disclaimer">Tahminler yalnızca cihazında saklanan kişisel hesaplamalardır, tıbbi tavsiye yerine geçmez.</string>
 </resources>

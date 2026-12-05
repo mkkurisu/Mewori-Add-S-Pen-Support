@@ -37,7 +37,8 @@ fun CalendarDayCell(
     val backgroundColor = when {
         day.isToday -> colors.sakuraSoft
         day.isPeriodDay -> colors.alarmCoral.copy(alpha = 0.22f)
-        day.isPredictedPeriodDay -> colors.sakuraSoft.copy(alpha = 0.5f)
+        day.isPredictedPeriodDay -> colors.sakuraSoft.copy(alpha = 0.45f)
+        day.isFertileDay -> colors.softLavender.copy(alpha = 0.5f)
         else -> Color.Transparent
     }
 
@@ -113,6 +114,13 @@ fun CalendarDayCell(
                             .background(
                                 if (day.isPeriodDay) colors.alarmCoral else colors.alarmCoral.copy(alpha = 0.55f),
                             ),
+                    )
+                } else if (day.isFertileDay) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(colors.templateLavenderMargin),
                     )
                 }
             }

@@ -210,4 +210,25 @@
     <string name="cycle_length_label">Zykluslänge: %1$d Tage</string>
     <string name="cycle_duration_label">Periodendauer: %1$d Tage</string>
     <string name="cycle_predicted_title">Voraussichtliche Periode</string>
+
+    <string name="onboarding_title">Willkommen bei Mewori</string>
+    <string name="onboarding_cycle_explanation">Diese Angabe dient ausschließlich dazu, den optionalen Zykluskalender für dich automatisch zu aktivieren oder auszublenden. Sie bleibt nur auf deinem Gerät und lässt sich jederzeit in den Einstellungen ändern.</string>
+    <string name="onboarding_option_female">Weiblich (Zykluskalender aktivieren)</string>
+    <string name="onboarding_option_male">Männlich (Zykluskalender ausblenden)</string>
+    <string name="onboarding_option_skip">Vorerst überspringen</string>
+
+    <string name="cycle_legend_logged">Periode</string>
+    <string name="cycle_legend_predicted">Voraussichtlich</string>
+    <string name="cycle_legend_fertile">Fruchtbare Tage</string>
+    <string name="cycle_day_progress_short">Tag %1$d / %2$d</string>
+    <string name="cycle_phase_menstrual">Periode</string>
+    <string name="cycle_phase_follicular">Follikelphase</string>
+    <string name="cycle_phase_fertile">Fruchtbares Fenster</string>
+    <string name="cycle_phase_luteal">Lutealphase</string>
+    <string name="cycle_phase_late">Überfällig</string>
+    <string name="cycle_days_until_next_headline">Nächste Periode in vorauss. %1$d Tagen</string>
+    <string name="cycle_expected_today_headline">Voraussichtlicher Periodenbeginn heute</string>
+    <string name="cycle_late_days_headline">%1$d Tage über dem geschätzten Beginn</string>
+    <string name="cycle_ovulation_estimate">Geschätzter Eisprung: %1$s</string>
+    <string name="cycle_estimate_disclaimer">Vorhersagen sind persönliche Schätzungen nur auf deinem Gerät und keine medizinische Beratung.</string>
 </resources>
