@@ -17,9 +17,9 @@ Repo: https://github.com/tempestian/Mewori.git
 Binaries: https://github.com/tempestian/Mewori/releases/download/v%v/Mewori-v%v.apk
 
 Builds:
-  - versionName: 0.5.1
-    versionCode: 25
-    commit: da1be2addbfa12305181160b9dbd8ee87d41e7b2
+  - versionName: 0.5.2
+    versionCode: 26
+    commit: 7efa653c04ed64b4a1f60195519e0cc8fba657d9
     subdir: app
     gradle:
       - yes
@@ -28,5 +28,5 @@ AllowedAPKSigningKeys: 804cf654102d257339d60af2b3e7017bf287f6d95e6371bbeb715f361
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.5.1
-CurrentVersionCode: 25
+CurrentVersion: 0.5.2
+CurrentVersionCode: 26
