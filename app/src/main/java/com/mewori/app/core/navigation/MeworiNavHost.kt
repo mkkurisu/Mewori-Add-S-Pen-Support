@@ -2,9 +2,9 @@ package com.mewori.app.core.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -133,7 +133,7 @@ fun MeworiNavHost(
                             onClick = { navigateTopTab(UpcomingRoute) },
                             icon = {
                                 Icon(
-                                    imageVector = Icons.Outlined.EventNote,
+                                    imageVector = Icons.AutoMirrored.Outlined.EventNote,
                                     contentDescription = null,
                                 )
                             },

@@ -374,11 +374,10 @@ internal fun DiaryReferencePickerDialog(
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = if (selectedEpochDay != null && availableDays.none { it.epochDay == selectedEpochDay }) {
-                            LocalDate.ofEpochDay(selectedEpochDay!!).format(dateFormatter)
-                        } else {
-                            stringResource(id = R.string.diary_references_pick_date)
-                        },
+                        text = selectedEpochDay
+                            ?.takeIf { picked -> availableDays.none { it.epochDay == picked } }
+                            ?.let { LocalDate.ofEpochDay(it).format(dateFormatter) }
+                            ?: stringResource(id = R.string.diary_references_pick_date),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.sakuraDeep,
                     )

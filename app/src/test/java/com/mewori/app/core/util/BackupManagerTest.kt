@@ -87,4 +87,16 @@ class BackupManagerTest {
         val garbage = ByteArrayInputStream("NOT_A_MEWORI_OR_ZIP_FILE".toByteArray())
         assertFalse(BackupManager.extractAndVerifyArchive(garbage, staging))
     }
+
+    @Test(expected = SecurityException::class)
+    fun zipSlipPathTraversal_isBlocked() {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(ZipEntry("../../evil.txt"))
+            zip.write("malicious".toByteArray())
+            zip.closeEntry()
+        }
+        val staging = tempFolder.newFolder("extract_zipslip")
+        BackupManager.extractAndVerifyArchive(ByteArrayInputStream(out.toByteArray()), staging)
+    }
 }

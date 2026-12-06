@@ -104,4 +104,40 @@ class TaskItemRecurrenceTest {
         assertFalse(passiveReminder.effectiveCheckable)
         assertTrue(payableReminder.effectiveCheckable)
     }
+
+    @Test
+    fun yearlyLeapDayClampsOnNonLeapYearAndMatchesLeapYear() {
+        val start = LocalDate.of(2024, 2, 29)
+        val leapEvent = TaskItem(
+            id = 4L,
+            epochDay = start.toEpochDay(),
+            title = "Leap Anniversary",
+            repeatRule = SpecialDayRepeat.YEARLY,
+            itemType = PlanItemType.REMINDER,
+        )
+
+        assertTrue(leapEvent.occursOn(LocalDate.of(2025, 2, 28)))
+        assertFalse(leapEvent.occursOn(LocalDate.of(2025, 2, 27)))
+        assertTrue(leapEvent.occursOn(LocalDate.of(2028, 2, 29)))
+        assertFalse(leapEvent.occursOn(LocalDate.of(2028, 2, 28)))
+    }
+
+    @Test
+    fun weekendsRuleMatchesSaturdayAndSundayOnly() {
+        val start = LocalDate.of(2026, 12, 5) // Saturday
+        val weekendTask = TaskItem(
+            id = 5L,
+            epochDay = start.toEpochDay(),
+            title = "Brunch",
+            repeatRule = SpecialDayRepeat.WEEKENDS,
+        )
+
+        assertTrue(weekendTask.occursOn(LocalDate.of(2026, 12, 5)))
+        assertTrue(weekendTask.occursOn(LocalDate.of(2026, 12, 6)))
+        assertFalse(weekendTask.occursOn(LocalDate.of(2026, 12, 7)))
+        assertEquals(
+            LocalDate.of(2026, 12, 12),
+            weekendTask.nextOccurrenceOnOrAfter(LocalDate.of(2026, 12, 7)),
+        )
+    }
 }

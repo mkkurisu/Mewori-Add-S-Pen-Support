@@ -263,12 +263,16 @@ class DiaryEntryViewModel @Inject constructor(
         }
     }
 
-    fun onSaveEntry(title: String, content: String, mood: DailyMood?) {
-        val epochDay = epochDayFlow.value
+    fun onSaveEntry(
+        title: String,
+        content: String,
+        mood: DailyMood?,
+        targetEpochDay: Long = epochDayFlow.value,
+    ) {
         viewModelScope.launch {
             diaryRepository.saveEntry(
                 DiaryEntry(
-                    epochDay = epochDay,
+                    epochDay = targetEpochDay,
                     title = title,
                     content = content,
                     mood = mood,
@@ -280,8 +284,18 @@ class DiaryEntryViewModel @Inject constructor(
 
     fun onDeleteEntry() {
         val epochDay = epochDayFlow.value
+        val currentState = uiState.value
         viewModelScope.launch {
             diaryRepository.deleteEntry(epochDay)
+            mediaAttachmentRepository.deleteAttachmentsForPage(epochDay, DIARY_MEDIA_PAGE_INDEX)
+            stickerRepository.deleteStickersForPage(
+                epochDay = epochDay,
+                pageIndex = DIARY_MEDIA_PAGE_INDEX,
+                surfaceType = StickerSurfaceType.DIARY,
+            )
+            currentState.voiceNotes.forEach { voice ->
+                voiceNoteRepository.deleteVoiceNote(voice)
+            }
             MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
@@ -343,8 +357,8 @@ class DiaryEntryViewModel @Inject constructor(
                     pageIndex = DIARY_MEDIA_PAGE_INDEX,
                     surfaceType = StickerSurfaceType.DIARY,
                     stickerId = asset.id,
-                    normalizedX = 0.72f,
-                    normalizedY = 0.55f,
+                    normalizedX = 0.78f,
+                    normalizedY = 0.34f,
                     scale = 1.0f,
                     rotationDegrees = 0f,
                     flipX = false,

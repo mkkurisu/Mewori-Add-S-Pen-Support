@@ -522,6 +522,10 @@
     <string name="diary_references_pick_date">Beliebiges Datum aus Kalender wählen</string>
     <string name="diary_references_source_diary">Tagebuch</string>
     <string name="diary_references_source_planner">Planer</string>
+    <string name="diary_delete_confirm_title">Tagebucheintrag löschen?</string>
+    <string name="diary_delete_confirm_message">Der Text, Sticker, Fotos und Sprachnotizen dieses Tages werden gelöscht.</string>
+    <string name="page_delete_confirm_title">Zusatzseite löschen?</string>
+    <string name="page_delete_confirm_message">Diese Zusatzseite samt Notizen, Zeichnungen, Stickern und Medien wird dauerhaft entfernt.</string>
     <string name="settings_theme_amoled">AMOLED</string>
     <string name="repeat_weekdays">Werktags</string>
     <string name="repeat_weekends">Wochenende</string>

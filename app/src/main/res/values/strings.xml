@@ -522,6 +522,10 @@
     <string name="diary_references_pick_date">Pick any date from calendar</string>
     <string name="diary_references_source_diary">Diary</string>
     <string name="diary_references_source_planner">Planner</string>
+    <string name="diary_delete_confirm_title">Delete diary entry?</string>
+    <string name="diary_delete_confirm_message">This will remove the diary text, stickers, photos, and voice notes for this day.</string>
+    <string name="page_delete_confirm_title">Delete extra page?</string>
+    <string name="page_delete_confirm_message">This extra page and its notes, drawings, stickers, and media will be permanently removed.</string>
     <string name="settings_theme_amoled">AMOLED</string>
     <string name="repeat_weekdays">Weekdays</string>
     <string name="repeat_weekends">Weekends</string>

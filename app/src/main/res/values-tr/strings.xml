@@ -522,6 +522,10 @@
     <string name="diary_references_pick_date">Takvimden herhangi bir tarih seç</string>
     <string name="diary_references_source_diary">Günlük</string>
     <string name="diary_references_source_planner">Ajanda</string>
+    <string name="diary_delete_confirm_title">Günlük kaydı silinsin mi?</string>
+    <string name="diary_delete_confirm_message">Bu güne ait günlük metni, çıkartmalar, fotoğraflar ve sesli notlar silinecek.</string>
+    <string name="page_delete_confirm_title">Ek sayfa silinsin mi?</string>
+    <string name="page_delete_confirm_message">Bu ek sayfa ve içindeki notlar, çizimler, çıkartmalar ve medyalar kalıcı olarak silinecek.</string>
     <string name="settings_theme_amoled">AMOLED</string>
     <string name="repeat_weekdays">Hafta içi</string>
     <string name="repeat_weekends">Hafta sonu</string>

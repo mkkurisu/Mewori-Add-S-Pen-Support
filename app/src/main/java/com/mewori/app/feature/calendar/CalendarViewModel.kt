@@ -151,8 +151,8 @@ class CalendarViewModel @Inject constructor(
                 weekStartsOnMonday = prefs.weekStartsOnMonday,
             )
             val moodCounts = monthDays
-                .filter { it.isCurrentMonth && it.mood != null }
-                .groupingBy { it.mood!! }
+                .mapNotNull { day -> if (day.isCurrentMonth) day.mood else null }
+                .groupingBy { it }
                 .eachCount()
 
             CalendarUiState(

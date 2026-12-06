@@ -152,6 +152,7 @@ object BackupManager {
                         }
                     }
                 }
+                markAlarmsNeedReschedule(context)
                 MeworiWidgetProvider.requestUpdate(context)
                 true
             } finally {
@@ -250,6 +251,23 @@ object BackupManager {
                 }
             }
         }
+        return true
+    }
+
+    private const val RESTORE_FLAGS_PREFS = "mewori_restore_flags"
+    private const val KEY_RESCHEDULE_ALARMS = "reschedule_alarms_on_start"
+
+    fun markAlarmsNeedReschedule(context: Context) {
+        context.getSharedPreferences(RESTORE_FLAGS_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_RESCHEDULE_ALARMS, true)
+            .commit()
+    }
+
+    fun consumeAlarmsNeedReschedule(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(RESTORE_FLAGS_PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_RESCHEDULE_ALARMS, false)) return false
+        prefs.edit().putBoolean(KEY_RESCHEDULE_ALARMS, false).apply()
         return true
     }
 

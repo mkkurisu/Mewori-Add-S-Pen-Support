@@ -96,6 +96,13 @@ fun NotebookNoteEditor(
         debouncedPreviewText = fieldValue.text
     }
 
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (latestLocalText != latestSavedText) {
+            lastSavedText = latestLocalText
+            latestOnPersist(latestLocalText)
+        }
+    }
+
     DisposableEffect(pageKey) {
         onDispose {
             if (latestLocalText != latestSavedText) {

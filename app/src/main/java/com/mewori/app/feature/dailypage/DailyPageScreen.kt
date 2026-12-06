@@ -152,6 +152,17 @@ fun DailyPageScreen(
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraTarget by remember { mutableStateOf(PendingCameraTarget.PAGE_BACKGROUND) }
 
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (isRecording) {
+            voiceRecorder.stopAndRelease()
+            isRecording = false
+        }
+        if (playingVoiceNoteId != null) {
+            voicePlayer.stop()
+            playingVoiceNoteId = null
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             voiceRecorder.stopAndRelease()
@@ -579,9 +590,10 @@ fun DailyPageScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
+                var showDeleteExtraPageDialog by remember { mutableStateOf(false) }
                 if (uiState.activePageSlot > 0) {
                     IconButton(
-                        onClick = viewModel::onDeleteActiveExtraPage,
+                        onClick = { showDeleteExtraPageDialog = true },
                         modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
@@ -591,6 +603,47 @@ fun DailyPageScreen(
                             modifier = Modifier.size(18.dp),
                         )
                     }
+                }
+                if (showDeleteExtraPageDialog) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showDeleteExtraPageDialog = false },
+                        containerColor = colors.paperSurface,
+                        title = {
+                            Text(
+                                text = stringResource(id = R.string.page_delete_confirm_title),
+                                color = colors.inkPrimary,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(id = R.string.page_delete_confirm_message),
+                                color = colors.inkSecondary,
+                            )
+                        },
+                        confirmButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = {
+                                    showDeleteExtraPageDialog = false
+                                    viewModel.onDeleteActiveExtraPage()
+                                },
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.action_delete),
+                                    color = colors.alarmCoral,
+                                )
+                            }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(
+                                onClick = { showDeleteExtraPageDialog = false },
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.action_cancel),
+                                    color = colors.inkSecondary,
+                                )
+                            }
+                        },
+                    )
                 }
 
                 IconButton(

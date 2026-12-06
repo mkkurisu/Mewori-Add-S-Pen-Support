@@ -13,11 +13,18 @@ import com.mewori.app.data.local.db.dao.TaskDao
 import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import com.mewori.app.domain.model.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 
 enum class SearchResultType {
@@ -63,6 +70,7 @@ private data class SearchQueryState(
     val category: SearchCategoryFilter,
 )
 
+@OptIn(FlowPreview::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     dailyPageDao: DailyPageDao,
@@ -79,12 +87,26 @@ class SearchViewModel @Inject constructor(
     private val selectedTagFlow = MutableStateFlow<String?>(null)
     private val selectedCategoryFlow = MutableStateFlow(SearchCategoryFilter.ALL)
 
+    private val debouncedQueryFlow = queryFlow.debounce(160L)
+
     val uiState: StateFlow<SearchUiState> = combine(
-        combine(queryFlow, selectedTagFlow, selectedCategoryFlow, ::SearchQueryState),
+        combine(debouncedQueryFlow, selectedTagFlow, selectedCategoryFlow, ::SearchQueryState),
         combine(dailyPageDao.observeAll(), diaryEntryDao.observeAll(), extraPageDao.observeAll(), ::Triple),
         combine(taskDao.observeAll(), specialDayDao.observeAll(), ::Pair),
         combine(mediaAttachmentDao.observeAll(), voiceNoteDao.observeAll(), ::Pair),
     ) { queryState, (pages, diaryEntries, extraPages), (tasks, specialDays), (mediaItems, voiceNotes) ->
+        val locale = Locale.getDefault()
+        val shortDateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+        val fullDateFmt = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+        val dotDateFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        val shortDotDateFmt = DateTimeFormatter.ofPattern("d.M.yyyy")
+        val dateTokensCache = HashMap<Long, String>()
+        fun dateTokensFor(epochDay: Long): String = dateTokensCache.getOrPut(epochDay) {
+            val d = LocalDate.ofEpochDay(epochDay)
+            "${d.format(shortDateFmt)} ${d.format(fullDateFmt)} ${d.format(dotDateFmt)} ${d.format(shortDotDateFmt)} $d"
+                .lowercase(locale)
+        }
+
         val allTags = linkedSetOf<String>()
         pages.forEach { p ->
             tagRegex.findAll(p.noteText).forEach { allTags += it.value }
@@ -107,23 +129,27 @@ class SearchViewModel @Inject constructor(
             tagRegex.findAll(v.title).forEach { allTags += it.value }
         }
 
-        val needle = queryState.query.trim()
+        val needle = queryState.query.trim().lowercase(locale)
         val activeTag = queryState.selectedTag?.takeIf { it in allTags }
+        val activeTagLower = activeTag?.lowercase(locale)
         val category = queryState.category
         val hasCriteria = needle.isNotEmpty() || activeTag != null || category != SearchCategoryFilter.ALL
 
         val results = mutableListOf<SearchResultItem>()
         if (hasCriteria) {
-            fun matches(text: String): Boolean {
-                val queryMatch = needle.isEmpty() || text.contains(needle, ignoreCase = true)
-                val tagMatch = activeTag == null || text.contains(activeTag, ignoreCase = true)
+            fun matches(text: String, epochDay: Long): Boolean {
+                val lowered = text.lowercase(locale)
+                val queryMatch = needle.isEmpty() ||
+                    lowered.contains(needle) ||
+                    dateTokensFor(epochDay).contains(needle)
+                val tagMatch = activeTagLower == null || lowered.contains(activeTagLower)
                 return queryMatch && tagMatch
             }
 
             if (category == SearchCategoryFilter.ALL || category == SearchCategoryFilter.DIARY) {
                 diaryEntries.forEach { d ->
                     val combined = "${d.title} ${d.content}"
-                    if (combined.isNotBlank() && matches(combined)) {
+                    if (combined.isNotBlank() && matches(combined, d.epochDay)) {
                         results += SearchResultItem(
                             key = "diary_${d.epochDay}",
                             epochDay = d.epochDay,
@@ -140,7 +166,7 @@ class SearchViewModel @Inject constructor(
 
             if (category == SearchCategoryFilter.ALL || category == SearchCategoryFilter.NOTES) {
                 pages.forEach { p ->
-                    if (p.noteText.isNotBlank() && matches(p.noteText)) {
+                    if (p.noteText.isNotBlank() && matches(p.noteText, p.epochDay)) {
                         results += SearchResultItem(
                             key = "page_${p.epochDay}",
                             epochDay = p.epochDay,
@@ -152,7 +178,7 @@ class SearchViewModel @Inject constructor(
                 }
 
                 extraPages.forEach { ep ->
-                    if (ep.noteText.isNotBlank() && matches(ep.noteText)) {
+                    if (ep.noteText.isNotBlank() && matches(ep.noteText, ep.epochDay)) {
                         results += SearchResultItem(
                             key = "extra_${ep.id}",
                             epochDay = ep.epochDay,
@@ -167,7 +193,7 @@ class SearchViewModel @Inject constructor(
             if (category == SearchCategoryFilter.ALL || category == SearchCategoryFilter.TASKS) {
                 tasks.forEach { t ->
                     val combined = "${t.title} ${t.notes}"
-                    if (matches(combined)) {
+                    if (matches(combined, t.epochDay)) {
                         results += SearchResultItem(
                             key = "task_${t.id}",
                             epochDay = t.epochDay,
@@ -182,7 +208,7 @@ class SearchViewModel @Inject constructor(
             if (category == SearchCategoryFilter.ALL || category == SearchCategoryFilter.EVENTS) {
                 specialDays.forEach { s ->
                     val combined = "${s.title} ${s.category}"
-                    if (matches(combined)) {
+                    if (matches(combined, s.epochDay)) {
                         results += SearchResultItem(
                             key = "event_${s.id}",
                             epochDay = s.epochDay,
@@ -198,7 +224,7 @@ class SearchViewModel @Inject constructor(
                 mediaItems.forEach { m ->
                     val hasTextFilter = needle.isNotEmpty() || activeTag != null
                     val shouldInclude = if (hasTextFilter) {
-                        m.caption.isNotBlank() && matches(m.caption)
+                        matches(m.caption, m.epochDay)
                     } else {
                         true
                     }
@@ -218,7 +244,7 @@ class SearchViewModel @Inject constructor(
                 }
 
                 voiceNotes.forEach { v ->
-                    if (matches(v.title)) {
+                    if (matches(v.title, v.epochDay)) {
                         results += SearchResultItem(
                             key = "voice_${v.id}",
                             epochDay = v.epochDay,
@@ -239,6 +265,8 @@ class SearchViewModel @Inject constructor(
             availableTags = allTags.toList().sorted(),
             results = results.sortedByDescending { it.epochDay },
         )
+    }.flowOn(Dispatchers.Default).combine(queryFlow) { state, liveQuery ->
+        state.copy(query = liveQuery)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

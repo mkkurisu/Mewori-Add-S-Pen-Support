@@ -46,7 +46,12 @@ object LinkPreviewFetcher {
     private const val MAX_HTML_CHARS = 262_144
     private const val MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
-    private val cache = LruCache<String, LinkPreviewData>(32)
+    private val cache = object : LruCache<String, LinkPreviewData>(4 * 1024) {
+        override fun sizeOf(key: String, value: LinkPreviewData): Int {
+            val bitmapKb = (value.imageBitmap?.allocationByteCount ?: 0) / 1024
+            return (bitmapKb + 8).coerceAtLeast(8)
+        }
+    }
 
     fun extractUrls(text: String, maxCount: Int = 3): List<String> {
         if (text.isBlank()) return emptyList()
@@ -289,7 +294,10 @@ object LinkPreviewFetcher {
                         bytes,
                         0,
                         bytes.size,
-                        BitmapFactory.Options().apply { inSampleSize = sample },
+                        BitmapFactory.Options().apply {
+                            inSampleSize = sample
+                            inPreferredConfig = Bitmap.Config.RGB_565
+                        },
                     )
                 } finally {
                     conn.disconnect()

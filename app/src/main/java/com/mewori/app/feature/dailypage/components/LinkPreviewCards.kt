@@ -80,7 +80,49 @@ private fun LinkPreviewCardItem(
         value = LinkPreviewFetcher.fetchPreview(url = url, allowNetwork = allowNetworkFetch)
     }
 
-    val data = preview ?: return
+    val data = preview
+    if (data == null) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = colors.paperElevated.copy(alpha = 0.7f),
+            border = BorderStroke(1.dp, colors.paperLine),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(74.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Language,
+                    contentDescription = null,
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.45f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.paperLine),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.75f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.paperLine.copy(alpha = 0.7f)),
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Surface(
         shape = RoundedCornerShape(16.dp),

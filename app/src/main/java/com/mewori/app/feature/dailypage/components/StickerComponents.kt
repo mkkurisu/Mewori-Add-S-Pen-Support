@@ -229,7 +229,32 @@ fun StickerCanvasLayer(
     val colors = MeworiThemeTokens.colors
     val isDarkTheme = MeworiThemeTokens.isDarkTheme
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .then(
+                if (hasActiveSelection) {
+                    Modifier.pointerInput(selectedStickerId) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var moved = false
+                            val slop = viewConfiguration.touchSlop
+                            var acc = Offset.Zero
+                            do {
+                                val event = awaitPointerEvent()
+                                acc += event.calculatePan()
+                                if (acc.getDistance() > slop) moved = true
+                            } while (event.changes.any { it.pressed })
+                            if (!moved && !down.isConsumed) {
+                                setSelectedStickerId(null)
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         val density = LocalDensity.current
         val containerW = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
         val containerH = with(density) { maxHeight.toPx() }.coerceAtLeast(1f)
@@ -374,21 +399,27 @@ fun StickerCanvasLayer(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(colors.alarmCoral)
+                            .size(34.dp)
                             .clickable {
                                 setSelectedStickerId(null)
                                 onDeleteSticker(placed.id)
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(id = R.string.cd_delete_sticker),
-                            tint = colors.paperElevated,
-                            modifier = Modifier.size(14.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(colors.alarmCoral),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(id = R.string.cd_delete_sticker),
+                                tint = colors.paperElevated,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -426,6 +457,21 @@ fun StickerControlBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
+    var sliderScale by remember(sticker.id) { mutableFloatStateOf(sticker.scale.coerceIn(0.45f, 2.5f)) }
+    var sliderRotation by remember(sticker.id) { mutableFloatStateOf(normalizeAngle(sticker.rotationDegrees)) }
+    var isSlidingScale by remember(sticker.id) { mutableStateOf(false) }
+    var isSlidingRotation by remember(sticker.id) { mutableStateOf(false) }
+
+    LaunchedEffect(sticker.scale) {
+        if (!isSlidingScale) {
+            sliderScale = sticker.scale.coerceIn(0.45f, 2.5f)
+        }
+    }
+    LaunchedEffect(sticker.rotationDegrees) {
+        if (!isSlidingRotation) {
+            sliderRotation = normalizeAngle(sticker.rotationDegrees)
+        }
+    }
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -571,9 +617,14 @@ fun StickerControlBar(
                     )
                 }
                 Slider(
-                    value = sticker.scale.coerceIn(0.45f, 2.5f),
+                    value = sliderScale,
                     onValueChange = { next ->
-                        onUpdate(sticker.copy(scale = next.coerceIn(0.45f, 2.5f)))
+                        isSlidingScale = true
+                        sliderScale = next.coerceIn(0.45f, 2.5f)
+                    },
+                    onValueChangeFinished = {
+                        isSlidingScale = false
+                        onUpdate(sticker.copy(scale = sliderScale))
                     },
                     valueRange = 0.45f..2.5f,
                     colors = SliderDefaults.colors(
@@ -604,15 +655,20 @@ fun StickerControlBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "${sticker.rotationDegrees.roundToInt()}°",
+                    text = "${sliderRotation.roundToInt()}°",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.inkSecondary,
                     modifier = Modifier.padding(start = 6.dp),
                 )
                 Slider(
-                    value = normalizeAngle(sticker.rotationDegrees),
+                    value = sliderRotation,
                     onValueChange = { next ->
-                        onUpdate(sticker.copy(rotationDegrees = normalizeAngle(next)))
+                        isSlidingRotation = true
+                        sliderRotation = normalizeAngle(next)
+                    },
+                    onValueChangeFinished = {
+                        isSlidingRotation = false
+                        onUpdate(sticker.copy(rotationDegrees = sliderRotation))
                     },
                     valueRange = -180f..180f,
                     colors = SliderDefaults.colors(

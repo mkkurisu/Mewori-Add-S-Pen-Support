@@ -94,9 +94,9 @@ fun NotebookPaperSurface(
             .fillMaxSize()
             .background(baseBackground),
     ) {
-        if (backgroundBitmap != null) {
+        backgroundBitmap?.let { bmp ->
             Image(
-                bitmap = backgroundBitmap!!,
+                bitmap = bmp,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

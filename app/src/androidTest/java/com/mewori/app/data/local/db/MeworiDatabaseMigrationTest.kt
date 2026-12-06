@@ -18,7 +18,11 @@ class MeworiDatabaseMigrationTest {
             .build()
 
         try {
-            assertEquals(13, DatabaseMigrations.ALL_MIGRATIONS.size)
+            assertEquals(15, DatabaseMigrations.ALL_MIGRATIONS.size)
+            for (i in DatabaseMigrations.ALL_MIGRATIONS.indices) {
+                assertEquals(i + 1, DatabaseMigrations.ALL_MIGRATIONS[i].startVersion)
+                assertEquals(i + 2, DatabaseMigrations.ALL_MIGRATIONS[i].endVersion)
+            }
             db.openHelper.writableDatabase
         } finally {
             db.close()

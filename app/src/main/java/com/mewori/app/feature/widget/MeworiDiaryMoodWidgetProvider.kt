@@ -57,8 +57,9 @@ class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
             val hasWrittenToday = todayEntry != null &&
                 (todayEntry.title.isNotBlank() || todayEntry.content.isNotBlank())
 
+            val todayTitle = todayEntry?.title?.takeIf { it.isNotBlank() }
             val subtitle = when {
-                hasWrittenToday && !todayEntry?.title.isNullOrBlank() -> todayEntry!!.title
+                hasWrittenToday && todayTitle != null -> todayTitle
                 hasWrittenToday -> context.getString(R.string.widget_diary_written_today)
                 else -> context.getString(R.string.widget_diary_weekly_prompt)
             }

@@ -124,8 +124,7 @@ fun ReminderColorPickerRow(
                     .size(30.dp)
                     .clip(CircleShape)
                     .background(
-                        if (isCustom && selectedColorArgb != null) Color(selectedColorArgb)
-                        else colors.sakuraSoft,
+                        if (isCustom) Color(selectedColorArgb) else colors.sakuraSoft,
                     )
                     .border(
                         width = if (isCustom) 2.5.dp else 1.dp,

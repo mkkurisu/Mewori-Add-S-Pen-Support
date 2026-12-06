@@ -143,6 +143,17 @@ fun DiaryEntryScreen(
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
 
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (isRecording) {
+            voiceRecorder.stopAndRelease()
+            isRecording = false
+        }
+        if (playingVoiceNoteId != null) {
+            voicePlayer.stop()
+            playingVoiceNoteId = null
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             voiceRecorder.stopAndRelease()
@@ -315,16 +326,24 @@ fun DiaryEntryScreen(
     val latestMood by rememberUpdatedState(localMood)
     val latestHasEdits by rememberUpdatedState(hasLocalEdits)
 
+    var showDeleteEntryDialog by remember { mutableStateOf(false) }
+
     LaunchedEffect(pageKey, localTitle, localContent, localMood) {
         if (!hasLocalEdits) return@LaunchedEffect
         delay(350L)
-        viewModel.onSaveEntry(localTitle, localContent, localMood)
+        viewModel.onSaveEntry(localTitle, localContent, localMood, targetEpochDay = pageKey)
+    }
+
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (latestHasEdits) {
+            viewModel.onSaveEntry(latestTitle, latestContent, latestMood, targetEpochDay = pageKey)
+        }
     }
 
     DisposableEffect(pageKey) {
         onDispose {
             if (latestHasEdits) {
-                viewModel.onSaveEntry(latestTitle, latestContent, latestMood)
+                viewModel.onSaveEntry(latestTitle, latestContent, latestMood, targetEpochDay = pageKey)
             }
         }
     }
@@ -381,13 +400,7 @@ fun DiaryEntryScreen(
                     }
                     if (uiState.hasPersistedEntry) {
                         IconButton(
-                            onClick = {
-                                hasLocalEdits = false
-                                localTitle = ""
-                                localContent = ""
-                                localMood = null
-                                viewModel.onDeleteEntry()
-                            },
+                            onClick = { showDeleteEntryDialog = true },
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.DeleteOutline,
@@ -429,8 +442,11 @@ fun DiaryEntryScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 32.dp),
+                .verticalScroll(
+                    state = rememberScrollState(),
+                    enabled = !isEditingStickers,
+                )
+                .padding(bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
@@ -972,6 +988,50 @@ fun DiaryEntryScreen(
                 isEditingStickers = true
             },
             onDismiss = { showStickerSheet = false },
+        )
+    }
+
+    if (showDeleteEntryDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showDeleteEntryDialog = false },
+            containerColor = colors.paperSurface,
+            title = {
+                Text(
+                    text = stringResource(id = R.string.diary_delete_confirm_title),
+                    color = colors.inkPrimary,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(id = R.string.diary_delete_confirm_message),
+                    color = colors.inkSecondary,
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showDeleteEntryDialog = false
+                        hasLocalEdits = false
+                        localTitle = ""
+                        localContent = ""
+                        localMood = null
+                        viewModel.onDeleteEntry()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.action_delete),
+                        color = colors.alarmCoral,
+                    )
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showDeleteEntryDialog = false }) {
+                    Text(
+                        text = stringResource(id = R.string.action_cancel),
+                        color = colors.inkSecondary,
+                    )
+                }
+            },
         )
     }
 
