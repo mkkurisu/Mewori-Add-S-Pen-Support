@@ -10,6 +10,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,11 +56,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -72,6 +80,7 @@ import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
+import com.mewori.app.data.local.datastore.DiaryPaperStyle
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
@@ -460,15 +469,69 @@ fun DiaryEntryScreen(
                 )
             }
 
+            val diaryDensity = LocalDensity.current
+            val diaryPaperStyle = uiState.diaryPaperStyle
+            val diaryStepDp = when (diaryPaperStyle) {
+                DiaryPaperStyle.LINED -> 34.dp
+                DiaryPaperStyle.DOTTED -> 28.dp
+                DiaryPaperStyle.PLAIN -> 24.dp
+            }
+            val diaryLineHeightSp = with(diaryDensity) { diaryStepDp.toSp() }
+            val diaryAlignedStyle = MaterialTheme.typography.bodyLarge.copy(
+                fontFamily = activeFontFamily,
+                color = colors.inkPrimary,
+                lineHeight = diaryLineHeightSp,
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Bottom,
+                    trim = LineHeightStyle.Trim.None,
+                ),
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            )
+            var diaryTextLayout by remember(uiState.epochDay, diaryPaperStyle) {
+                mutableStateOf<TextLayoutResult?>(null)
+            }
+            val nextDiaryPaperStyle = when (diaryPaperStyle) {
+                DiaryPaperStyle.LINED -> DiaryPaperStyle.DOTTED
+                DiaryPaperStyle.DOTTED -> DiaryPaperStyle.PLAIN
+                DiaryPaperStyle.PLAIN -> DiaryPaperStyle.LINED
+            }
+            val diaryPaperStyleLabel = when (diaryPaperStyle) {
+                DiaryPaperStyle.LINED -> stringResource(id = R.string.diary_paper_lined)
+                DiaryPaperStyle.DOTTED -> stringResource(id = R.string.diary_paper_dotted)
+                DiaryPaperStyle.PLAIN -> stringResource(id = R.string.diary_paper_plain)
+            }
+
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,
-                color = colors.paperSurface,
-                border = BorderStroke(1.dp, colors.paperLine),
+                color = colors.notebookPaper,
+                border = BorderStroke(1.1.dp, colors.notebookBorder),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
                 Box(modifier = Modifier.fillMaxWidth()) {
+                    // Subtle top-right bookmark ribbon echoing Mewori's notebook identity
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(end = 18.dp)
+                            .size(width = 20.dp, height = 28.dp)
+                            .drawBehind {
+                                val ribbon = Path().apply {
+                                    moveTo(0f, 0f)
+                                    lineTo(size.width, 0f)
+                                    lineTo(size.width, size.height)
+                                    lineTo(size.width / 2f, size.height * 0.76f)
+                                    lineTo(0f, size.height)
+                                    close()
+                                }
+                                drawPath(
+                                    path = ribbon,
+                                    color = colors.sakuraDeep.copy(alpha = 0.82f),
+                                )
+                            },
+                    )
+
                     if (uiState.showCornerCat) {
                         BlackCatCornerSticker(
                             modifier = Modifier
@@ -480,49 +543,127 @@ fun DiaryEntryScreen(
 
                     Column(
                         modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            if (localTitle.isEmpty()) {
-                                Text(
-                                    text = stringResource(id = R.string.diary_title_hint),
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = 28.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (localTitle.isEmpty()) {
+                                    Text(
+                                        text = stringResource(id = R.string.diary_title_hint),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = activeFontFamily,
+                                        ),
+                                        color = colors.inkMuted,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = localTitle,
+                                    onValueChange = {
+                                        hasLocalEdits = true
+                                        localTitle = it
+                                    },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = activeFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
                                     ),
-                                    color = colors.inkMuted,
+                                    cursorBrush = SolidColor(colors.sakuraDeep),
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
-                            BasicTextField(
-                                value = localTitle,
-                                onValueChange = {
-                                    hasLocalEdits = true
-                                    localTitle = it
-                                },
-                                singleLine = true,
-                                textStyle = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = activeFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.inkPrimary,
-                                ),
-                                cursorBrush = SolidColor(colors.sakuraDeep),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = colors.sakuraSoft.copy(alpha = 0.72f),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
+                                        viewModel.onDiaryPaperStyleChange(nextDiaryPaperStyle)
+                                    },
+                            ) {
+                                Text(
+                                    text = diaryPaperStyleLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Medium,
+                                    ),
+                                    color = colors.sakuraDeep,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                )
+                            }
                         }
 
-                        HorizontalDivider(color = colors.paperLine)
+                        HorizontalDivider(color = colors.notebookRule)
 
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 210.dp),
+                                .heightIn(min = 238.dp)
+                                .drawBehind {
+                                    if (diaryPaperStyle == DiaryPaperStyle.PLAIN) return@drawBehind
+                                    val stepPx = diaryStepDp.toPx()
+                                    val baselineGapPx = 3.dp.toPx()
+                                    val strokePx = 1.dp.toPx()
+                                    val layout = diaryTextLayout
+
+                                    val lineYs = mutableListOf<Float>()
+                                    if (layout != null && layout.lineCount > 0) {
+                                        for (i in 0 until layout.lineCount) {
+                                            lineYs += layout.getLineBaseline(i) + baselineGapPx
+                                        }
+                                        var nextY = lineYs.last() + stepPx
+                                        while (nextY < size.height) {
+                                            lineYs += nextY
+                                            nextY += stepPx
+                                        }
+                                    } else {
+                                        var y = stepPx
+                                        while (y < size.height) {
+                                            lineYs += y
+                                            y += stepPx
+                                        }
+                                    }
+
+                                    when (diaryPaperStyle) {
+                                        DiaryPaperStyle.LINED -> {
+                                            lineYs.forEach { y ->
+                                                drawLine(
+                                                    color = colors.notebookRule,
+                                                    start = Offset(0f, y),
+                                                    end = Offset(size.width, y),
+                                                    strokeWidth = strokePx,
+                                                )
+                                            }
+                                        }
+                                        DiaryPaperStyle.DOTTED -> {
+                                            val dotRadius = 1.4.dp.toPx()
+                                            lineYs.forEach { y ->
+                                                var x = stepPx * 0.5f
+                                                while (x < size.width) {
+                                                    drawCircle(
+                                                        color = colors.notebookRule,
+                                                        radius = dotRadius,
+                                                        center = Offset(x, y),
+                                                    )
+                                                    x += stepPx
+                                                }
+                                            }
+                                        }
+                                        DiaryPaperStyle.PLAIN -> Unit
+                                    }
+                                },
                         ) {
                             if (localContent.isEmpty()) {
                                 Text(
                                     text = stringResource(id = R.string.diary_content_hint),
-                                    style = MaterialTheme.typography.bodyLarge.copy(
-                                        fontFamily = activeFontFamily,
-                                    ),
-                                    color = colors.inkMuted,
+                                    style = diaryAlignedStyle.copy(color = colors.inkMuted),
                                 )
                             }
                             BasicTextField(
@@ -531,14 +672,12 @@ fun DiaryEntryScreen(
                                     hasLocalEdits = true
                                     localContent = it
                                 },
-                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = activeFontFamily,
-                                    color = colors.inkPrimary,
-                                ),
+                                textStyle = diaryAlignedStyle,
                                 cursorBrush = SolidColor(colors.sakuraDeep),
+                                onTextLayout = { layout -> diaryTextLayout = layout },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 210.dp),
+                                    .heightIn(min = 238.dp),
                             )
                         }
 

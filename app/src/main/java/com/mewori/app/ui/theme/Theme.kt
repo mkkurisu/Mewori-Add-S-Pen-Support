@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mewori.app.data.local.datastore.AppColorTheme
+import com.mewori.app.data.local.datastore.PaperToneMode
 
 @Immutable
 data class MeworiExtendedColors(
@@ -32,6 +33,10 @@ data class MeworiExtendedColors(
     val paperElevated: Color,
     val paperLine: Color,
     val paperMarginPink: Color,
+    val notebookPaper: Color,
+    val notebookRule: Color,
+    val notebookMargin: Color,
+    val notebookBorder: Color,
     val sakuraPink: Color,
     val sakuraSoft: Color,
     val sakuraDeep: Color,
@@ -55,6 +60,10 @@ val MeworiPalette = MeworiExtendedColors(
     paperElevated = Color(0xFFFFFBF5),
     paperLine = Color(0xFFE7D6C4),
     paperMarginPink = Color(0xFFF0B4C2),
+    notebookPaper = Color(0xFFFFF7EB),
+    notebookRule = Color(0xFFE6D6C4),
+    notebookMargin = Color(0xFFF0B4C2),
+    notebookBorder = Color(0xFFE4D3BF),
     sakuraPink = Color(0xFFF4A8BC),
     sakuraSoft = Color(0xFFFDE2EA),
     sakuraDeep = Color(0xFFD67A95),
@@ -78,6 +87,10 @@ val MeworiDarkPalette = MeworiExtendedColors(
     paperElevated = Color(0xFF2F282A),
     paperLine = Color(0xFF3A3134),
     paperMarginPink = Color(0xFF7D4B5A),
+    notebookPaper = Color(0xFF1F1B1A),
+    notebookRule = Color(0xFF342E2C),
+    notebookMargin = Color(0xFF7D4B5A),
+    notebookBorder = Color(0xFF3B3234),
     sakuraPink = Color(0xFFE99CB2),
     sakuraSoft = Color(0xFF422A33),
     sakuraDeep = Color(0xFFF2A4BA),
@@ -377,6 +390,7 @@ private fun presetSeedFor(colorTheme: AppColorTheme): MaterialPaletteSeed? = whe
 private fun ColorScheme.toMeworiExtendedColors(
     darkTheme: Boolean,
     amoledBlack: Boolean = false,
+    paperToneMode: PaperToneMode = PaperToneMode.CLASSIC_NOTEBOOK,
 ): MeworiExtendedColors {
     val base = if (darkTheme) MeworiDarkPalette else MeworiPalette
     val bg = if (darkTheme && amoledBlack) Color.Black else background
@@ -387,12 +401,36 @@ private fun ColorScheme.toMeworiExtendedColors(
         else -> lerp(surf, Color.White, 0.45f)
     }
     val line = if (darkTheme && amoledBlack) lerp(Color(0xFF242024), primary, 0.14f) else outlineVariant
+    val classicMode = paperToneMode == PaperToneMode.CLASSIC_NOTEBOOK
+    val notebookPaper = when {
+        classicMode && darkTheme && amoledBlack -> Color(0xFF0B0B0D)
+        classicMode && darkTheme -> lerp(Color(0xFF1F1B1A), primary, 0.03f)
+        classicMode -> lerp(Color(0xFFFFF7EB), primary, 0.025f)
+        else -> bg
+    }
+    val notebookRule = when {
+        classicMode && darkTheme && amoledBlack -> Color(0xFF1F2024)
+        classicMode && darkTheme -> Color(0xFF342E2C)
+        classicMode -> Color(0xFFE5D6C3)
+        else -> line
+    }
+    val notebookMargin = lerp(primary, notebookPaper, if (darkTheme) 0.45f else 0.42f)
+    val notebookBorder = when {
+        classicMode && darkTheme && amoledBlack -> lerp(Color(0xFF232227), primary, 0.14f)
+        classicMode && darkTheme -> lerp(Color(0xFF393232), primary, 0.12f)
+        classicMode -> lerp(Color(0xFFE3D4C0), primary, 0.14f)
+        else -> outline
+    }
     return base.copy(
         paperCream = bg,
         paperSurface = surf,
         paperElevated = elevated,
         paperLine = line,
         paperMarginPink = lerp(primary, bg, 0.42f),
+        notebookPaper = notebookPaper,
+        notebookRule = notebookRule,
+        notebookMargin = notebookMargin,
+        notebookBorder = notebookBorder,
         sakuraPink = secondary,
         sakuraSoft = primaryContainer,
         sakuraDeep = primary,
@@ -402,9 +440,9 @@ private fun ColorScheme.toMeworiExtendedColors(
         inkMuted = onSurfaceVariant.copy(alpha = 0.72f),
         softLavender = tertiaryContainer,
         softMint = secondaryContainer,
-        templateSakuraPaper = lerp(bg, primaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
-        templateLavenderPaper = lerp(bg, tertiaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
-        templateLavenderMargin = lerp(tertiary, bg, 0.35f),
+        templateSakuraPaper = lerp(notebookPaper, primaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
+        templateLavenderPaper = lerp(notebookPaper, tertiaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
+        templateLavenderMargin = lerp(tertiary, notebookPaper, 0.35f),
     )
 }
 
@@ -413,6 +451,7 @@ fun MeworiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     amoledBlack: Boolean = false,
     colorTheme: AppColorTheme = AppColorTheme.SAKURA,
+    paperToneMode: PaperToneMode = PaperToneMode.CLASSIC_NOTEBOOK,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -440,8 +479,8 @@ fun MeworiTheme(
         rawColorScheme
     }
     val extendedColors = when {
-        useDynamicWallpaper || presetSeed != null || useAmoled ->
-            colorScheme.toMeworiExtendedColors(darkTheme, useAmoled)
+        useDynamicWallpaper || presetSeed != null || useAmoled || paperToneMode == PaperToneMode.THEME_MATCHED ->
+            colorScheme.toMeworiExtendedColors(darkTheme, useAmoled, paperToneMode)
         darkTheme -> MeworiDarkPalette
         else -> MeworiPalette
     }

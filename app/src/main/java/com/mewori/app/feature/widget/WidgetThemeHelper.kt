@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.mewori.app.R
 import com.mewori.app.core.util.ThemePrefsCache
 import com.mewori.app.data.local.datastore.AppColorTheme
+import com.mewori.app.data.local.datastore.PaperToneMode
 import com.mewori.app.data.local.datastore.ThemeMode
 
 data class WidgetResolvedColors(
@@ -40,11 +41,12 @@ object WidgetThemeHelper {
         }
 
         val accent = resolveAccentColor(context, cached.colorTheme, isDark)
+        val classicPaper = cached.paperToneMode == PaperToneMode.CLASSIC_NOTEBOOK
         return when {
             isDark && isAmoled -> WidgetResolvedColors(
                 bg = Color.BLACK,
                 border = blend(0xFF2E2A2E.toInt(), accent, 0.32f),
-                cardInner = blend(0xFF0E0C0E.toInt(), accent, 0.06f),
+                cardInner = if (classicPaper) 0xFF0B0B0D.toInt() else blend(0xFF0E0C0E.toInt(), accent, 0.06f),
                 cardBorder = blend(0xFF262226.toInt(), accent, 0.22f),
                 pillBg = blend(0xFF141114.toInt(), accent, 0.26f),
                 accent = accent,
@@ -55,7 +57,7 @@ object WidgetThemeHelper {
             isDark -> WidgetResolvedColors(
                 bg = blend(0xFF1A1618.toInt(), accent, 0.08f),
                 border = blend(0xFF3A3034.toInt(), accent, 0.34f),
-                cardInner = blend(0xFF241E21.toInt(), accent, 0.09f),
+                cardInner = if (classicPaper) blend(0xFF211D1C.toInt(), accent, 0.03f) else blend(0xFF241E21.toInt(), accent, 0.09f),
                 cardBorder = blend(0xFF3E3338.toInt(), accent, 0.22f),
                 pillBg = blend(0xFF292126.toInt(), accent, 0.28f),
                 accent = accent,
@@ -66,7 +68,7 @@ object WidgetThemeHelper {
             else -> WidgetResolvedColors(
                 bg = blend(0xFFFFFBF6.toInt(), accent, 0.065f),
                 border = blend(0xFFEBDCD5.toInt(), accent, 0.45f),
-                cardInner = blend(0xFFFFFFFF.toInt(), accent, 0.035f),
+                cardInner = if (classicPaper) blend(0xFFFFF7EB.toInt(), accent, 0.02f) else blend(0xFFFFFFFF.toInt(), accent, 0.035f),
                 cardBorder = blend(0xFFECE0D6.toInt(), accent, 0.20f),
                 pillBg = blend(0xFFFFFFFF.toInt(), accent, 0.18f),
                 accent = accent,

@@ -33,6 +33,8 @@ class UserPreferencesDataStore @Inject constructor(
         val PAGE_TURN_SOUND_ENABLED = booleanPreferencesKey("page_turn_sound_enabled")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APP_COLOR_THEME = stringPreferencesKey("app_color_theme")
+        val PAPER_TONE_MODE = stringPreferencesKey("paper_tone_mode")
+        val DIARY_PAPER_STYLE = stringPreferencesKey("diary_paper_style")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
@@ -67,8 +69,10 @@ class UserPreferencesDataStore @Inject constructor(
             val legacyDynamic = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false
             val colorTheme = AppColorTheme.fromName(prefs[Keys.APP_COLOR_THEME])
                 ?: if (legacyDynamic) AppColorTheme.WALLPAPER else AppColorTheme.SAKURA
+            val paperToneMode = PaperToneMode.fromName(prefs[Keys.PAPER_TONE_MODE])
+            val diaryPaperStyle = DiaryPaperStyle.fromName(prefs[Keys.DIARY_PAPER_STYLE])
 
-            ThemePrefsCache.save(appContext, themeMode, colorTheme)
+            ThemePrefsCache.save(appContext, themeMode, colorTheme, paperToneMode)
 
             val appLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE])
 
@@ -82,6 +86,8 @@ class UserPreferencesDataStore @Inject constructor(
                 pageTurnSoundEnabled = prefs[Keys.PAGE_TURN_SOUND_ENABLED] ?: true,
                 themeMode = themeMode,
                 colorTheme = colorTheme,
+                paperToneMode = paperToneMode,
+                diaryPaperStyle = diaryPaperStyle,
                 dynamicColorEnabled = colorTheme == AppColorTheme.WALLPAPER,
                 appLanguage = appLanguage,
                 showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
@@ -138,6 +144,15 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[Keys.APP_COLOR_THEME] = colorTheme.name
             prefs[Keys.DYNAMIC_COLOR_ENABLED] = (colorTheme == AppColorTheme.WALLPAPER)
         }
+    }
+
+    suspend fun setPaperToneMode(paperToneMode: PaperToneMode) {
+        ThemePrefsCache.savePaperToneMode(appContext, paperToneMode)
+        dataStore.edit { prefs -> prefs[Keys.PAPER_TONE_MODE] = paperToneMode.name }
+    }
+
+    suspend fun setDiaryPaperStyle(style: DiaryPaperStyle) {
+        dataStore.edit { prefs -> prefs[Keys.DIARY_PAPER_STYLE] = style.name }
     }
 
     suspend fun setDynamicColorEnabled(enabled: Boolean) {

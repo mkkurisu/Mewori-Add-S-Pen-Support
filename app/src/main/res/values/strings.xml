@@ -389,4 +389,11 @@
     <string name="repeat_weekdays">Weekdays</string>
     <string name="repeat_weekends">Weekends</string>
     <string name="special_day_select_weekdays_hint">Choose repeat days</string>
+    <string name="settings_paper_tone_title">Notebook Paper Tone</string>
+    <string name="settings_paper_tone_desc">Keep classic warm notebook paper under any color theme, or tint paper to match the theme.</string>
+    <string name="settings_paper_tone_classic">Classic Notebook</string>
+    <string name="settings_paper_tone_themed">Theme Matched</string>
+    <string name="diary_paper_lined">Lined</string>
+    <string name="diary_paper_dotted">Dotted</string>
+    <string name="diary_paper_plain">Plain</string>
 </resources>

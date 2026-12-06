@@ -77,6 +77,7 @@ import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.data.local.datastore.AppColorTheme
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
+import com.mewori.app.data.local.datastore.PaperToneMode
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.feature.settings.components.ColorSpectrumDialog
@@ -289,6 +290,38 @@ fun SettingsScreen(
                                 colors = chipColors,
                             )
                         }
+                    }
+                }
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_paper_tone_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_paper_tone_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FilterChip(
+                            selected = prefs.paperToneMode == PaperToneMode.CLASSIC_NOTEBOOK,
+                            onClick = { viewModel.onPaperToneModeChange(PaperToneMode.CLASSIC_NOTEBOOK) },
+                            label = { Text(text = stringResource(id = R.string.settings_paper_tone_classic)) },
+                            colors = chipColors,
+                        )
+                        FilterChip(
+                            selected = prefs.paperToneMode == PaperToneMode.THEME_MATCHED,
+                            onClick = { viewModel.onPaperToneModeChange(PaperToneMode.THEME_MATCHED) },
+                            label = { Text(text = stringResource(id = R.string.settings_paper_tone_themed)) },
+                            colors = chipColors,
+                        )
                     }
                 }
 

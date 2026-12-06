@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
         val initialPrefs = UserPreferences(
             themeMode = cachedTheme.themeMode,
             colorTheme = cachedTheme.colorTheme,
+            paperToneMode = cachedTheme.paperToneMode,
         )
         val systemDarkNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
@@ -143,6 +144,7 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 amoledBlack = amoledBlack,
                 colorTheme = prefs.colorTheme,
+                paperToneMode = prefs.paperToneMode,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     MeworiNavHost(

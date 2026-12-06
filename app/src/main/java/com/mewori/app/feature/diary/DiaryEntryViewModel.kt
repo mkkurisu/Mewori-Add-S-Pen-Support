@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.mewori.app.core.navigation.DiaryEntryRoute
+import com.mewori.app.data.local.datastore.DiaryPaperStyle
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DiaryEntry
@@ -49,6 +50,7 @@ data class DiaryEntryUiState(
     val linkableEntries: List<DiaryEntry> = emptyList(),
     val hasPersistedEntry: Boolean = false,
     val defaultFontAssetName: String? = null,
+    val diaryPaperStyle: DiaryPaperStyle = DiaryPaperStyle.LINED,
     val showCornerCat: Boolean = true,
     val pageTurnSoundEnabled: Boolean = true,
     val isLoading: Boolean = true,
@@ -59,6 +61,7 @@ private data class DiaryCoreBundle(
     val allMedia: List<MediaAttachment>,
     val allVoices: List<VoiceNoteItem>,
     val defaultFontAssetName: String?,
+    val diaryPaperStyle: DiaryPaperStyle,
     val showCornerCat: Boolean,
     val pageTurnSoundEnabled: Boolean,
 )
@@ -90,6 +93,7 @@ class DiaryEntryViewModel @Inject constructor(
                     allMedia = allMedia,
                     allVoices = allVoices,
                     defaultFontAssetName = prefs.defaultFontAssetName,
+                    diaryPaperStyle = prefs.diaryPaperStyle,
                     showCornerCat = prefs.showCornerCat,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
                 )
@@ -142,6 +146,7 @@ class DiaryEntryViewModel @Inject constructor(
                     linkableEntries = linkable,
                     hasPersistedEntry = core.persisted != null,
                     defaultFontAssetName = core.defaultFontAssetName,
+                    diaryPaperStyle = core.diaryPaperStyle,
                     showCornerCat = core.showCornerCat,
                     pageTurnSoundEnabled = core.pageTurnSoundEnabled,
                     isLoading = false,
@@ -251,6 +256,12 @@ class DiaryEntryViewModel @Inject constructor(
                     durationMillis = durationMillis,
                 ),
             )
+        }
+    }
+
+    fun onDiaryPaperStyleChange(style: DiaryPaperStyle) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setDiaryPaperStyle(style)
         }
     }
 

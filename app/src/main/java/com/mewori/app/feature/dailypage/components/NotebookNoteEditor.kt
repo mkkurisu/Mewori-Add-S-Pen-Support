@@ -171,7 +171,7 @@ fun NotebookNoteEditor(
                         PageTemplate.CREAM_LINED -> {
                             lineYs.forEach { y ->
                                 drawLine(
-                                    color = colors.paperLine,
+                                    color = colors.notebookRule,
                                     start = Offset(0f, y),
                                     end = Offset(size.width, y),
                                     strokeWidth = strokePx,
@@ -209,7 +209,7 @@ fun NotebookNoteEditor(
                                 var x = stepPx
                                 while (x < size.width) {
                                     drawCircle(
-                                        color = colors.paperLine,
+                                        color = colors.notebookRule,
                                         radius = dotRadius,
                                         center = Offset(x, y),
                                     )

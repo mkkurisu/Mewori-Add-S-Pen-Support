@@ -73,7 +73,7 @@ fun NotebookPaperSurface(
         PageTemplate.CREAM_LINED,
         PageTemplate.CREAM_DOTTED,
         PageTemplate.PASTEL_GRID,
-        -> colors.paperCream
+        -> colors.notebookPaper
         PageTemplate.SAKURA_BLOSSOM -> colors.templateSakuraPaper
         PageTemplate.LAVENDER_LINED -> colors.templateLavenderPaper
     }
@@ -122,7 +122,7 @@ fun NotebookPaperSurface(
                                 var y = lineSpacingPx
                                 while (y < size.height) {
                                     drawLine(
-                                        color = colors.paperLine,
+                                        color = colors.notebookRule,
                                         start = Offset(0f, y),
                                         end = Offset(size.width, y),
                                         strokeWidth = strokePx,
@@ -131,7 +131,7 @@ fun NotebookPaperSurface(
                                 }
                             }
                             drawLine(
-                                color = colors.paperMarginPink,
+                                color = colors.notebookMargin,
                                 start = Offset(marginX, 0f),
                                 end = Offset(marginX, size.height),
                                 strokeWidth = 1.4.dp.toPx(),
@@ -147,7 +147,7 @@ fun NotebookPaperSurface(
                                     var x = dotStep
                                     while (x < size.width) {
                                         drawCircle(
-                                            color = colors.paperLine,
+                                            color = colors.notebookRule,
                                             radius = dotRadius,
                                             center = Offset(x, y),
                                         )

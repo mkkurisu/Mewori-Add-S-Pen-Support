@@ -389,4 +389,11 @@
     <string name="repeat_weekdays">Hafta içi</string>
     <string name="repeat_weekends">Hafta sonu</string>
     <string name="special_day_select_weekdays_hint">Tekrar günlerini seç</string>
+    <string name="settings_paper_tone_title">Defter Kağıt Tonu</string>
+    <string name="settings_paper_tone_desc">Hangi temayı seçersen seç klasik defter kağıdı hissini koru ya da kağıdı tema rengine uyarla.</string>
+    <string name="settings_paper_tone_classic">Klasik Defter</string>
+    <string name="settings_paper_tone_themed">Temaya Uyumlu</string>
+    <string name="diary_paper_lined">Çizgili</string>
+    <string name="diary_paper_dotted">Noktalı</string>
+    <string name="diary_paper_plain">Sade</string>
 </resources>

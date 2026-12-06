@@ -16,6 +16,31 @@ enum class ThemeMode {
     AMOLED,
 }
 
+enum class PaperToneMode {
+    CLASSIC_NOTEBOOK,
+    THEME_MATCHED;
+
+    companion object {
+        fun fromName(raw: String?): PaperToneMode {
+            if (raw.isNullOrBlank()) return CLASSIC_NOTEBOOK
+            return entries.firstOrNull { it.name == raw } ?: CLASSIC_NOTEBOOK
+        }
+    }
+}
+
+enum class DiaryPaperStyle {
+    LINED,
+    DOTTED,
+    PLAIN;
+
+    companion object {
+        fun fromName(raw: String?): DiaryPaperStyle {
+            if (raw.isNullOrBlank()) return LINED
+            return entries.firstOrNull { it.name == raw } ?: LINED
+        }
+    }
+}
+
 enum class AppColorTheme(
     @StringRes val labelRes: Int,
     val previewColorArgb: Long,
@@ -59,6 +84,8 @@ data class UserPreferences(
     val pageTurnSoundEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val colorTheme: AppColorTheme = AppColorTheme.SAKURA,
+    val paperToneMode: PaperToneMode = PaperToneMode.CLASSIC_NOTEBOOK,
+    val diaryPaperStyle: DiaryPaperStyle = DiaryPaperStyle.LINED,
     val dynamicColorEnabled: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showCornerCat: Boolean = true,

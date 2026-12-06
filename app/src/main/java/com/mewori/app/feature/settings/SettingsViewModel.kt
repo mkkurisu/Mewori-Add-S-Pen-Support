@@ -8,6 +8,7 @@ import com.mewori.app.core.util.BackupManager
 import com.mewori.app.data.local.datastore.AppColorTheme
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
+import com.mewori.app.data.local.datastore.PaperToneMode
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
@@ -59,6 +60,13 @@ class SettingsViewModel @Inject constructor(
     fun onColorThemeChange(colorTheme: AppColorTheme) {
         viewModelScope.launch {
             userPreferencesDataStore.setColorTheme(colorTheme)
+            MeworiWidgetProvider.requestUpdate(appContext)
+        }
+    }
+
+    fun onPaperToneModeChange(paperToneMode: PaperToneMode) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPaperToneMode(paperToneMode)
             MeworiWidgetProvider.requestUpdate(appContext)
         }
     }

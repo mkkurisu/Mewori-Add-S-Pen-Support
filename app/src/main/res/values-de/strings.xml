@@ -389,4 +389,11 @@
     <string name="repeat_weekdays">Werktags</string>
     <string name="repeat_weekends">Wochenende</string>
     <string name="special_day_select_weekdays_hint">Wochentage wählen</string>
+    <string name="settings_paper_tone_title">Notizbuch-Papierton</string>
+    <string name="settings_paper_tone_desc">Behalte klassisches warmes Papier bei jedem Farbthema bei oder färbe das Papier passend zum Thema.</string>
+    <string name="settings_paper_tone_classic">Klassisches Notizbuch</string>
+    <string name="settings_paper_tone_themed">Themenfarben</string>
+    <string name="diary_paper_lined">Liniert</string>
+    <string name="diary_paper_dotted">Gepunktet</string>
+    <string name="diary_paper_plain">Blanko</string>
 </resources>

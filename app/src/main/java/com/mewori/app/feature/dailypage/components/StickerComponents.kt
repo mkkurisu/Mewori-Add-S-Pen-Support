@@ -46,11 +46,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -169,12 +173,20 @@ fun StickerCanvasLayer(
             val asset = StickerCatalog.findById(placed.stickerId) ?: return@forEach
             val isSelected = isEditable && selectedStickerId == placed.id
 
-            var normX by remember(placed.id, placed.normalizedX) { mutableFloatStateOf(placed.normalizedX) }
-            var normY by remember(placed.id, placed.normalizedY) { mutableFloatStateOf(placed.normalizedY) }
-            var scale by remember(placed.id, placed.scale) { mutableFloatStateOf(placed.scale) }
-            var rotation by remember(placed.id, placed.rotationDegrees) {
-                mutableFloatStateOf(placed.rotationDegrees)
+            var normX by remember(placed.id) { mutableFloatStateOf(placed.normalizedX) }
+            var normY by remember(placed.id) { mutableFloatStateOf(placed.normalizedY) }
+            var scale by remember(placed.id) { mutableFloatStateOf(placed.scale) }
+            var rotation by remember(placed.id) { mutableFloatStateOf(placed.rotationDegrees) }
+
+            LaunchedEffect(placed.normalizedX, placed.normalizedY, placed.scale, placed.rotationDegrees) {
+                normX = placed.normalizedX
+                normY = placed.normalizedY
+                scale = placed.scale
+                rotation = placed.rotationDegrees
             }
+
+            val latestPlaced by rememberUpdatedState(placed)
+            val latestOnStickerTransformed by rememberUpdatedState(onStickerTransformed)
 
             val offsetX = (normX * containerW - halfBasePx).roundToInt()
             val offsetY = (normY * containerH - halfBasePx).roundToInt()
@@ -210,15 +222,20 @@ fun StickerCanvasLayer(
                                         },
                                     )
                                 }
-                                .pointerInput(placed.id, placed.flipX, containerW, containerH) {
+                                .pointerInput(placed.id, containerW, containerH) {
                                     detectTransformGestures { _, pan, zoom, rotationChange ->
                                         selectedStickerId = placed.id
-                                        normX = (normX + pan.x / containerW).coerceIn(0.05f, 0.95f)
-                                        normY = (normY + pan.y / containerH).coerceIn(0.05f, 0.95f)
+                                        val rad = Math.toRadians(rotation.toDouble())
+                                        val cosR = cos(rad).toFloat()
+                                        val sinR = sin(rad).toFloat()
+                                        val parentPanX = (pan.x * cosR - pan.y * sinR) * scale
+                                        val parentPanY = (pan.x * sinR + pan.y * cosR) * scale
+                                        normX = (normX + parentPanX / containerW).coerceIn(0.05f, 0.95f)
+                                        normY = (normY + parentPanY / containerH).coerceIn(0.05f, 0.95f)
                                         scale = (scale * zoom).coerceIn(0.45f, 2.5f)
                                         rotation = normalizeAngle(rotation + rotationChange)
-                                        onStickerTransformed(
-                                            placed.copy(
+                                        latestOnStickerTransformed(
+                                            latestPlaced.copy(
                                                 normalizedX = normX,
                                                 normalizedY = normY,
                                                 scale = scale,
