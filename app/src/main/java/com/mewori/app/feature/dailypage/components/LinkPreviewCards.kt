@@ -1,7 +1,5 @@
 package com.mewori.app.feature.dailypage.components
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
+import com.mewori.app.core.util.CustomTabLauncher
 import com.mewori.app.core.util.LinkPreviewData
 import com.mewori.app.core.util.LinkPreviewFetcher
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -73,6 +73,7 @@ private fun LinkPreviewCardItem(
     allowNetworkFetch: Boolean,
 ) {
     val colors = MeworiThemeTokens.colors
+    val isDarkTheme = MeworiThemeTokens.isDarkTheme
     val context = LocalContext.current
 
     val preview by produceState<LinkPreviewData?>(initialValue = null, url, allowNetworkFetch) {
@@ -89,9 +90,12 @@ private fun LinkPreviewCardItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(data.url)))
-                }
+                CustomTabLauncher.openUrl(
+                    context = context,
+                    url = data.url,
+                    toolbarColor = colors.paperSurface.toArgb(),
+                    isDarkTheme = isDarkTheme,
+                )
             },
     ) {
         Row(

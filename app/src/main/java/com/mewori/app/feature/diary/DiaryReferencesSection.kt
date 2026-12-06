@@ -17,12 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,9 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
-import com.mewori.app.domain.model.DiaryEntry
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -269,9 +275,11 @@ private fun DiaryReferenceCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DiaryReferencePickerDialog(
-    linkableEntries: List<DiaryEntry>,
+    currentEpochDay: Long,
+    linkableDays: List<LinkableDayItem>,
     alreadyLinkedEpochDays: Set<Long>,
     onConfirm: (targetEpochDay: Long, note: String) -> Unit,
     onDismiss: () -> Unit,
@@ -281,20 +289,42 @@ internal fun DiaryReferencePickerDialog(
     val dateFormatter = remember(currentLocale) {
         DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
     }
+    val fullDateFormatter = remember(currentLocale) {
+        DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", currentLocale)
+    }
+    val dotDateFormatter = remember { DateTimeFormatter.ofPattern("dd.MM.yyyy") }
+    val shortDotDateFormatter = remember { DateTimeFormatter.ofPattern("d.M.yyyy") }
+    val slashDateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedEpochDay by remember { mutableStateOf<Long?>(null) }
     var noteText by remember { mutableStateOf("") }
+    var showDatePicker by remember { mutableStateOf(false) }
 
-    val availableEntries = remember(linkableEntries, alreadyLinkedEpochDays, searchQuery, dateFormatter) {
-        val needle = searchQuery.trim()
-        linkableEntries.filter { entry ->
-            if (entry.epochDay in alreadyLinkedEpochDays) return@filter false
+    val availableDays = remember(
+        linkableDays,
+        alreadyLinkedEpochDays,
+        searchQuery,
+        dateFormatter,
+        fullDateFormatter,
+        currentLocale,
+    ) {
+        val needle = searchQuery.trim().lowercase(currentLocale)
+        linkableDays.filter { item ->
+            if (item.epochDay in alreadyLinkedEpochDays) return@filter false
             if (needle.isEmpty()) return@filter true
-            val formattedDate = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter)
-            entry.title.contains(needle, ignoreCase = true) ||
-                entry.content.contains(needle, ignoreCase = true) ||
-                formattedDate.contains(needle, ignoreCase = true)
+            val localDate = LocalDate.ofEpochDay(item.epochDay)
+            val dateCandidates = listOf(
+                localDate.format(dateFormatter),
+                localDate.format(fullDateFormatter),
+                localDate.format(dotDateFormatter),
+                localDate.format(shortDotDateFormatter),
+                localDate.format(slashDateFormatter),
+                localDate.toString(),
+            )
+            item.title.lowercase(currentLocale).contains(needle) ||
+                item.snippet.lowercase(currentLocale).contains(needle) ||
+                dateCandidates.any { it.lowercase(currentLocale).contains(needle) }
         }
     }
 
@@ -330,7 +360,31 @@ internal fun DiaryReferencePickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (availableEntries.isEmpty()) {
+                OutlinedButton(
+                    onClick = { showDatePicker = true },
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, colors.sakuraPink),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarToday,
+                        contentDescription = null,
+                        tint = colors.sakuraDeep,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(
+                        text = if (selectedEpochDay != null && availableDays.none { it.epochDay == selectedEpochDay }) {
+                            LocalDate.ofEpochDay(selectedEpochDay!!).format(dateFormatter)
+                        } else {
+                            stringResource(id = R.string.diary_references_pick_date)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.sakuraDeep,
+                    )
+                }
+
+                if (availableDays.isEmpty()) {
                     Text(
                         text = stringResource(id = R.string.diary_references_no_entries),
                         style = MaterialTheme.typography.bodySmall,
@@ -341,19 +395,24 @@ internal fun DiaryReferencePickerDialog(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 220.dp),
+                            .heightIn(max = 200.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         items(
-                            items = availableEntries,
+                            items = availableDays,
                             key = { it.epochDay },
-                        ) { entry ->
-                            val isSelected = selectedEpochDay == entry.epochDay
-                            val dateLabel = LocalDate.ofEpochDay(entry.epochDay).format(dateFormatter)
+                        ) { item ->
+                            val isSelected = selectedEpochDay == item.epochDay
+                            val dateLabel = LocalDate.ofEpochDay(item.epochDay).format(dateFormatter)
                             val fallbackTitle = stringResource(id = R.string.diary_untitled)
-                            val previewTitle = entry.title.ifBlank {
-                                entry.content.lineSequence().firstOrNull { it.isNotBlank() }?.take(50)
+                            val previewTitle = item.title.ifBlank {
+                                item.snippet.lineSequence().firstOrNull { it.isNotBlank() }?.take(50)
                                     ?: fallbackTitle
+                            }
+                            val sourceLabel = if (item.hasDiaryEntry) {
+                                stringResource(id = R.string.diary_references_source_diary)
+                            } else {
+                                stringResource(id = R.string.diary_references_source_planner)
                             }
 
                             Surface(
@@ -365,7 +424,7 @@ internal fun DiaryReferencePickerDialog(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { selectedEpochDay = entry.epochDay },
+                                    .clickable { selectedEpochDay = item.epochDay },
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -382,7 +441,12 @@ internal fun DiaryReferencePickerDialog(
                                             ),
                                             color = colors.sakuraDeep,
                                         )
-                                        entry.mood?.let { mood ->
+                                        Text(
+                                            text = sourceLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.inkMuted,
+                                        )
+                                        item.mood?.let { mood ->
                                             Text(text = mood.emoji, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
@@ -418,7 +482,9 @@ internal fun DiaryReferencePickerDialog(
                     val target = selectedEpochDay ?: return@Button
                     onConfirm(target, noteText)
                 },
-                enabled = selectedEpochDay != null,
+                enabled = selectedEpochDay != null &&
+                    selectedEpochDay != currentEpochDay &&
+                    selectedEpochDay !in alreadyLinkedEpochDays,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.sakuraDeep,
                     contentColor = colors.paperElevated,
@@ -433,4 +499,41 @@ internal fun DiaryReferencePickerDialog(
             }
         },
     )
+
+    if (showDatePicker) {
+        val initialMillis = LocalDate.ofEpochDay(selectedEpochDay ?: currentEpochDay)
+            .atStartOfDay(ZoneOffset.UTC)
+            .toInstant()
+            .toEpochMilli()
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val pickedMillis = datePickerState.selectedDateMillis
+                        if (pickedMillis != null) {
+                            val pickedDay = Instant.ofEpochMilli(pickedMillis)
+                                .atZone(ZoneOffset.UTC)
+                                .toLocalDate()
+                                .toEpochDay()
+                            if (pickedDay != currentEpochDay && pickedDay !in alreadyLinkedEpochDays) {
+                                selectedEpochDay = pickedDay
+                            }
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text(text = stringResource(id = R.string.action_ok), color = colors.sakuraDeep)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(text = stringResource(id = R.string.action_cancel), color = colors.inkSecondary)
+                }
+            },
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 }

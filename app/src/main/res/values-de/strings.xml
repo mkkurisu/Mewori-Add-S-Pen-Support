@@ -519,6 +519,9 @@
     <string name="diary_references_no_entries">Keine anderen Tagebucheinträge zum Verknüpfen gefunden.</string>
     <string name="diary_references_note_hint">Kontextnotiz (optional)</string>
     <string name="diary_references_link_action">Verknüpfen</string>
+    <string name="diary_references_pick_date">Beliebiges Datum aus Kalender wählen</string>
+    <string name="diary_references_source_diary">Tagebuch</string>
+    <string name="diary_references_source_planner">Planer</string>
     <string name="settings_theme_amoled">AMOLED</string>
     <string name="repeat_weekdays">Werktags</string>
     <string name="repeat_weekends">Wochenende</string>

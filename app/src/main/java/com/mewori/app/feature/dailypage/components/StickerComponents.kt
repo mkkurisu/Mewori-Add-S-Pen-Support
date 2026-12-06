@@ -5,8 +5,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.positionChanged
+import kotlin.math.abs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -67,7 +72,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
 import com.mewori.app.domain.model.PlacedSticker
@@ -240,25 +244,30 @@ fun StickerCanvasLayer(
             var normY by remember(placed.id) { mutableFloatStateOf(placed.normalizedY) }
             var scale by remember(placed.id) { mutableFloatStateOf(placed.scale) }
             var rotation by remember(placed.id) { mutableFloatStateOf(placed.rotationDegrees) }
+            var isInteracting by remember(placed.id) { mutableStateOf(false) }
 
             LaunchedEffect(placed.normalizedX, placed.normalizedY, placed.scale, placed.rotationDegrees) {
-                normX = placed.normalizedX
-                normY = placed.normalizedY
-                scale = placed.scale
-                rotation = placed.rotationDegrees
+                if (!isInteracting) {
+                    normX = placed.normalizedX
+                    normY = placed.normalizedY
+                    scale = placed.scale
+                    rotation = placed.rotationDegrees
+                }
             }
 
             val latestPlaced by rememberUpdatedState(placed)
+            val latestSelectedId by rememberUpdatedState(selectedStickerId)
             val latestOnStickerTransformed by rememberUpdatedState(onStickerTransformed)
 
-            val offsetX = (normX * containerW - halfBasePx).roundToInt()
-            val offsetY = (normY * containerH - halfBasePx).roundToInt()
+            val baseTranslationX = normX * containerW - halfBasePx
+            val baseTranslationY = normY * containerH - halfBasePx
 
             Box(
                 modifier = Modifier
-                    .offset { IntOffset(offsetX, offsetY) }
                     .size(baseSizeDp)
                     .graphicsLayer {
+                        translationX = baseTranslationX
+                        translationY = baseTranslationY
                         scaleX = scale
                         scaleY = scale
                         rotationZ = rotation
@@ -276,38 +285,74 @@ fun StickerCanvasLayer(
                     )
                     .then(
                         if (isEditable) {
-                            Modifier
-                                .pointerInput(placed.id, selectedStickerId) {
-                                    detectTapGestures(
-                                        onTap = {
+                            Modifier.pointerInput(placed.id, containerW, containerH) {
+                                val touchSlop = viewConfiguration.touchSlop
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    isInteracting = true
+                                    var hasTransformed = false
+                                    var accumulatedPan = Offset.Zero
+                                    try {
+                                        do {
+                                            val event = awaitPointerEvent()
+                                            val canceled = event.changes.any { it.isConsumed }
+                                            if (canceled) break
+
+                                            val zoomChange = event.calculateZoom()
+                                            val rotationChange = event.calculateRotation()
+                                            val panChange = event.calculatePan()
+
+                                            if (!hasTransformed) {
+                                                accumulatedPan += panChange
+                                                val passedSlop = accumulatedPan.getDistance() > touchSlop ||
+                                                    abs(zoomChange - 1f) > 0.01f ||
+                                                    abs(rotationChange) > 0.5f ||
+                                                    event.changes.count { it.pressed } > 1
+                                                if (passedSlop) {
+                                                    hasTransformed = true
+                                                    setSelectedStickerId(placed.id)
+                                                }
+                                            }
+
+                                            if (hasTransformed) {
+                                                val rad = Math.toRadians(rotation.toDouble())
+                                                val cosR = cos(rad).toFloat()
+                                                val sinR = sin(rad).toFloat()
+                                                val parentPanX = (panChange.x * cosR - panChange.y * sinR) * scale
+                                                val parentPanY = (panChange.x * sinR + panChange.y * cosR) * scale
+                                                normX = (normX + parentPanX / containerW).coerceIn(0.05f, 0.95f)
+                                                normY = (normY + parentPanY / containerH).coerceIn(0.05f, 0.95f)
+                                                scale = (scale * zoomChange).coerceIn(0.45f, 2.5f)
+                                                rotation = normalizeAngle(rotation + rotationChange)
+
+                                                event.changes.forEach { change ->
+                                                    if (change.positionChanged()) {
+                                                        change.consume()
+                                                    }
+                                                }
+                                            }
+                                        } while (event.changes.any { it.pressed })
+
+                                        if (!hasTransformed && !down.isConsumed) {
                                             setSelectedStickerId(
-                                                if (selectedStickerId == placed.id) null else placed.id,
+                                                if (latestSelectedId == placed.id) null else placed.id,
                                             )
-                                        },
-                                    )
-                                }
-                                .pointerInput(placed.id, containerW, containerH) {
-                                    detectTransformGestures { _, pan, zoom, rotationChange ->
-                                        setSelectedStickerId(placed.id)
-                                        val rad = Math.toRadians(rotation.toDouble())
-                                        val cosR = cos(rad).toFloat()
-                                        val sinR = sin(rad).toFloat()
-                                        val parentPanX = (pan.x * cosR - pan.y * sinR) * scale
-                                        val parentPanY = (pan.x * sinR + pan.y * cosR) * scale
-                                        normX = (normX + parentPanX / containerW).coerceIn(0.05f, 0.95f)
-                                        normY = (normY + parentPanY / containerH).coerceIn(0.05f, 0.95f)
-                                        scale = (scale * zoom).coerceIn(0.45f, 2.5f)
-                                        rotation = normalizeAngle(rotation + rotationChange)
-                                        latestOnStickerTransformed(
-                                            latestPlaced.copy(
-                                                normalizedX = normX,
-                                                normalizedY = normY,
-                                                scale = scale,
-                                                rotationDegrees = rotation,
-                                            ),
-                                        )
+                                        }
+                                    } finally {
+                                        if (hasTransformed) {
+                                            latestOnStickerTransformed(
+                                                latestPlaced.copy(
+                                                    normalizedX = normX,
+                                                    normalizedY = normY,
+                                                    scale = scale,
+                                                    rotationDegrees = rotation,
+                                                ),
+                                            )
+                                        }
+                                        isInteracting = false
                                     }
                                 }
+                            }
                         } else {
                             Modifier
                         },

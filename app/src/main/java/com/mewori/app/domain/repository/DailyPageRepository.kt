@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface DailyPageRepository {
     fun observePage(epochDay: Long): Flow<DailyPage>
+    fun observeAllPages(): Flow<List<DailyPage>>
     fun observeMoodsInRange(startEpochDay: Long, endEpochDay: Long): Flow<Map<Long, DailyMood>>
     suspend fun updateNoteText(epochDay: Long, noteText: String)
     suspend fun updateTemplate(epochDay: Long, templateId: String)

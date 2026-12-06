@@ -44,6 +44,22 @@ class DailyPageRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun observeAllPages(): Flow<List<DailyPage>> {
+        return dailyPageDao.observeAll().map { entities ->
+            entities.map { entity ->
+                DailyPage(
+                    epochDay = entity.epochDay,
+                    templateId = entity.templateId,
+                    fontAssetName = entity.fontAssetName,
+                    backgroundImageUri = entity.backgroundImageUri,
+                    noteText = entity.noteText,
+                    mood = entity.mood,
+                    updatedAtMillis = entity.updatedAtMillis,
+                )
+            }
+        }
+    }
+
     override fun observeMoodsInRange(
         startEpochDay: Long,
         endEpochDay: Long,

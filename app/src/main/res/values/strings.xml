@@ -519,6 +519,9 @@
     <string name="diary_references_no_entries">No other diary entries found to link.</string>
     <string name="diary_references_note_hint">Context note (optional)</string>
     <string name="diary_references_link_action">Link</string>
+    <string name="diary_references_pick_date">Pick any date from calendar</string>
+    <string name="diary_references_source_diary">Diary</string>
+    <string name="diary_references_source_planner">Planner</string>
     <string name="settings_theme_amoled">AMOLED</string>
     <string name="repeat_weekdays">Weekdays</string>
     <string name="repeat_weekends">Weekends</string>

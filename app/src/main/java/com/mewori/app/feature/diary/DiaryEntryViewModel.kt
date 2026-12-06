@@ -18,6 +18,7 @@ import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.StickerAsset
 import com.mewori.app.domain.model.StickerSurfaceType
 import com.mewori.app.domain.model.VoiceNoteItem
+import com.mewori.app.domain.repository.DailyPageRepository
 import com.mewori.app.domain.repository.DiaryRepository
 import com.mewori.app.domain.repository.MediaAttachmentRepository
 import com.mewori.app.domain.repository.StickerRepository
@@ -43,6 +44,15 @@ data class ResolvedDiaryReference(
     val note: String,
 )
 
+data class LinkableDayItem(
+    val epochDay: Long,
+    val title: String,
+    val snippet: String,
+    val mood: DailyMood?,
+    val hasDiaryEntry: Boolean,
+    val hasPlannerNote: Boolean,
+)
+
 data class DiaryEntryUiState(
     val epochDay: Long = LocalDate.now().toEpochDay(),
     val date: LocalDate = LocalDate.now(),
@@ -52,12 +62,13 @@ data class DiaryEntryUiState(
     val stickers: List<PlacedSticker> = emptyList(),
     val outgoingReferences: List<ResolvedDiaryReference> = emptyList(),
     val incomingReferences: List<ResolvedDiaryReference> = emptyList(),
-    val linkableEntries: List<DiaryEntry> = emptyList(),
+    val linkableDays: List<LinkableDayItem> = emptyList(),
     val hasPersistedEntry: Boolean = false,
     val defaultFontAssetName: String? = null,
     val diaryPaperStyle: DiaryPaperStyle = DiaryPaperStyle.LINED,
     val showCornerCat: Boolean = true,
     val pageTurnSoundEnabled: Boolean = true,
+    val linkPreviewsEnabled: Boolean = true,
     val isLoading: Boolean = true,
 )
 
@@ -70,6 +81,14 @@ private data class DiaryCoreBundle(
     val diaryPaperStyle: DiaryPaperStyle,
     val showCornerCat: Boolean,
     val pageTurnSoundEnabled: Boolean,
+    val linkPreviewsEnabled: Boolean,
+)
+
+private data class DiaryRefsBundle(
+    val outgoing: List<com.mewori.app.domain.model.DiaryReference>,
+    val incoming: List<com.mewori.app.domain.model.DiaryReference>,
+    val allEntries: List<DiaryEntry>,
+    val allPages: List<com.mewori.app.domain.model.DailyPage>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,6 +97,7 @@ class DiaryEntryViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle,
     private val diaryRepository: DiaryRepository,
+    private val dailyPageRepository: DailyPageRepository,
     private val mediaAttachmentRepository: MediaAttachmentRepository,
     private val voiceNoteRepository: VoiceNoteRepository,
     private val stickerRepository: StickerRepository,
@@ -105,6 +125,7 @@ class DiaryEntryViewModel @Inject constructor(
                     diaryPaperStyle = prefs.diaryPaperStyle,
                     showCornerCat = prefs.showCornerCat,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
+                    linkPreviewsEnabled = prefs.linkPreviewsEnabled,
                 )
             }
 
@@ -112,37 +133,74 @@ class DiaryEntryViewModel @Inject constructor(
                 diaryRepository.observeOutgoingReferences(epochDay),
                 diaryRepository.observeIncomingReferences(epochDay),
                 diaryRepository.observeAllEntries(),
-            ) { outgoing, incoming, allEntries ->
-                Triple(outgoing, incoming, allEntries)
+                dailyPageRepository.observeAllPages(),
+            ) { outgoing, incoming, allEntries, allPages ->
+                DiaryRefsBundle(
+                    outgoing = outgoing,
+                    incoming = incoming,
+                    allEntries = allEntries,
+                    allPages = allPages,
+                )
             }
 
-            combine(coreFlow, refsFlow) { core, (outgoing, incoming, allEntries) ->
-                val entriesByDay = allEntries.associateBy { it.epochDay }
-                val resolvedOutgoing = outgoing.map { ref ->
+            combine(coreFlow, refsFlow) { core, refs ->
+                val entriesByDay = refs.allEntries.associateBy { it.epochDay }
+                val pagesByDay = refs.allPages.associateBy { it.epochDay }
+
+                val resolvedOutgoing = refs.outgoing.map { ref ->
                     val target = entriesByDay[ref.targetEpochDay]
+                    val targetPage = pagesByDay[ref.targetEpochDay]
                     ResolvedDiaryReference(
                         id = ref.id,
                         linkedEpochDay = ref.targetEpochDay,
                         linkedTitle = target?.title.orEmpty(),
-                        linkedSnippet = target?.content.orEmpty().trim().take(100),
-                        linkedMood = target?.mood,
+                        linkedSnippet = target?.content.orEmpty().trim().ifBlank {
+                            targetPage?.noteText.orEmpty().trim()
+                        }.take(100),
+                        linkedMood = target?.mood ?: DailyMood.fromId(targetPage?.mood),
                         note = ref.note,
                     )
                 }
-                val resolvedIncoming = incoming.map { ref ->
+                val resolvedIncoming = refs.incoming.map { ref ->
                     val source = entriesByDay[ref.sourceEpochDay]
+                    val sourcePage = pagesByDay[ref.sourceEpochDay]
                     ResolvedDiaryReference(
                         id = ref.id,
                         linkedEpochDay = ref.sourceEpochDay,
                         linkedTitle = source?.title.orEmpty(),
-                        linkedSnippet = source?.content.orEmpty().trim().take(100),
-                        linkedMood = source?.mood,
+                        linkedSnippet = source?.content.orEmpty().trim().ifBlank {
+                            sourcePage?.noteText.orEmpty().trim()
+                        }.take(100),
+                        linkedMood = source?.mood ?: DailyMood.fromId(sourcePage?.mood),
                         note = ref.note,
                     )
                 }
-                val linkable = allEntries
-                    .filter { it.epochDay != epochDay }
-                    .sortedByDescending { it.epochDay }
+
+                val candidateDays = buildSet {
+                    refs.allEntries.forEach { add(it.epochDay) }
+                    refs.allPages.forEach { page ->
+                        if (page.noteText.isNotBlank() || page.mood != null) {
+                            add(page.epochDay)
+                        }
+                    }
+                }
+                val linkable = candidateDays
+                    .filter { it != epochDay }
+                    .sortedDescending()
+                    .map { day ->
+                        val diary = entriesByDay[day]
+                        val page = pagesByDay[day]
+                        LinkableDayItem(
+                            epochDay = day,
+                            title = diary?.title.orEmpty(),
+                            snippet = diary?.content.orEmpty().trim().ifBlank {
+                                page?.noteText.orEmpty().trim()
+                            },
+                            mood = diary?.mood ?: DailyMood.fromId(page?.mood),
+                            hasDiaryEntry = diary != null,
+                            hasPlannerNote = page != null && (page.noteText.isNotBlank() || page.mood != null),
+                        )
+                    }
 
                 DiaryEntryUiState(
                     epochDay = epochDay,
@@ -153,12 +211,13 @@ class DiaryEntryViewModel @Inject constructor(
                     stickers = core.stickers,
                     outgoingReferences = resolvedOutgoing,
                     incomingReferences = resolvedIncoming,
-                    linkableEntries = linkable,
+                    linkableDays = linkable,
                     hasPersistedEntry = core.persisted != null,
                     defaultFontAssetName = core.defaultFontAssetName,
                     diaryPaperStyle = core.diaryPaperStyle,
                     showCornerCat = core.showCornerCat,
                     pageTurnSoundEnabled = core.pageTurnSoundEnabled,
+                    linkPreviewsEnabled = core.linkPreviewsEnabled,
                     isLoading = false,
                 )
             }

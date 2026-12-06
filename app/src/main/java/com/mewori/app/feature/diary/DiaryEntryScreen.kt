@@ -8,6 +8,9 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,9 +20,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -86,6 +91,7 @@ import com.mewori.app.data.local.datastore.DiaryPaperStyle
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
+import com.mewori.app.feature.dailypage.components.LinkPreviewCards
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
@@ -751,13 +757,19 @@ fun DiaryEntryScreen(
                         }
                     }
 
-                    // Render corner cat ABOVE the lined/dotted diary paper rules so lines never slice through it
-                    if (uiState.showCornerCat) {
+                    // Render corner cat ABOVE the lined/dotted diary paper rules so lines never slice through it,
+                    // and fade it out while the keyboard is open so it never overlaps the typing cursor.
+                    val isImeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = uiState.showCornerCat && !isImeVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 6.dp, bottom = 2.dp),
+                    ) {
                         BlackCatCornerSticker(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 6.dp, bottom = 2.dp)
-                                .size(width = 66.dp, height = 74.dp),
+                            modifier = Modifier.size(width = 66.dp, height = 74.dp),
                         )
                     }
 
@@ -775,6 +787,12 @@ fun DiaryEntryScreen(
                     }
                 }
             }
+
+            LinkPreviewCards(
+                noteText = localContent,
+                allowNetworkFetch = uiState.linkPreviewsEnabled,
+                startPadding = 16.dp,
+            )
 
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -962,7 +980,8 @@ fun DiaryEntryScreen(
             uiState.outgoingReferences.map { it.linkedEpochDay }.toSet()
         }
         DiaryReferencePickerDialog(
-            linkableEntries = uiState.linkableEntries,
+            currentEpochDay = uiState.epochDay,
+            linkableDays = uiState.linkableDays,
             alreadyLinkedEpochDays = alreadyLinked,
             onConfirm = { targetEpochDay, note ->
                 viewModel.onAddReference(targetEpochDay, note)
