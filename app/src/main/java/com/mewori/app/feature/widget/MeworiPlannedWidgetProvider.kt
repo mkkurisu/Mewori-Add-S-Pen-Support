@@ -6,11 +6,15 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.mewori.app.R
+import com.mewori.app.core.util.CycleCalculator
+import com.mewori.app.data.repository.TaskRepositoryImpl.Companion.toDomain
+import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -24,9 +28,9 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                val items = loadUpcomingEvents(context)
+                val (totalCount, items) = loadUpcomingEvents(context)
                 appWidgetIds.forEach { widgetId ->
-                    updateWidgetView(context, appWidgetManager, widgetId, items)
+                    updateWidgetView(context, appWidgetManager, widgetId, totalCount, items)
                 }
             } finally {
                 pendingResult.finish()
@@ -34,12 +38,40 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private suspend fun loadUpcomingEvents(context: Context): List<PlannedWidgetItem> {
+    private suspend fun loadUpcomingEvents(context: Context): Pair<Int, List<PlannedWidgetItem>> {
         val today = LocalDate.now()
+        val todayEpoch = today.toEpochDay()
         return try {
-            val db = MeworiWidgetRouter.entryPoint(context).database()
-            val entities = db.specialDayDao().getAll()
-            entities
+            val entryPoint = MeworiWidgetRouter.entryPoint(context)
+            val db = entryPoint.database()
+            val prefs = entryPoint.userPreferencesDataStore().preferencesFlow.first()
+
+            val todayCompleted = db.taskCompletionDao().getCompletedTaskIdsForDay(todayEpoch).toHashSet()
+
+            val taskItems = db.taskDao().getAll()
+                .map { it.toDomain() }
+                .mapNotNull { task ->
+                    val nextDate = task.nextOccurrenceOnOrAfter(today) ?: return@mapNotNull null
+                    val nextEpoch = nextDate.toEpochDay()
+                    val isDone = if (!task.effectiveCheckable) {
+                        false
+                    } else if (task.isRepeating) {
+                        nextEpoch == todayEpoch && todayCompleted.contains(task.id)
+                    } else {
+                        task.isCompleted
+                    }
+                    if (isDone && !task.isRepeating) return@mapNotNull null
+                    val prefix = if (task.itemType == PlanItemType.REMINDER) "🔔 " else "✓ "
+                    val daysLeft = nextEpoch - todayEpoch
+                    PlannedWidgetItem(
+                        title = "$prefix${task.title}",
+                        badge = formatBadge(context, daysLeft),
+                        customColorInt = task.colorArgb?.toInt(),
+                        sortEpochDay = nextEpoch,
+                    )
+                }
+
+            val specialItems = db.specialDayDao().getAll()
                 .map { entity ->
                     SpecialDay(
                         id = entity.id,
@@ -59,30 +91,53 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
                 }
                 .mapNotNull { day ->
                     val nextDate = day.nextOccurrenceOnOrAfter(today) ?: return@mapNotNull null
-                    val daysLeft = nextDate.toEpochDay() - today.toEpochDay()
-                    val badge = when (daysLeft) {
-                        0L -> context.getString(R.string.special_day_today)
-                        1L -> context.getString(R.string.special_day_tomorrow)
-                        else -> context.getString(R.string.special_day_days_left, daysLeft)
-                    }
+                    val daysLeft = nextDate.toEpochDay() - todayEpoch
                     PlannedWidgetItem(
-                        title = day.title,
-                        badge = badge,
+                        title = "★ ${day.title}",
+                        badge = formatBadge(context, daysLeft),
                         customColorInt = day.colorArgb?.toInt(),
                         sortEpochDay = nextDate.toEpochDay(),
                     )
                 }
-                .sortedBy { it.sortEpochDay }
-                .take(4)
+
+            val cycleItems = if (prefs.cycleTrackingEnabled) {
+                CycleCalculator.upcomingPredictedWindows(
+                    lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                    cycleLengthDays = prefs.cycleLengthDays,
+                    periodDurationDays = prefs.periodDurationDays,
+                    fromDate = today,
+                    count = 1,
+                ).map { window ->
+                    val daysLeft = (window.startEpochDay - todayEpoch).coerceAtLeast(0L)
+                    PlannedWidgetItem(
+                        title = "♥ ${context.getString(R.string.cycle_predicted_title)}",
+                        badge = formatBadge(context, daysLeft),
+                        customColorInt = prefs.cycleColorArgb.toInt(),
+                        sortEpochDay = window.startEpochDay,
+                    )
+                }
+            } else {
+                emptyList()
+            }
+
+            val allSorted = (taskItems + specialItems + cycleItems).sortedBy { it.sortEpochDay }
+            allSorted.size to allSorted.take(4)
         } catch (_: Throwable) {
-            emptyList()
+            0 to emptyList()
         }
+    }
+
+    private fun formatBadge(context: Context, daysLeft: Long): String = when (daysLeft) {
+        0L -> context.getString(R.string.special_day_today)
+        1L -> context.getString(R.string.special_day_tomorrow)
+        else -> context.getString(R.string.special_day_days_left, daysLeft)
     }
 
     private fun updateWidgetView(
         context: Context,
         appWidgetManager: AppWidgetManager,
         widgetId: Int,
+        totalCount: Int,
         items: List<PlannedWidgetItem>,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_mewori_planned)
@@ -92,7 +147,7 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
         views.setTextColor(R.id.widget_planned_header, palette.accent)
         views.setTextColor(R.id.widget_planned_empty, palette.inkSecondary)
 
-        views.setTextViewText(R.id.widget_planned_count, items.size.toString())
+        views.setTextViewText(R.id.widget_planned_count, totalCount.toString())
 
         val rowIds = listOf(
             Triple(R.id.widget_planned_row_1, R.id.widget_planned_dot_1, R.id.widget_planned_title_1 to R.id.widget_planned_badge_1),

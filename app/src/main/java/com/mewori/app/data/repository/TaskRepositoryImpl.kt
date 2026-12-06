@@ -1,23 +1,107 @@
 package com.mewori.app.data.repository
 
+import com.mewori.app.data.local.db.dao.TaskCompletionDao
 import com.mewori.app.data.local.db.dao.TaskDao
+import com.mewori.app.data.local.db.entity.TaskCompletionEntity
 import com.mewori.app.data.local.db.entity.TaskEntity
+import com.mewori.app.domain.model.PlanItemType
+import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.domain.model.TaskItem
 import com.mewori.app.domain.repository.TaskRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class TaskRepositoryImpl @Inject constructor(
     private val taskDao: TaskDao,
+    private val taskCompletionDao: TaskCompletionDao,
 ) : TaskRepository {
 
     override fun observeTasksForDay(epochDay: Long): Flow<List<TaskItem>> {
-        return taskDao.observeByEpochDay(epochDay).map { entities ->
-            entities.map { it.toDomain() }
+        val targetDate = LocalDate.ofEpochDay(epochDay)
+        return combine(
+            taskDao.observeAll(),
+            taskCompletionDao.observeCompletedTaskIdsForDay(epochDay),
+        ) { entities, completedIds ->
+            val completedSet = completedIds.toHashSet()
+            entities
+                .map { it.toDomain() }
+                .filter { it.occursOn(targetDate) }
+                .map { item ->
+                    if (item.isRepeating) {
+                        item.copy(isCompleted = item.effectiveCheckable && completedSet.contains(item.id))
+                    } else {
+                        item.copy(isCompleted = item.effectiveCheckable && item.isCompleted)
+                    }
+                }
+                .sortedWith(
+                    compareBy<TaskItem>(
+                        { if (it.effectiveCheckable && it.isCompleted) 1 else 0 },
+                        { if (it.alarmHour == null) 1 else 0 },
+                        { it.alarmHour ?: Int.MAX_VALUE },
+                        { it.alarmMinute ?: Int.MAX_VALUE },
+                        { it.sortOrder },
+                        { it.createdAtMillis },
+                    ),
+                )
         }
+    }
+
+    override fun observeUpcoming(fromEpochDay: Long, limit: Int): Flow<List<Pair<TaskItem, Long>>> {
+        val fromDate = LocalDate.ofEpochDay(fromEpochDay)
+        return combine(
+            taskDao.observeAll(),
+            taskCompletionDao.observeAll(),
+        ) { entities, completions ->
+            val completionKeys = completions.mapTo(HashSet()) { it.taskId to it.epochDay }
+            entities
+                .map { it.toDomain() }
+                .mapNotNull { item ->
+                    val nextDate = item.nextOccurrenceOnOrAfter(fromDate) ?: return@mapNotNull null
+                    val nextEpoch = nextDate.toEpochDay()
+                    val resolvedCompleted = if (!item.effectiveCheckable) {
+                        false
+                    } else if (item.isRepeating) {
+                        completionKeys.contains(item.id to nextEpoch)
+                    } else {
+                        item.isCompleted
+                    }
+                    item.copy(isCompleted = resolvedCompleted) to nextEpoch
+                }
+                .sortedWith(
+                    compareBy<Pair<TaskItem, Long>>(
+                        { it.second },
+                        { if (it.first.effectiveCheckable && it.first.isCompleted) 1 else 0 },
+                        { it.first.alarmHour ?: Int.MAX_VALUE },
+                        { it.first.alarmMinute ?: Int.MAX_VALUE },
+                        { it.first.createdAtMillis },
+                    ),
+                )
+                .take(limit)
+        }
+    }
+
+    override fun observeActiveTaskEpochDays(
+        startEpochDay: Long,
+        endEpochDay: Long,
+    ): Flow<Set<Long>> {
+        val startDate = LocalDate.ofEpochDay(startEpochDay)
+        val endDate = LocalDate.ofEpochDay(endEpochDay)
+        return taskDao.observeAll().map { entities ->
+            val days = HashSet<Long>()
+            entities.forEach { entity ->
+                val domain = entity.toDomain()
+                domain.occurrencesInRange(startDate, endDate).forEach { date ->
+                    days += date.toEpochDay()
+                }
+            }
+            days.toSet()
+        }.distinctUntilChanged()
     }
 
     override suspend fun getTaskById(taskId: Long): TaskItem? {
@@ -33,42 +117,75 @@ class TaskRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setTaskCompleted(taskId: Long, completed: Boolean) {
-        taskDao.setCompleted(taskId = taskId, completed = completed)
+        val existing = taskDao.getById(taskId)?.toDomain()
+        if (existing != null && existing.isRepeating) {
+            setTaskCompletedForDay(taskId, LocalDate.now().toEpochDay(), completed)
+        } else {
+            taskDao.setCompleted(taskId = taskId, completed = completed)
+        }
+    }
+
+    override suspend fun setTaskCompletedForDay(taskId: Long, epochDay: Long, completed: Boolean) {
+        val existing = taskDao.getById(taskId)?.toDomain() ?: return
+        if (!existing.effectiveCheckable) return
+        if (existing.isRepeating) {
+            if (completed) {
+                taskCompletionDao.upsert(
+                    TaskCompletionEntity(taskId = taskId, epochDay = epochDay),
+                )
+            } else {
+                taskCompletionDao.deleteForDay(taskId = taskId, epochDay = epochDay)
+            }
+        } else {
+            taskDao.setCompleted(taskId = taskId, completed = completed)
+        }
     }
 
     override suspend fun deleteTask(taskId: Long) {
+        taskCompletionDao.deleteForTask(taskId)
         taskDao.deleteById(taskId)
     }
 
-    private fun TaskEntity.toDomain(): TaskItem = TaskItem(
-        id = id,
-        epochDay = epochDay,
-        title = title,
-        notes = notes,
-        isCompleted = isCompleted,
-        alarmEnabled = alarmEnabled,
-        alarmHour = alarmHour,
-        alarmMinute = alarmMinute,
-        soundUri = soundUri,
-        soundTitle = soundTitle,
-        sortOrder = sortOrder,
-        colorArgb = colorArgb,
-        createdAtMillis = createdAtMillis,
-    )
+    companion object {
+        fun TaskEntity.toDomain(): TaskItem = TaskItem(
+            id = id,
+            epochDay = epochDay,
+            title = title,
+            notes = notes,
+            isCompleted = isCompleted,
+            alarmEnabled = alarmEnabled,
+            alarmHour = alarmHour,
+            alarmMinute = alarmMinute,
+            soundUri = soundUri,
+            soundTitle = soundTitle,
+            sortOrder = sortOrder,
+            colorArgb = colorArgb,
+            repeatRule = runCatching { SpecialDayRepeat.valueOf(repeatRule) }
+                .getOrDefault(SpecialDayRepeat.NONE),
+            repeatDaysMask = repeatDaysMask,
+            itemType = PlanItemType.fromName(itemType),
+            isCheckable = isCheckable,
+            createdAtMillis = createdAtMillis,
+        )
 
-    private fun TaskItem.toEntity(): TaskEntity = TaskEntity(
-        id = id,
-        epochDay = epochDay,
-        title = title,
-        notes = notes,
-        isCompleted = isCompleted,
-        alarmEnabled = alarmEnabled,
-        alarmHour = alarmHour,
-        alarmMinute = alarmMinute,
-        soundUri = soundUri,
-        soundTitle = soundTitle,
-        sortOrder = sortOrder,
-        colorArgb = colorArgb,
-        createdAtMillis = createdAtMillis,
-    )
+        fun TaskItem.toEntity(): TaskEntity = TaskEntity(
+            id = id,
+            epochDay = epochDay,
+            title = title,
+            notes = notes,
+            isCompleted = isCompleted,
+            alarmEnabled = alarmEnabled,
+            alarmHour = alarmHour,
+            alarmMinute = alarmMinute,
+            soundUri = soundUri,
+            soundTitle = soundTitle,
+            sortOrder = sortOrder,
+            colorArgb = colorArgb,
+            repeatRule = repeatRule.name,
+            repeatDaysMask = repeatDaysMask,
+            itemType = itemType.name,
+            isCheckable = effectiveCheckable,
+            createdAtMillis = createdAtMillis,
+        )
+    }
 }

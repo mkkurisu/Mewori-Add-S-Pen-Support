@@ -86,7 +86,7 @@ object BackupManager {
                 formatVersion = 1,
                 appVersionName = BuildConfig.VERSION_NAME,
                 appVersionCode = BuildConfig.VERSION_CODE,
-                dbSchemaVersion = 14,
+                dbSchemaVersion = 15,
                 createdAtMillis = System.currentTimeMillis(),
                 dbSha256 = dbHash,
                 mediaCount = mediaFiles.size,

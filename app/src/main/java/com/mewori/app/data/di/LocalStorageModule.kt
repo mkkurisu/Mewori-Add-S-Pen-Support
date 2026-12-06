@@ -16,6 +16,7 @@ import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
+import com.mewori.app.data.local.db.dao.TaskCompletionDao
 import com.mewori.app.data.local.db.dao.TaskDao
 import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import dagger.Module
@@ -52,6 +53,10 @@ object LocalStorageModule {
 
     @Provides
     fun provideTaskDao(database: MeworiDatabase): TaskDao = database.taskDao()
+
+    @Provides
+    fun provideTaskCompletionDao(database: MeworiDatabase): TaskCompletionDao =
+        database.taskCompletionDao()
 
     @Provides
     fun provideAlarmHistoryDao(database: MeworiDatabase): AlarmHistoryDao = database.alarmHistoryDao()

@@ -35,6 +35,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks ORDER BY epoch_day DESC, created_at_millis DESC")
     fun observeAll(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks ORDER BY epoch_day ASC, created_at_millis ASC")
+    suspend fun getAll(): List<TaskEntity>
+
     @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
     suspend fun getById(taskId: Long): TaskEntity?
 
@@ -42,7 +45,7 @@ interface TaskDao {
         """
         SELECT * FROM tasks
         WHERE alarm_enabled = 1
-          AND is_completed = 0
+          AND (is_completed = 0 OR repeat_rule != 'NONE')
           AND alarm_hour IS NOT NULL
           AND alarm_minute IS NOT NULL
         """

@@ -6,7 +6,10 @@ import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
 import com.mewori.app.R
+import com.mewori.app.data.repository.TaskRepositoryImpl.Companion.toDomain
 import com.mewori.app.domain.model.DailyMood
+import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.SpecialDayRepeat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,26 +45,71 @@ class MeworiWidgetProvider : AppWidgetProvider() {
 
         return try {
             val db = MeworiWidgetRouter.entryPoint(context).database()
-            val tasks = db.taskDao().getByEpochDay(epochDay)
+            val completedIds = db.taskCompletionDao().getCompletedTaskIdsForDay(epochDay).toHashSet()
+            val todayItems = db.taskDao().getAll()
+                .map { it.toDomain() }
+                .filter { it.occursOn(today) }
+                .map { item ->
+                    val done = if (!item.effectiveCheckable) {
+                        false
+                    } else if (item.isRepeating) {
+                        completedIds.contains(item.id)
+                    } else {
+                        item.isCompleted
+                    }
+                    item.copy(isCompleted = done)
+                }
+
+            val todaySpecials = db.specialDayDao().getAll()
+                .map { entity ->
+                    SpecialDay(
+                        id = entity.id,
+                        epochDay = entity.epochDay,
+                        title = entity.title,
+                        categoryLabel = entity.category,
+                        repeatRule = runCatching { SpecialDayRepeat.valueOf(entity.repeatRule) }
+                            .getOrDefault(SpecialDayRepeat.NONE),
+                        repeatDaysMask = entity.repeatDaysMask,
+                    )
+                }
+                .filter { it.occursOn(today) }
+
             val pageMood = db.dailyPageDao().getByEpochDay(epochDay)?.mood
                 ?.let { DailyMood.fromId(it) }
-            val pending = tasks.filterNot { it.isCompleted }
-            val lines = if (pending.isEmpty()) {
-                if (tasks.isEmpty()) {
+
+            val checkableItems = todayItems.filter { it.effectiveCheckable }
+            val nonCheckableReminders = todayItems.filterNot { it.effectiveCheckable }
+            val pendingCheckable = checkableItems.filterNot { it.isCompleted }
+
+            val displayLines = buildList {
+                todaySpecials.forEach { add("★ ${it.title}") }
+                nonCheckableReminders.forEach { rem ->
+                    val timePrefix = rem.formattedAlarmTime?.let { "$it " }.orEmpty()
+                    add("🔔 $timePrefix${rem.title}")
+                }
+                pendingCheckable.forEach { task ->
+                    val timePrefix = task.formattedAlarmTime?.let { "$it " }.orEmpty()
+                    add("• $timePrefix${task.title}")
+                }
+            }
+
+            val lines = if (displayLines.isEmpty()) {
+                if (checkableItems.isEmpty()) {
                     context.getString(R.string.widget_no_tasks)
                 } else {
                     context.getString(R.string.widget_all_done)
                 }
             } else {
-                pending.take(4).joinToString(separator = "\n") { "• ${it.title}" }
+                displayLines.take(4).joinToString(separator = "\n")
             }
-            val countLabel = if (tasks.isEmpty()) {
+
+            val countLabel = if (checkableItems.isEmpty()) {
                 ""
             } else {
                 context.getString(
                     R.string.widget_task_progress,
-                    tasks.count { it.isCompleted },
-                    tasks.size,
+                    checkableItems.count { it.isCompleted },
+                    checkableItems.size,
                 )
             }
             WidgetSummary(

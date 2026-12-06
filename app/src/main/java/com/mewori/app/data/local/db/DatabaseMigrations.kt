@@ -249,6 +249,28 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `tasks` ADD COLUMN `repeat_rule` TEXT NOT NULL DEFAULT 'NONE'")
+            db.execSQL("ALTER TABLE `tasks` ADD COLUMN `repeat_days_mask` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `tasks` ADD COLUMN `item_type` TEXT NOT NULL DEFAULT 'TASK'")
+            db.execSQL("ALTER TABLE `tasks` ADD COLUMN `is_checkable` INTEGER NOT NULL DEFAULT 1")
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `task_completions` (
+                    `task_id` INTEGER NOT NULL,
+                    `epoch_day` INTEGER NOT NULL,
+                    `completed_at_millis` INTEGER NOT NULL,
+                    PRIMARY KEY(`task_id`, `epoch_day`)
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_task_completions_epoch_day` ON `task_completions` (`epoch_day`)",
+            )
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -263,5 +285,6 @@ object DatabaseMigrations {
         MIGRATION_11_12,
         MIGRATION_12_13,
         MIGRATION_13_14,
+        MIGRATION_14_15,
     )
 }

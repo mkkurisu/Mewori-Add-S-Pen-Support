@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,14 +30,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -74,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -85,11 +91,12 @@ import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.util.CyclePhase
 import com.mewori.app.core.util.CycleStatus
+import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.core.media.PageTurnSoundPlayer
-import com.mewori.app.feature.dailypage.SpecialDayEditorState
 import com.mewori.app.feature.dailypage.components.ReminderColorPickerRow
 import com.mewori.app.feature.dailypage.components.SpecialDayRepeatSelector
+import com.mewori.app.feature.dailypage.components.repeatDisplayLabel
 import com.mewori.app.feature.dailypage.components.specialDayRepeatDisplayLabel
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.Instant
@@ -207,6 +214,34 @@ fun UpcomingEventsScreen(
                 }
             }
 
+            item(key = "filter_chips") {
+                val filterOptions = buildList {
+                    add(UpcomingFilter.ALL to R.string.upcoming_filter_all)
+                    add(UpcomingFilter.TASKS to R.string.upcoming_filter_tasks)
+                    add(UpcomingFilter.REMINDERS to R.string.upcoming_filter_reminders)
+                    add(UpcomingFilter.SPECIAL_DAYS to R.string.upcoming_filter_special_days)
+                    if (uiState.cycleTrackingEnabled) {
+                        add(UpcomingFilter.CYCLE to R.string.upcoming_filter_cycle)
+                    }
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items(filterOptions, key = { it.first.name }) { (filter, labelRes) ->
+                        FilterChip(
+                            selected = uiState.activeFilter == filter,
+                            onClick = { viewModel.onFilterChange(filter) },
+                            label = { Text(text = stringResource(id = labelRes)) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = colors.sakuraSoft,
+                                selectedLabelColor = colors.sakuraDeep,
+                            ),
+                        )
+                    }
+                }
+            }
+
             if (uiState.timelineItems.isEmpty()) {
                 item(key = "empty_upcoming") {
                     Surface(
@@ -237,12 +272,135 @@ fun UpcomingEventsScreen(
                     items = uiState.timelineItems,
                     key = { item ->
                         when (item) {
+                            is UpcomingTimelineItem.PlannedTask -> "task_${item.task.id}_${item.sortEpochDay}"
                             is UpcomingTimelineItem.PlannedEvent -> "event_${item.specialDay.id}"
                             is UpcomingTimelineItem.PredictedCycle -> "cycle_${item.window.startEpochDay}"
                         }
                     },
                 ) { item ->
                     when (item) {
+                        is UpcomingTimelineItem.PlannedTask -> {
+                            val task = item.task
+                            val daysLeft = (item.sortEpochDay - uiState.today.toEpochDay()).coerceAtLeast(0L)
+                            val badge = when {
+                                daysLeft == 0L -> stringResource(id = R.string.special_day_today)
+                                daysLeft == 1L -> stringResource(id = R.string.special_day_tomorrow)
+                                else -> stringResource(id = R.string.special_day_days_left, daysLeft)
+                            }
+                            val nextDateLabel = LocalDate.ofEpochDay(item.sortEpochDay).format(dateFormatter)
+                            val repeatDisplay = repeatDisplayLabel(task.repeatRule, task.selectedWeekdays)
+                            val typeLabel = if (task.itemType == PlanItemType.REMINDER) {
+                                stringResource(id = R.string.plan_type_reminder)
+                            } else {
+                                stringResource(id = R.string.plan_type_task)
+                            }
+                            val subtitleParts = buildList {
+                                add(nextDateLabel)
+                                add(typeLabel)
+                                task.formattedAlarmTime?.let { add(it) }
+                                if (repeatDisplay.isNotEmpty()) add(repeatDisplay)
+                            }.joinToString(" • ")
+
+                            val customAccent = task.colorArgb?.let { Color(it) }
+                            val badgeFg = customAccent ?: colors.sakuraDeep
+                            val badgeBg = customAccent?.copy(alpha = 0.16f) ?: colors.sakuraSoft
+                            val isDone = task.effectiveCheckable && task.isCompleted
+
+                            Surface(
+                                shape = MaterialTheme.shapes.large,
+                                color = colors.paperSurface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    customAccent?.copy(alpha = 0.55f) ?: colors.paperLine,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.onOpenEditTaskEditor(task) },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (customAccent != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(4.dp)
+                                                .height(34.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(customAccent),
+                                        )
+                                    }
+                                    if (task.effectiveCheckable) {
+                                        Checkbox(
+                                            checked = isDone,
+                                            onCheckedChange = {
+                                                if (uiState.pageTurnSoundEnabled && !isDone) {
+                                                    soundPlayer.playCheckComplete()
+                                                }
+                                                viewModel.onTogglePlannedTaskCompleted(task, item.sortEpochDay)
+                                            },
+                                            colors = CheckboxDefaults.colors(
+                                                checkedColor = badgeFg,
+                                                uncheckedColor = colors.inkMuted,
+                                                checkmarkColor = colors.paperElevated,
+                                            ),
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(RoundedCornerShape(9.dp))
+                                                .background(badgeBg),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.NotificationsActive,
+                                                contentDescription = null,
+                                                tint = badgeFg,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = task.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
+                                            ),
+                                            color = if (isDone) colors.inkMuted else colors.inkPrimary,
+                                        )
+                                        Text(
+                                            text = subtitleParts,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.inkSecondary,
+                                        )
+                                    }
+                                    Text(
+                                        text = badge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = badgeFg,
+                                        modifier = Modifier
+                                            .clip(MaterialTheme.shapes.extraSmall)
+                                            .background(badgeBg)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                    IconButton(
+                                        onClick = { viewModel.onDeleteTask(task.id) },
+                                        modifier = Modifier.size(30.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = stringResource(id = R.string.action_delete),
+                                            tint = colors.inkMuted,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         is UpcomingTimelineItem.PlannedEvent -> {
                             val event = item.specialDay
                             val daysLeft = event.daysRemainingFrom(uiState.today)
@@ -425,8 +583,11 @@ fun UpcomingEventsScreen(
         epochDay = uiState.editorEpochDay,
         dateFormatter = dateFormatter,
         onEpochDayChange = viewModel::onEditorEpochDayChange,
+        onKindChange = viewModel::onEditorKindChange,
         onTitleChange = viewModel::onEditorTitleChange,
+        onNotesChange = viewModel::onEditorNotesChange,
         onCategoryChange = viewModel::onEditorCategoryChange,
+        onCheckableChange = viewModel::onEditorCheckableChange,
         onRepeatChange = viewModel::onEditorRepeatChange,
         onToggleRepeatDay = viewModel::onEditorToggleRepeatDay,
         onRemindMeChange = { enabled ->
@@ -728,12 +889,15 @@ private fun CycleTrackerCard(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun PlannedEventEditorDialog(
-    state: SpecialDayEditorState,
+    state: UnifiedPlannedEditorState,
     epochDay: Long,
     dateFormatter: DateTimeFormatter,
     onEpochDayChange: (Long) -> Unit,
+    onKindChange: (PlannedEditorKind) -> Unit,
     onTitleChange: (String) -> Unit,
+    onNotesChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
+    onCheckableChange: (Boolean) -> Unit,
     onRepeatChange: (SpecialDayRepeat) -> Unit,
     onToggleRepeatDay: (Int) -> Unit,
     onRemindMeChange: (Boolean) -> Unit,
@@ -766,6 +930,38 @@ private fun PlannedEventEditorDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.editingId == null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        val kinds = listOf(
+                            Triple(PlannedEditorKind.TASK, R.string.plan_type_task, Icons.Outlined.CheckBox),
+                            Triple(PlannedEditorKind.REMINDER, R.string.plan_type_reminder, Icons.Outlined.NotificationsActive),
+                            Triple(PlannedEditorKind.SPECIAL_DAY, R.string.plan_type_special_day, Icons.Rounded.Star),
+                        )
+                        kinds.forEach { (kind, labelRes, icon) ->
+                            FilterChip(
+                                selected = state.kind == kind,
+                                onClick = { onKindChange(kind) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = { Text(text = stringResource(id = labelRes)) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = colors.sakuraSoft,
+                                    selectedLabelColor = colors.sakuraDeep,
+                                    selectedLeadingIconColor = colors.sakuraDeep,
+                                ),
+                            )
+                        }
+                    }
+                }
+
                 OutlinedButton(
                     onClick = { showDatePicker = true },
                     shape = MaterialTheme.shapes.medium,
@@ -789,7 +985,17 @@ private fun PlannedEventEditorDialog(
                     value = state.title,
                     onValueChange = onTitleChange,
                     label = { Text(text = stringResource(id = R.string.special_day_title_label)) },
-                    placeholder = { Text(text = stringResource(id = R.string.special_day_title_hint)) },
+                    placeholder = {
+                        Text(
+                            text = stringResource(
+                                id = when (state.kind) {
+                                    PlannedEditorKind.TASK -> R.string.task_editor_title_hint
+                                    PlannedEditorKind.REMINDER -> R.string.reminder_title_hint
+                                    PlannedEditorKind.SPECIAL_DAY -> R.string.special_day_title_hint
+                                },
+                            ),
+                        )
+                    },
                     isError = state.titleError,
                     supportingText = if (state.titleError) {
                         { Text(text = stringResource(id = R.string.special_day_title_error)) }
@@ -807,21 +1013,78 @@ private fun PlannedEventEditorDialog(
                     ),
                 )
 
-                OutlinedTextField(
-                    value = state.categoryLabel,
-                    onValueChange = onCategoryChange,
-                    label = { Text(text = stringResource(id = R.string.special_day_category_label)) },
-                    placeholder = { Text(text = stringResource(id = R.string.special_day_category_hint)) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.sakuraDeep,
-                        unfocusedBorderColor = colors.paperLine,
-                        focusedContainerColor = colors.paperElevated,
-                        unfocusedContainerColor = colors.paperElevated,
-                    ),
-                )
+                if (state.kind == PlannedEditorKind.SPECIAL_DAY) {
+                    OutlinedTextField(
+                        value = state.categoryLabel,
+                        onValueChange = onCategoryChange,
+                        label = { Text(text = stringResource(id = R.string.special_day_category_label)) },
+                        placeholder = { Text(text = stringResource(id = R.string.special_day_category_hint)) },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.sakuraDeep,
+                            unfocusedBorderColor = colors.paperLine,
+                            focusedContainerColor = colors.paperElevated,
+                            unfocusedContainerColor = colors.paperElevated,
+                        ),
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = state.notes,
+                        onValueChange = onNotesChange,
+                        label = { Text(text = stringResource(id = R.string.task_editor_notes_label)) },
+                        placeholder = { Text(text = stringResource(id = R.string.task_editor_notes_hint)) },
+                        minLines = 2,
+                        maxLines = 3,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.sakuraDeep,
+                            unfocusedBorderColor = colors.paperLine,
+                            focusedContainerColor = colors.paperElevated,
+                            unfocusedContainerColor = colors.paperElevated,
+                        ),
+                    )
+                }
+
+                if (state.kind == PlannedEditorKind.REMINDER) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = colors.paperElevated,
+                        border = BorderStroke(1.dp, colors.paperLine),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = stringResource(id = R.string.reminder_checkable_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.inkPrimary,
+                                )
+                                Text(
+                                    text = stringResource(id = R.string.reminder_checkable_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.inkSecondary,
+                                )
+                            }
+                            Switch(
+                                checked = state.isCheckable,
+                                onCheckedChange = onCheckableChange,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = colors.paperElevated,
+                                    checkedTrackColor = colors.sakuraDeep,
+                                ),
+                            )
+                        }
+                    }
+                }
 
                 ReminderColorPickerRow(
                     selectedColorArgb = state.colorArgb,
@@ -843,7 +1106,13 @@ private fun PlannedEventEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = stringResource(id = R.string.special_day_remind_me_label),
+                        text = stringResource(
+                            id = if (state.kind == PlannedEditorKind.SPECIAL_DAY) {
+                                R.string.special_day_remind_me_label
+                            } else {
+                                R.string.task_editor_alarm_toggle
+                            },
+                        ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.inkPrimary,
                     )
@@ -858,25 +1127,27 @@ private fun PlannedEventEditorDialog(
                 }
 
                 if (state.remindMe) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        dayOptions.forEach { days ->
-                            val label = if (days == 0) {
-                                stringResource(id = R.string.special_day_same_day_only)
-                            } else {
-                                stringResource(id = R.string.special_day_days_option, days)
+                    if (state.kind == PlannedEditorKind.SPECIAL_DAY) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            dayOptions.forEach { days ->
+                                val label = if (days == 0) {
+                                    stringResource(id = R.string.special_day_same_day_only)
+                                } else {
+                                    stringResource(id = R.string.special_day_days_option, days)
+                                }
+                                FilterChip(
+                                    selected = state.remindDaysBefore == days,
+                                    onClick = { onDaysBeforeChange(days) },
+                                    label = { Text(text = label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = colors.sakuraSoft,
+                                        selectedLabelColor = colors.sakuraDeep,
+                                    ),
+                                )
                             }
-                            FilterChip(
-                                selected = state.remindDaysBefore == days,
-                                onClick = { onDaysBeforeChange(days) },
-                                label = { Text(text = label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.sakuraSoft,
-                                    selectedLabelColor = colors.sakuraDeep,
-                                ),
-                            )
                         }
                     }
 

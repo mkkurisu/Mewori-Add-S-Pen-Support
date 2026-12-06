@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,9 +44,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
+import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.TaskItem
 import com.mewori.app.ui.theme.MeworiThemeTokens
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TaskRowItem(
     task: TaskItem,
@@ -56,6 +62,8 @@ fun TaskRowItem(
     val customAccent = task.colorArgb?.let { Color(it) }
     val effectiveAccent = customAccent ?: colors.sakuraDeep
     val effectiveSoft = customAccent?.copy(alpha = 0.16f) ?: colors.sakuraSoft
+    val isDone = task.effectiveCheckable && task.isCompleted
+    val repeatText = repeatDisplayLabel(task.repeatRule, task.selectedWeekdays)
 
     Row(
         modifier = modifier
@@ -75,12 +83,29 @@ fun TaskRowItem(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        NotebookCheckBox(
-            checked = task.isCompleted,
-            accentColor = effectiveAccent,
-            accentSoftColor = effectiveSoft,
-            onToggle = onToggleCompleted,
-        )
+        if (task.effectiveCheckable) {
+            NotebookCheckBox(
+                checked = isDone,
+                accentColor = effectiveAccent,
+                accentSoftColor = effectiveSoft,
+                onToggle = onToggleCompleted,
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(effectiveSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NotificationsActive,
+                    contentDescription = stringResource(id = R.string.plan_type_reminder),
+                    tint = effectiveAccent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
@@ -91,9 +116,9 @@ fun TaskRowItem(
             Text(
                 text = task.title,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
                 ),
-                color = if (task.isCompleted) colors.inkMuted else colors.inkPrimary,
+                color = if (isDone) colors.inkMuted else colors.inkPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -103,33 +128,73 @@ fun TaskRowItem(
                 Text(
                     text = task.notes,
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.inkSecondary.copy(alpha = if (task.isCompleted) 0.6f else 1f),
+                    color = colors.inkSecondary.copy(alpha = if (isDone) 0.6f else 1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            task.formattedAlarmTime?.let { alarmTime ->
+            if (task.formattedAlarmTime != null || repeatText.isNotEmpty() || task.itemType == PlanItemType.REMINDER) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(effectiveSoft)
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Alarm,
-                        contentDescription = null,
-                        tint = effectiveAccent,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = alarmTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = effectiveAccent,
-                    )
+                    if (task.itemType == PlanItemType.REMINDER) {
+                        Text(
+                            text = stringResource(id = R.string.plan_type_reminder),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = effectiveAccent,
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(effectiveSoft)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
+                    }
+                    task.formattedAlarmTime?.let { alarmTime ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(effectiveSoft)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Alarm,
+                                contentDescription = null,
+                                tint = effectiveAccent,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = alarmTime,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = effectiveAccent,
+                            )
+                        }
+                    }
+                    if (repeatText.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(colors.paperElevated)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Repeat,
+                                contentDescription = null,
+                                tint = colors.inkSecondary,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = repeatText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                    }
                 }
             }
         }

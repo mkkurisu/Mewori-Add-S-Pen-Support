@@ -35,6 +35,14 @@ data class TaskEntity(
     val sortOrder: Int = 0,
     @ColumnInfo(name = "color_argb")
     val colorArgb: Long? = null,
+    @ColumnInfo(name = "repeat_rule")
+    val repeatRule: String = "NONE",
+    @ColumnInfo(name = "repeat_days_mask")
+    val repeatDaysMask: Int = 0,
+    @ColumnInfo(name = "item_type")
+    val itemType: String = "TASK",
+    @ColumnInfo(name = "is_checkable")
+    val isCheckable: Boolean = true,
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = System.currentTimeMillis(),
 )

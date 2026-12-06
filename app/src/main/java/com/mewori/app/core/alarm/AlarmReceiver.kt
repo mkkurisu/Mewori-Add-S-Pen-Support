@@ -8,6 +8,7 @@ import com.mewori.app.domain.model.AlarmHistoryStatus
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.domain.repository.AlarmHistoryRepository
 import com.mewori.app.domain.repository.SpecialDayRepository
+import com.mewori.app.domain.repository.TaskRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +28,9 @@ class AlarmReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var specialDayRepository: SpecialDayRepository
+
+    @Inject
+    lateinit var taskRepository: TaskRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getLongExtra(AlarmExtras.EXTRA_TASK_ID, -1L)
@@ -62,6 +66,18 @@ class AlarmReceiver : BroadcastReceiver() {
                             } finally {
                                 pendingResult.finish()
                             }
+                        }
+                    }
+                } else if (taskId > 0L) {
+                    val pendingResult = goAsync()
+                    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                        try {
+                            val task = taskRepository.getTaskById(taskId)
+                            if (task != null && task.isRepeating) {
+                                alarmScheduler.scheduleNextRepeatingTaskAlarm(task)
+                            }
+                        } finally {
+                            pendingResult.finish()
                         }
                     }
                 }

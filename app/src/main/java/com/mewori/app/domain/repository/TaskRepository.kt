@@ -5,9 +5,12 @@ import kotlinx.coroutines.flow.Flow
 
 interface TaskRepository {
     fun observeTasksForDay(epochDay: Long): Flow<List<TaskItem>>
+    fun observeUpcoming(fromEpochDay: Long, limit: Int = 200): Flow<List<Pair<TaskItem, Long>>>
+    fun observeActiveTaskEpochDays(startEpochDay: Long, endEpochDay: Long): Flow<Set<Long>>
     suspend fun getTaskById(taskId: Long): TaskItem?
     suspend fun getAllActiveAlarmTasks(): List<TaskItem>
     suspend fun saveTask(task: TaskItem): Long
     suspend fun setTaskCompleted(taskId: Long, completed: Boolean)
+    suspend fun setTaskCompletedForDay(taskId: Long, epochDay: Long, completed: Boolean)
     suspend fun deleteTask(taskId: Long)
 }

@@ -396,4 +396,17 @@
     <string name="diary_paper_lined">Çizgili</string>
     <string name="diary_paper_dotted">Noktalı</string>
     <string name="diary_paper_plain">Sade</string>
+    <string name="plan_type_task">Görev</string>
+    <string name="plan_type_reminder">Hatırlatma</string>
+    <string name="plan_type_special_day">Özel Gün</string>
+    <string name="reminder_editor_new_title">Yeni Hatırlatma</string>
+    <string name="reminder_editor_edit_title">Hatırlatmayı Düzenle</string>
+    <string name="reminder_title_hint">Örn. Kira günü, Elektrik faturası, Spor…</string>
+    <string name="reminder_checkable_title">Tamamlanabilir (Tik kutusu)</string>
+    <string name="reminder_checkable_desc">Kira veya fatura gibi ödeyince işaretlenecek hatırlatmalar için tik kutusu ekle.</string>
+    <string name="upcoming_filter_all">Tümü</string>
+    <string name="upcoming_filter_tasks">Görevler</string>
+    <string name="upcoming_filter_reminders">Hatırlatmalar</string>
+    <string name="upcoming_filter_special_days">Özel Günler</string>
+    <string name="upcoming_filter_cycle">Döngü</string>
 </resources>

@@ -2,24 +2,26 @@ package com.mewori.app.feature.upcoming
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
-import com.mewori.app.R
-import com.mewori.app.feature.widget.MeworiWidgetProvider
-import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.viewModelScope
+import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.util.CycleCalculator
 import com.mewori.app.core.util.CyclePeriodWindow
 import com.mewori.app.core.util.CycleStatus
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
+import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
+import com.mewori.app.domain.model.TaskItem
 import com.mewori.app.domain.repository.SpecialDayRepository
-import com.mewori.app.feature.dailypage.SpecialDayEditorState
+import com.mewori.app.domain.repository.TaskRepository
+import com.mewori.app.feature.widget.MeworiWidgetProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -28,8 +30,45 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+enum class UpcomingFilter {
+    ALL,
+    TASKS,
+    REMINDERS,
+    SPECIAL_DAYS,
+    CYCLE,
+}
+
+enum class PlannedEditorKind {
+    TASK,
+    REMINDER,
+    SPECIAL_DAY,
+}
+
+data class UnifiedPlannedEditorState(
+    val isVisible: Boolean = false,
+    val editingId: Long? = null,
+    val kind: PlannedEditorKind = PlannedEditorKind.TASK,
+    val title: String = "",
+    val notes: String = "",
+    val categoryLabel: String = "",
+    val isCheckable: Boolean = true,
+    val repeatRule: SpecialDayRepeat = SpecialDayRepeat.NONE,
+    val repeatDaysMask: Int = 0,
+    val remindMe: Boolean = true,
+    val remindDaysBefore: Int = 3,
+    val remindHour: Int = 9,
+    val remindMinute: Int = 0,
+    val colorArgb: Long? = null,
+    val titleError: Boolean = false,
+)
+
 sealed interface UpcomingTimelineItem {
     val sortEpochDay: Long
+
+    data class PlannedTask(
+        val task: TaskItem,
+        override val sortEpochDay: Long,
+    ) : UpcomingTimelineItem
 
     data class PlannedEvent(
         val specialDay: SpecialDay,
@@ -44,6 +83,7 @@ sealed interface UpcomingTimelineItem {
 
 data class UpcomingEventsUiState(
     val today: LocalDate = LocalDate.now(),
+    val activeFilter: UpcomingFilter = UpcomingFilter.ALL,
     val timelineItems: List<UpcomingTimelineItem> = emptyList(),
     val cycleTrackingEnabled: Boolean = false,
     val lastPeriodStartEpochDay: Long? = null,
@@ -51,8 +91,14 @@ data class UpcomingEventsUiState(
     val periodDurationDays: Int = 5,
     val cycleStatus: CycleStatus? = null,
     val editorEpochDay: Long = LocalDate.now().toEpochDay(),
-    val editorState: SpecialDayEditorState = SpecialDayEditorState(),
+    val editorState: UnifiedPlannedEditorState = UnifiedPlannedEditorState(),
     val pageTurnSoundEnabled: Boolean = true,
+)
+
+private data class EditorBundle(
+    val activeFilter: UpcomingFilter,
+    val editorEpochDay: Long,
+    val editorState: UnifiedPlannedEditorState,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,64 +106,114 @@ data class UpcomingEventsUiState(
 class UpcomingEventsViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val specialDayRepository: SpecialDayRepository,
+    private val taskRepository: TaskRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val alarmScheduler: AlarmScheduler,
 ) : ViewModel() {
 
     private val todayFlow = MutableStateFlow(LocalDate.now())
+    private val activeFilterFlow = MutableStateFlow(UpcomingFilter.ALL)
     private val editorEpochDayFlow = MutableStateFlow(LocalDate.now().toEpochDay())
-    private val editorStateFlow = MutableStateFlow(SpecialDayEditorState())
+    private val editorStateFlow = MutableStateFlow(UnifiedPlannedEditorState())
 
     val uiState: StateFlow<UpcomingEventsUiState> = todayFlow.flatMapLatest { today ->
-        combine(
-            specialDayRepository.observeUpcoming(fromEpochDay = today.toEpochDay(), limit = 200),
-            userPreferencesDataStore.preferencesFlow,
+        val editorBundleFlow = combine(
+            activeFilterFlow,
             editorEpochDayFlow,
             editorStateFlow,
-        ) { upcomingEvents, prefs, editorEpochDay, editorState ->
-        val eventItems = upcomingEvents.map { event ->
-            val nextDate = event.nextOccurrenceOnOrAfter(today) ?: LocalDate.ofEpochDay(event.epochDay)
-            UpcomingTimelineItem.PlannedEvent(
-                specialDay = event,
-                sortEpochDay = nextDate.toEpochDay(),
+        ) { filter, epochDay, editorState ->
+            EditorBundle(filter, epochDay, editorState)
+        }
+
+        combine(
+            specialDayRepository.observeUpcoming(fromEpochDay = today.toEpochDay(), limit = 200),
+            taskRepository.observeUpcoming(fromEpochDay = today.toEpochDay(), limit = 200),
+            userPreferencesDataStore.preferencesFlow,
+            editorBundleFlow,
+        ) { upcomingEvents, upcomingTasks, prefs, editorBundle ->
+            val eventItems = upcomingEvents.map { event ->
+                val nextDate = event.nextOccurrenceOnOrAfter(today) ?: LocalDate.ofEpochDay(event.epochDay)
+                UpcomingTimelineItem.PlannedEvent(
+                    specialDay = event,
+                    sortEpochDay = nextDate.toEpochDay(),
+                )
+            }
+
+            val taskItems = upcomingTasks.map { (task, nextEpochDay) ->
+                UpcomingTimelineItem.PlannedTask(
+                    task = task,
+                    sortEpochDay = nextEpochDay,
+                )
+            }
+
+            val cycleItems = if (prefs.cycleTrackingEnabled) {
+                CycleCalculator.upcomingPredictedWindows(
+                    lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                    cycleLengthDays = prefs.cycleLengthDays,
+                    periodDurationDays = prefs.periodDurationDays,
+                    fromDate = today,
+                    count = 3,
+                ).map { window -> UpcomingTimelineItem.PredictedCycle(window = window) }
+            } else {
+                emptyList()
+            }
+
+            val cycleStatus = if (prefs.cycleTrackingEnabled) {
+                CycleCalculator.currentStatus(
+                    lastStartEpochDay = prefs.lastPeriodStartEpochDay,
+                    cycleLengthDays = prefs.cycleLengthDays,
+                    periodDurationDays = prefs.periodDurationDays,
+                    today = today,
+                )
+            } else {
+                null
+            }
+
+            val effectiveFilter = if (!prefs.cycleTrackingEnabled && editorBundle.activeFilter == UpcomingFilter.CYCLE) {
+                UpcomingFilter.ALL
+            } else {
+                editorBundle.activeFilter
+            }
+
+            val allItems = (taskItems + eventItems + cycleItems).sortedWith(
+                compareBy<UpcomingTimelineItem>(
+                    { it.sortEpochDay },
+                    {
+                        when (it) {
+                            is UpcomingTimelineItem.PlannedTask ->
+                                if (it.task.effectiveCheckable && it.task.isCompleted) 2 else 0
+                            is UpcomingTimelineItem.PlannedEvent -> 1
+                            is UpcomingTimelineItem.PredictedCycle -> 1
+                        }
+                    },
+                ),
             )
-        }
 
-        val cycleItems = if (prefs.cycleTrackingEnabled) {
-            CycleCalculator.upcomingPredictedWindows(
-                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
-                cycleLengthDays = prefs.cycleLengthDays,
-                periodDurationDays = prefs.periodDurationDays,
-                fromDate = today,
-                count = 3,
-            ).map { window -> UpcomingTimelineItem.PredictedCycle(window = window) }
-        } else {
-            emptyList()
-        }
+            val filteredItems = when (effectiveFilter) {
+                UpcomingFilter.ALL -> allItems
+                UpcomingFilter.TASKS -> allItems.filter {
+                    it is UpcomingTimelineItem.PlannedTask && it.task.itemType == PlanItemType.TASK
+                }
+                UpcomingFilter.REMINDERS -> allItems.filter {
+                    it is UpcomingTimelineItem.PlannedTask && it.task.itemType == PlanItemType.REMINDER
+                }
+                UpcomingFilter.SPECIAL_DAYS -> allItems.filterIsInstance<UpcomingTimelineItem.PlannedEvent>()
+                UpcomingFilter.CYCLE -> allItems.filterIsInstance<UpcomingTimelineItem.PredictedCycle>()
+            }
 
-        val cycleStatus = if (prefs.cycleTrackingEnabled) {
-            CycleCalculator.currentStatus(
-                lastStartEpochDay = prefs.lastPeriodStartEpochDay,
-                cycleLengthDays = prefs.cycleLengthDays,
-                periodDurationDays = prefs.periodDurationDays,
+            UpcomingEventsUiState(
                 today = today,
+                activeFilter = effectiveFilter,
+                timelineItems = filteredItems,
+                cycleTrackingEnabled = prefs.cycleTrackingEnabled,
+                lastPeriodStartEpochDay = prefs.lastPeriodStartEpochDay,
+                cycleLengthDays = prefs.cycleLengthDays,
+                periodDurationDays = prefs.periodDurationDays,
+                cycleStatus = cycleStatus,
+                editorEpochDay = editorBundle.editorEpochDay,
+                editorState = editorBundle.editorState,
+                pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
             )
-        } else {
-            null
-        }
-
-        UpcomingEventsUiState(
-            today = today,
-            timelineItems = (eventItems + cycleItems).sortedBy { it.sortEpochDay },
-            cycleTrackingEnabled = prefs.cycleTrackingEnabled,
-            lastPeriodStartEpochDay = prefs.lastPeriodStartEpochDay,
-            cycleLengthDays = prefs.cycleLengthDays,
-            periodDurationDays = prefs.periodDurationDays,
-            cycleStatus = cycleStatus,
-            editorEpochDay = editorEpochDay,
-            editorState = editorState,
-            pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
-        )
         }
     }.stateIn(
         scope = viewModelScope,
@@ -129,18 +225,78 @@ class UpcomingEventsViewModel @Inject constructor(
         todayFlow.value = LocalDate.now()
     }
 
+    fun onFilterChange(filter: UpcomingFilter) {
+        activeFilterFlow.value = filter
+    }
+
+    fun onTogglePlannedTaskCompleted(task: TaskItem, occurrenceEpochDay: Long) {
+        if (!task.effectiveCheckable) return
+        val newCompleted = !task.isCompleted
+        viewModelScope.launch {
+            taskRepository.setTaskCompletedForDay(
+                taskId = task.id,
+                epochDay = occurrenceEpochDay,
+                completed = newCompleted,
+            )
+            if (!task.isRepeating) {
+                if (newCompleted) {
+                    alarmScheduler.cancelTaskAlarm(task.id)
+                } else if (task.alarmEnabled) {
+                    alarmScheduler.scheduleTaskAlarm(task.copy(isCompleted = false))
+                }
+            }
+            MeworiWidgetProvider.requestUpdate(appContext)
+        }
+    }
+
     fun onOpenNewEventEditor() {
         editorEpochDayFlow.value = LocalDate.now().toEpochDay()
-        editorStateFlow.value = SpecialDayEditorState(isVisible = true)
+        val defaultKind = when (activeFilterFlow.value) {
+            UpcomingFilter.REMINDERS -> PlannedEditorKind.REMINDER
+            UpcomingFilter.SPECIAL_DAYS -> PlannedEditorKind.SPECIAL_DAY
+            else -> PlannedEditorKind.TASK
+        }
+        editorStateFlow.value = UnifiedPlannedEditorState(
+            isVisible = true,
+            kind = defaultKind,
+            isCheckable = defaultKind == PlannedEditorKind.TASK,
+            remindMe = defaultKind != PlannedEditorKind.TASK,
+        )
+    }
+
+    fun onOpenEditTaskEditor(task: TaskItem) {
+        editorEpochDayFlow.value = task.epochDay
+        val kind = if (task.itemType == PlanItemType.REMINDER) {
+            PlannedEditorKind.REMINDER
+        } else {
+            PlannedEditorKind.TASK
+        }
+        editorStateFlow.value = UnifiedPlannedEditorState(
+            isVisible = true,
+            editingId = task.id,
+            kind = kind,
+            title = task.title,
+            notes = task.notes,
+            isCheckable = task.effectiveCheckable,
+            repeatRule = task.repeatRule,
+            repeatDaysMask = task.repeatDaysMask,
+            remindMe = task.alarmEnabled,
+            remindHour = task.alarmHour ?: 9,
+            remindMinute = task.alarmMinute ?: 0,
+            colorArgb = task.colorArgb,
+            titleError = false,
+        )
     }
 
     fun onOpenEditEventEditor(specialDay: SpecialDay) {
         editorEpochDayFlow.value = specialDay.epochDay
-        editorStateFlow.value = SpecialDayEditorState(
+        editorStateFlow.value = UnifiedPlannedEditorState(
             isVisible = true,
             editingId = specialDay.id,
+            kind = PlannedEditorKind.SPECIAL_DAY,
             title = specialDay.title,
             categoryLabel = specialDay.categoryLabel,
+            isCheckable = false,
             repeatRule = specialDay.repeatRule,
             repeatDaysMask = specialDay.repeatDaysMask,
             remindMe = specialDay.remindMe,
@@ -153,19 +309,44 @@ class UpcomingEventsViewModel @Inject constructor(
     }
 
     fun onDismissEditor() {
-        editorStateFlow.value = SpecialDayEditorState()
+        editorStateFlow.value = UnifiedPlannedEditorState()
     }
 
     fun onEditorEpochDayChange(epochDay: Long) {
         editorEpochDayFlow.value = epochDay
     }
 
+    fun onEditorKindChange(kind: PlannedEditorKind) {
+        editorStateFlow.update { current ->
+            if (current.editingId != null) return@update current
+            current.copy(
+                kind = kind,
+                isCheckable = kind == PlannedEditorKind.TASK,
+                remindMe = kind != PlannedEditorKind.TASK,
+            )
+        }
+    }
+
     fun onEditorTitleChange(title: String) {
         editorStateFlow.update { it.copy(title = title, titleError = false) }
     }
 
+    fun onEditorNotesChange(notes: String) {
+        editorStateFlow.update { it.copy(notes = notes) }
+    }
+
     fun onEditorCategoryChange(label: String) {
         editorStateFlow.update { it.copy(categoryLabel = label) }
+    }
+
+    fun onEditorCheckableChange(checkable: Boolean) {
+        editorStateFlow.update { current ->
+            if (current.kind == PlannedEditorKind.REMINDER) {
+                current.copy(isCheckable = checkable)
+            } else {
+                current
+            }
+        }
     }
 
     fun onEditorRepeatChange(repeat: SpecialDayRepeat) {
@@ -211,42 +392,105 @@ class UpcomingEventsViewModel @Inject constructor(
             editorStateFlow.update { it.copy(titleError = true) }
             return
         }
-        val cleanCategory = current.categoryLabel.trim().ifEmpty { appContext.getString(R.string.special_day_default_category) }
         val epochDay = editorEpochDayFlow.value
+        val effectiveMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0
 
         viewModelScope.launch {
-            val existing = current.editingId?.let { specialDayRepository.getById(it) }
-            val toSave = if (existing != null) {
-                existing.copy(
-                    epochDay = epochDay,
-                    title = trimmedTitle,
-                    categoryLabel = cleanCategory,
-                    repeatRule = current.repeatRule,
-                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
-                    remindMe = current.remindMe,
-                    remindDaysBefore = current.remindDaysBefore,
-                    remindHour = current.remindHour,
-                    remindMinute = current.remindMinute,
-                    colorArgb = current.colorArgb,
-                )
-            } else {
-                SpecialDay(
-                    epochDay = epochDay,
-                    title = trimmedTitle,
-                    categoryLabel = cleanCategory,
-                    repeatRule = current.repeatRule,
-                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
-                    remindMe = current.remindMe,
-                    remindDaysBefore = current.remindDaysBefore,
-                    remindHour = current.remindHour,
-                    remindMinute = current.remindMinute,
-                    colorArgb = current.colorArgb,
-                )
+            when (current.kind) {
+                PlannedEditorKind.TASK,
+                PlannedEditorKind.REMINDER,
+                -> {
+                    val itemType = if (current.kind == PlannedEditorKind.REMINDER) {
+                        PlanItemType.REMINDER
+                    } else {
+                        PlanItemType.TASK
+                    }
+                    val effectiveCheckable = itemType == PlanItemType.TASK || current.isCheckable
+                    val existing = current.editingId?.let { taskRepository.getTaskById(it) }
+                    val toSave = if (existing != null) {
+                        existing.copy(
+                            epochDay = epochDay,
+                            title = trimmedTitle,
+                            notes = current.notes.trim(),
+                            itemType = itemType,
+                            isCheckable = effectiveCheckable,
+                            repeatRule = current.repeatRule,
+                            repeatDaysMask = effectiveMask,
+                            alarmEnabled = current.remindMe,
+                            alarmHour = if (current.remindMe) current.remindHour else null,
+                            alarmMinute = if (current.remindMe) current.remindMinute else null,
+                            colorArgb = current.colorArgb,
+                        )
+                    } else {
+                        TaskItem(
+                            epochDay = epochDay,
+                            title = trimmedTitle,
+                            notes = current.notes.trim(),
+                            itemType = itemType,
+                            isCheckable = effectiveCheckable,
+                            repeatRule = current.repeatRule,
+                            repeatDaysMask = effectiveMask,
+                            alarmEnabled = current.remindMe,
+                            alarmHour = if (current.remindMe) current.remindHour else null,
+                            alarmMinute = if (current.remindMe) current.remindMinute else null,
+                            colorArgb = current.colorArgb,
+                        )
+                    }
+                    val savedId = taskRepository.saveTask(toSave)
+                    val effectiveId = if (toSave.id != 0L) toSave.id else savedId
+                    val finalTask = toSave.copy(id = effectiveId)
+                    if (finalTask.alarmEnabled && (finalTask.isRepeating || !finalTask.effectiveCheckable || !finalTask.isCompleted)) {
+                        alarmScheduler.scheduleTaskAlarm(finalTask)
+                    } else {
+                        alarmScheduler.cancelTaskAlarm(effectiveId)
+                    }
+                }
+
+                PlannedEditorKind.SPECIAL_DAY -> {
+                    val cleanCategory = current.categoryLabel.trim()
+                        .ifEmpty { appContext.getString(R.string.special_day_default_category) }
+                    val existing = current.editingId?.let { specialDayRepository.getById(it) }
+                    val toSave = if (existing != null) {
+                        existing.copy(
+                            epochDay = epochDay,
+                            title = trimmedTitle,
+                            categoryLabel = cleanCategory,
+                            repeatRule = current.repeatRule,
+                            repeatDaysMask = effectiveMask,
+                            remindMe = current.remindMe,
+                            remindDaysBefore = current.remindDaysBefore,
+                            remindHour = current.remindHour,
+                            remindMinute = current.remindMinute,
+                            colorArgb = current.colorArgb,
+                        )
+                    } else {
+                        SpecialDay(
+                            epochDay = epochDay,
+                            title = trimmedTitle,
+                            categoryLabel = cleanCategory,
+                            repeatRule = current.repeatRule,
+                            repeatDaysMask = effectiveMask,
+                            remindMe = current.remindMe,
+                            remindDaysBefore = current.remindDaysBefore,
+                            remindHour = current.remindHour,
+                            remindMinute = current.remindMinute,
+                            colorArgb = current.colorArgb,
+                        )
+                    }
+                    val savedId = specialDayRepository.save(toSave)
+                    val effectiveId = if (toSave.id != 0L) toSave.id else savedId
+                    alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
+                }
             }
-            val savedId = specialDayRepository.save(toSave)
-            val effectiveId = if (toSave.id != 0L) toSave.id else savedId
-            alarmScheduler.scheduleSpecialDayReminders(toSave.copy(id = effectiveId))
-            editorStateFlow.value = SpecialDayEditorState()
+            editorStateFlow.value = UnifiedPlannedEditorState()
+            MeworiWidgetProvider.requestUpdate(appContext)
+        }
+    }
+
+    fun onDeleteTask(taskId: Long) {
+        viewModelScope.launch {
+            alarmScheduler.cancelTaskAlarm(taskId)
+            taskRepository.deleteTask(taskId)
             MeworiWidgetProvider.requestUpdate(appContext)
         }
     }

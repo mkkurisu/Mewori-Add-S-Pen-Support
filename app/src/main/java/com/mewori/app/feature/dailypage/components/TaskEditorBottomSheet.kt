@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +14,20 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
+import androidx.compose.material.icons.outlined.CheckBox
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -45,15 +53,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
+import com.mewori.app.domain.model.PlanItemType
+import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.feature.dailypage.TaskEditorState
 import com.mewori.app.ui.theme.MeworiThemeTokens
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskEditorBottomSheet(
     state: TaskEditorState,
     onTitleChange: (String) -> Unit,
     onNotesChange: (String) -> Unit,
+    onItemTypeChange: (PlanItemType) -> Unit,
+    onCheckableChange: (Boolean) -> Unit,
+    onRepeatChange: (SpecialDayRepeat) -> Unit,
+    onToggleRepeatDay: (Int) -> Unit,
     onAlarmEnabledChange: (Boolean) -> Unit,
     onAlarmTimeChange: (Int, Int) -> Unit,
     onPickSystemRingtone: () -> Unit,
@@ -79,21 +93,108 @@ fun TaskEditorBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = stringResource(
                     id = if (state.editingTaskId == null) {
-                        R.string.task_editor_new_title
+                        if (state.itemType == PlanItemType.REMINDER) {
+                            R.string.reminder_editor_new_title
+                        } else {
+                            R.string.task_editor_new_title
+                        }
                     } else {
-                        R.string.task_editor_edit_title
+                        if (state.itemType == PlanItemType.REMINDER) {
+                            R.string.reminder_editor_edit_title
+                        } else {
+                            R.string.task_editor_edit_title
+                        }
                     },
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.inkPrimary,
             )
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(
+                    selected = state.itemType == PlanItemType.TASK,
+                    onClick = { onItemTypeChange(PlanItemType.TASK) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckBox,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = { Text(text = stringResource(id = R.string.plan_type_task)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.sakuraSoft,
+                        selectedLabelColor = colors.sakuraDeep,
+                        selectedLeadingIconColor = colors.sakuraDeep,
+                    ),
+                )
+                FilterChip(
+                    selected = state.itemType == PlanItemType.REMINDER,
+                    onClick = { onItemTypeChange(PlanItemType.REMINDER) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsActive,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = { Text(text = stringResource(id = R.string.plan_type_reminder)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.sakuraSoft,
+                        selectedLabelColor = colors.sakuraDeep,
+                        selectedLeadingIconColor = colors.sakuraDeep,
+                    ),
+                )
+            }
+
+            if (state.itemType == PlanItemType.REMINDER) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = colors.paperElevated,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = stringResource(id = R.string.reminder_checkable_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = stringResource(id = R.string.reminder_checkable_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                        Switch(
+                            checked = state.isCheckable,
+                            onCheckedChange = onCheckableChange,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.paperElevated,
+                                checkedTrackColor = colors.sakuraDeep,
+                            ),
+                        )
+                    }
+                }
+            }
 
             OutlinedTextField(
                 value = state.title,
@@ -137,6 +238,14 @@ fun TaskEditorBottomSheet(
             ReminderColorPickerRow(
                 selectedColorArgb = state.colorArgb,
                 onColorSelected = onColorChange,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            SpecialDayRepeatSelector(
+                repeatRule = state.repeatRule,
+                repeatDaysMask = state.repeatDaysMask,
+                onRepeatChange = onRepeatChange,
+                onToggleRepeatDay = onToggleRepeatDay,
                 modifier = Modifier.fillMaxWidth(),
             )
 

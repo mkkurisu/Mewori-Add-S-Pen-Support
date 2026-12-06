@@ -11,6 +11,7 @@ import com.mewori.app.data.local.db.dao.MediaAttachmentDao
 import com.mewori.app.data.local.db.dao.PageDrawingDao
 import com.mewori.app.data.local.db.dao.SpecialDayDao
 import com.mewori.app.data.local.db.dao.StickerPlacementDao
+import com.mewori.app.data.local.db.dao.TaskCompletionDao
 import com.mewori.app.data.local.db.dao.TaskDao
 import com.mewori.app.data.local.db.dao.VoiceNoteDao
 import com.mewori.app.data.local.db.entity.AlarmHistoryEntity
@@ -22,6 +23,7 @@ import com.mewori.app.data.local.db.entity.MediaAttachmentEntity
 import com.mewori.app.data.local.db.entity.PageDrawingEntity
 import com.mewori.app.data.local.db.entity.SpecialDayEntity
 import com.mewori.app.data.local.db.entity.StickerPlacementEntity
+import com.mewori.app.data.local.db.entity.TaskCompletionEntity
 import com.mewori.app.data.local.db.entity.TaskEntity
 import com.mewori.app.data.local.db.entity.VoiceNoteEntity
 
@@ -29,6 +31,7 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
     entities = [
         DailyPageEntity::class,
         TaskEntity::class,
+        TaskCompletionEntity::class,
         AlarmHistoryEntity::class,
         SpecialDayEntity::class,
         PageDrawingEntity::class,
@@ -39,12 +42,13 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
         DiaryEntryEntity::class,
         DiaryReferenceEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 abstract class MeworiDatabase : RoomDatabase() {
     abstract fun dailyPageDao(): DailyPageDao
     abstract fun taskDao(): TaskDao
+    abstract fun taskCompletionDao(): TaskCompletionDao
     abstract fun alarmHistoryDao(): AlarmHistoryDao
     abstract fun specialDayDao(): SpecialDayDao
     abstract fun pageDrawingDao(): PageDrawingDao

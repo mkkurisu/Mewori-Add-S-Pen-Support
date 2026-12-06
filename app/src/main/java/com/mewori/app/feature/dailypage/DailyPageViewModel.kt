@@ -19,6 +19,7 @@ import com.mewori.app.domain.model.MediaType
 import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
@@ -53,6 +54,10 @@ data class TaskEditorState(
     val editingTaskId: Long? = null,
     val title: String = "",
     val notes: String = "",
+    val itemType: PlanItemType = PlanItemType.TASK,
+    val isCheckable: Boolean = true,
+    val repeatRule: SpecialDayRepeat = SpecialDayRepeat.NONE,
+    val repeatDaysMask: Int = 0,
     val alarmEnabled: Boolean = false,
     val alarmHour: Int = 9,
     val alarmMinute: Int = 0,
@@ -115,7 +120,10 @@ data class DailyPageUiState(
     val isLoading: Boolean = true,
 ) {
     val completedTaskCount: Int
-        get() = tasks.count { it.isCompleted }
+        get() = tasks.count { it.effectiveCheckable && it.isCompleted }
+
+    val checkableTaskCount: Int
+        get() = tasks.count { it.effectiveCheckable }
 
     val pageTemplate: PageTemplate
         get() = PageTemplate.fromId(page.templateId)
@@ -524,16 +532,21 @@ class DailyPageViewModel @Inject constructor(
     }
 
     fun onToggleTaskCompleted(task: TaskItem) {
+        if (!task.effectiveCheckable) return
         val newCompleted = !task.isCompleted
+        val currentEpochDay = selectedEpochDayFlow.value
         viewModelScope.launch {
-            taskRepository.setTaskCompleted(
+            taskRepository.setTaskCompletedForDay(
                 taskId = task.id,
+                epochDay = currentEpochDay,
                 completed = newCompleted,
             )
-            if (newCompleted) {
-                alarmScheduler.cancelTaskAlarm(task.id)
-            } else if (task.alarmEnabled) {
-                alarmScheduler.scheduleTaskAlarm(task.copy(isCompleted = false))
+            if (!task.isRepeating) {
+                if (newCompleted) {
+                    alarmScheduler.cancelTaskAlarm(task.id)
+                } else if (task.alarmEnabled) {
+                    alarmScheduler.scheduleTaskAlarm(task.copy(isCompleted = false))
+                }
             }
             MeworiWidgetProvider.requestUpdate(appContext)
         }
@@ -560,6 +573,10 @@ class DailyPageViewModel @Inject constructor(
             editingTaskId = task.id,
             title = task.title,
             notes = task.notes,
+            itemType = task.itemType,
+            isCheckable = task.effectiveCheckable,
+            repeatRule = task.repeatRule,
+            repeatDaysMask = task.repeatDaysMask,
             alarmEnabled = task.alarmEnabled,
             alarmHour = task.alarmHour ?: 9,
             alarmMinute = task.alarmMinute ?: 0,
@@ -580,6 +597,51 @@ class DailyPageViewModel @Inject constructor(
 
     fun onEditorNotesChange(newNotes: String) {
         editorStateFlow.update { it.copy(notes = newNotes) }
+    }
+
+    fun onEditorItemTypeChange(itemType: PlanItemType) {
+        editorStateFlow.update { current ->
+            val nextCheckable = when (itemType) {
+                PlanItemType.TASK -> true
+                PlanItemType.REMINDER -> if (current.itemType == PlanItemType.TASK) false else current.isCheckable
+            }
+            val nextAlarm = if (itemType == PlanItemType.REMINDER && current.editingTaskId == null) {
+                true
+            } else {
+                current.alarmEnabled
+            }
+            current.copy(
+                itemType = itemType,
+                isCheckable = nextCheckable,
+                alarmEnabled = nextAlarm,
+            )
+        }
+    }
+
+    fun onEditorCheckableChange(checkable: Boolean) {
+        editorStateFlow.update { current ->
+            if (current.itemType == PlanItemType.TASK) current else current.copy(isCheckable = checkable)
+        }
+    }
+
+    fun onEditorRepeatChange(repeat: SpecialDayRepeat) {
+        val defaultBit = SpecialDay.bitFor(LocalDate.ofEpochDay(selectedEpochDayFlow.value).dayOfWeek)
+        editorStateFlow.update { current ->
+            val nextMask = when (repeat) {
+                SpecialDayRepeat.WEEKLY -> if (current.repeatDaysMask != 0) current.repeatDaysMask else defaultBit
+                SpecialDayRepeat.WEEKDAYS -> SpecialDay.MASK_WEEKDAYS
+                SpecialDayRepeat.WEEKENDS -> SpecialDay.MASK_WEEKENDS
+                else -> 0
+            }
+            current.copy(repeatRule = repeat, repeatDaysMask = nextMask)
+        }
+    }
+
+    fun onEditorToggleRepeatDay(dayBit: Int) {
+        editorStateFlow.update { current ->
+            val toggled = current.repeatDaysMask xor dayBit
+            if (toggled == 0) current else current.copy(repeatDaysMask = toggled)
+        }
     }
 
     fun onEditorAlarmEnabledChange(enabled: Boolean) {
@@ -611,12 +673,18 @@ class DailyPageViewModel @Inject constructor(
         }
 
         val epochDay = selectedEpochDayFlow.value
+        val effectiveCheckable = current.itemType == PlanItemType.TASK || current.isCheckable
+        val effectiveMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0
         viewModelScope.launch {
             val existing = current.editingTaskId?.let { taskRepository.getTaskById(it) }
             val taskToSave = if (existing != null) {
                 existing.copy(
                     title = trimmedTitle,
                     notes = current.notes.trim(),
+                    itemType = current.itemType,
+                    isCheckable = effectiveCheckable,
+                    repeatRule = current.repeatRule,
+                    repeatDaysMask = effectiveMask,
                     alarmEnabled = current.alarmEnabled,
                     alarmHour = if (current.alarmEnabled) current.alarmHour else null,
                     alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
@@ -629,6 +697,10 @@ class DailyPageViewModel @Inject constructor(
                     epochDay = epochDay,
                     title = trimmedTitle,
                     notes = current.notes.trim(),
+                    itemType = current.itemType,
+                    isCheckable = effectiveCheckable,
+                    repeatRule = current.repeatRule,
+                    repeatDaysMask = effectiveMask,
                     alarmEnabled = current.alarmEnabled,
                     alarmHour = if (current.alarmEnabled) current.alarmHour else null,
                     alarmMinute = if (current.alarmEnabled) current.alarmMinute else null,
@@ -640,7 +712,7 @@ class DailyPageViewModel @Inject constructor(
             val savedId = taskRepository.saveTask(taskToSave)
             val effectiveId = if (taskToSave.id != 0L) taskToSave.id else savedId
             val finalTask = taskToSave.copy(id = effectiveId)
-            if (finalTask.alarmEnabled && !finalTask.isCompleted) {
+            if (finalTask.alarmEnabled && (finalTask.isRepeating || !finalTask.effectiveCheckable || !finalTask.isCompleted)) {
                 alarmScheduler.scheduleTaskAlarm(finalTask)
             } else {
                 alarmScheduler.cancelTaskAlarm(effectiveId)

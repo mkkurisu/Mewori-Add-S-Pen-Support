@@ -396,4 +396,17 @@
     <string name="diary_paper_lined">Lined</string>
     <string name="diary_paper_dotted">Dotted</string>
     <string name="diary_paper_plain">Plain</string>
+    <string name="plan_type_task">Task</string>
+    <string name="plan_type_reminder">Reminder</string>
+    <string name="plan_type_special_day">Special Day</string>
+    <string name="reminder_editor_new_title">New Reminder</string>
+    <string name="reminder_editor_edit_title">Edit Reminder</string>
+    <string name="reminder_title_hint">e.g. Rent due, Electric bill, Gym…</string>
+    <string name="reminder_checkable_title">Allow check-off</string>
+    <string name="reminder_checkable_desc">Add a checkbox so you can mark it done once paid or finished.</string>
+    <string name="upcoming_filter_all">All</string>
+    <string name="upcoming_filter_tasks">Tasks</string>
+    <string name="upcoming_filter_reminders">Reminders</string>
+    <string name="upcoming_filter_special_days">Special Days</string>
+    <string name="upcoming_filter_cycle">Cycle</string>
 </resources>

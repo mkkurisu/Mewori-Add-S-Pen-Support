@@ -396,4 +396,17 @@
     <string name="diary_paper_lined">Liniert</string>
     <string name="diary_paper_dotted">Gepunktet</string>
     <string name="diary_paper_plain">Blanko</string>
+    <string name="plan_type_task">Aufgabe</string>
+    <string name="plan_type_reminder">Erinnerung</string>
+    <string name="plan_type_special_day">Besonderer Tag</string>
+    <string name="reminder_editor_new_title">Neue Erinnerung</string>
+    <string name="reminder_editor_edit_title">Erinnerung bearbeiten</string>
+    <string name="reminder_title_hint">z. B. Miete, Stromrechnung, Fitness…</string>
+    <string name="reminder_checkable_title">Abhakbar (Kontrollkästchen)</string>
+    <string name="reminder_checkable_desc">Kontrollkästchen hinzufügen, um z. B. bezahlte Rechnungen abzuhaken.</string>
+    <string name="upcoming_filter_all">Alle</string>
+    <string name="upcoming_filter_tasks">Aufgaben</string>
+    <string name="upcoming_filter_reminders">Erinnerungen</string>
+    <string name="upcoming_filter_special_days">Besondere Tage</string>
+    <string name="upcoming_filter_cycle">Zyklus</string>
 </resources>

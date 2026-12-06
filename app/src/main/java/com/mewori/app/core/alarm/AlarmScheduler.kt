@@ -23,21 +23,35 @@ class AlarmScheduler @Inject constructor(
     private val alarmManager: AlarmManager?
         get() = context.getSystemService(AlarmManager::class.java)
 
-    fun scheduleTaskAlarm(task: TaskItem): Boolean {
+    fun scheduleTaskAlarm(
+        task: TaskItem,
+        fromDate: LocalDate = LocalDate.now(),
+    ): Boolean {
         val hour = task.alarmHour ?: return false
         val minute = task.alarmMinute ?: return false
-        if (!task.alarmEnabled || task.isCompleted) {
+        if (!task.alarmEnabled || (!task.isRepeating && task.effectiveCheckable && task.isCompleted)) {
             cancelTaskAlarm(task.id)
             return false
         }
 
-        val triggerDateTime = LocalDate.ofEpochDay(task.epochDay).atTime(hour, minute)
-        val triggerAtMillis = triggerDateTime
+        val nowMillis = System.currentTimeMillis()
+        var targetDate = task.nextOccurrenceOnOrAfter(fromDate) ?: return false
+        var triggerAtMillis = targetDate
+            .atTime(hour, minute)
             .atZone(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
 
-        if (triggerAtMillis <= System.currentTimeMillis()) {
+        if (triggerAtMillis <= nowMillis && task.isRepeating) {
+            targetDate = task.nextOccurrenceOnOrAfter(targetDate.plusDays(1)) ?: return false
+            triggerAtMillis = targetDate
+                .atTime(hour, minute)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        }
+
+        if (triggerAtMillis <= nowMillis) {
             return false
         }
 
@@ -47,9 +61,14 @@ class AlarmScheduler @Inject constructor(
             taskId = task.id,
             title = task.title,
             notes = task.notes,
-            epochDay = task.epochDay,
+            epochDay = targetDate.toEpochDay(),
             soundUri = task.soundUri,
         )
+    }
+
+    fun scheduleNextRepeatingTaskAlarm(task: TaskItem): Boolean {
+        if (!task.alarmEnabled || !task.isRepeating) return false
+        return scheduleTaskAlarm(task = task, fromDate = LocalDate.now().plusDays(1))
     }
 
     fun scheduleSnooze(

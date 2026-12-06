@@ -64,16 +64,23 @@ import java.util.Locale
 
 @Composable
 fun specialDayRepeatDisplayLabel(specialDay: SpecialDay): String {
-    if (specialDay.repeatRule == SpecialDayRepeat.NONE) return ""
-    val base = stringResource(id = specialDay.repeatRule.labelRes)
-    if (specialDay.repeatRule != SpecialDayRepeat.WEEKLY) return base
-    val days = specialDay.selectedWeekdays
-    if (days.isEmpty()) return base
+    return repeatDisplayLabel(specialDay.repeatRule, specialDay.selectedWeekdays)
+}
+
+@Composable
+fun repeatDisplayLabel(
+    repeatRule: SpecialDayRepeat,
+    selectedWeekdays: List<DayOfWeek>,
+): String {
+    if (repeatRule == SpecialDayRepeat.NONE) return ""
+    val base = stringResource(id = repeatRule.labelRes)
+    if (repeatRule != SpecialDayRepeat.WEEKLY) return base
+    if (selectedWeekdays.isEmpty()) return base
     val locale = Locale.getDefault()
-    val daysText = if (days.size == 1) {
-        days.first().getDisplayName(TextStyle.FULL, locale)
+    val daysText = if (selectedWeekdays.size == 1) {
+        selectedWeekdays.first().getDisplayName(TextStyle.FULL, locale)
     } else {
-        days.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+        selectedWeekdays.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
     }
     return "$base ($daysText)"
 }

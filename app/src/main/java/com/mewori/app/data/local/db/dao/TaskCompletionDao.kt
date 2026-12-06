@@ -1,0 +1,29 @@
+package com.mewori.app.data.local.db.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.mewori.app.data.local.db.entity.TaskCompletionEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TaskCompletionDao {
+
+    @Query("SELECT task_id FROM task_completions WHERE epoch_day = :epochDay")
+    fun observeCompletedTaskIdsForDay(epochDay: Long): Flow<List<Long>>
+
+    @Query("SELECT task_id FROM task_completions WHERE epoch_day = :epochDay")
+    suspend fun getCompletedTaskIdsForDay(epochDay: Long): List<Long>
+
+    @Query("SELECT * FROM task_completions")
+    fun observeAll(): Flow<List<TaskCompletionEntity>>
+
+    @Upsert
+    suspend fun upsert(entity: TaskCompletionEntity)
+
+    @Query("DELETE FROM task_completions WHERE task_id = :taskId AND epoch_day = :epochDay")
+    suspend fun deleteForDay(taskId: Long, epochDay: Long)
+
+    @Query("DELETE FROM task_completions WHERE task_id = :taskId")
+    suspend fun deleteForTask(taskId: Long)
+}
