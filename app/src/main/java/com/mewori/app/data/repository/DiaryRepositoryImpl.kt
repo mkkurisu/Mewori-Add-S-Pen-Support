@@ -1,9 +1,12 @@
 package com.mewori.app.data.repository
 
 import com.mewori.app.data.local.db.dao.DiaryEntryDao
+import com.mewori.app.data.local.db.dao.DiaryReferenceDao
 import com.mewori.app.data.local.db.entity.DiaryEntryEntity
+import com.mewori.app.data.local.db.entity.DiaryReferenceEntity
 import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DiaryEntry
+import com.mewori.app.domain.model.DiaryReference
 import com.mewori.app.domain.repository.DailyPageRepository
 import com.mewori.app.domain.repository.DiaryRepository
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +18,7 @@ import javax.inject.Singleton
 @Singleton
 class DiaryRepositoryImpl @Inject constructor(
     private val diaryEntryDao: DiaryEntryDao,
+    private val diaryReferenceDao: DiaryReferenceDao,
     private val dailyPageRepository: DailyPageRepository,
 ) : DiaryRepository {
 
@@ -26,6 +30,37 @@ class DiaryRepositoryImpl @Inject constructor(
 
     override fun observeEntry(epochDay: Long): Flow<DiaryEntry?> {
         return diaryEntryDao.observeByEpochDay(epochDay).map { it?.toDomain() }
+    }
+
+    override fun observeOutgoingReferences(epochDay: Long): Flow<List<DiaryReference>> {
+        return diaryReferenceDao.observeOutgoing(epochDay).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    override fun observeIncomingReferences(epochDay: Long): Flow<List<DiaryReference>> {
+        return diaryReferenceDao.observeIncoming(epochDay).map { list ->
+            list.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun addReference(
+        sourceEpochDay: Long,
+        targetEpochDay: Long,
+        note: String,
+    ): Long {
+        if (sourceEpochDay == targetEpochDay) return -1L
+        return diaryReferenceDao.insert(
+            DiaryReferenceEntity(
+                sourceEpochDay = sourceEpochDay,
+                targetEpochDay = targetEpochDay,
+                note = note.trim(),
+            ),
+        )
+    }
+
+    override suspend fun deleteReference(id: Long) {
+        diaryReferenceDao.deleteById(id)
     }
 
     override suspend fun saveEntry(entry: DiaryEntry) {
@@ -51,6 +86,7 @@ class DiaryRepositoryImpl @Inject constructor(
 
     override suspend fun deleteEntry(epochDay: Long) {
         diaryEntryDao.deleteByEpochDay(epochDay)
+        diaryReferenceDao.deleteForDay(epochDay)
         dailyPageRepository.updateMood(epochDay, null)
     }
 
@@ -62,6 +98,16 @@ class DiaryRepositoryImpl @Inject constructor(
             mood = DailyMood.fromId(mood),
             createdAtMillis = createdAtMillis,
             updatedAtMillis = updatedAtMillis,
+        )
+    }
+
+    private fun DiaryReferenceEntity.toDomain(): DiaryReference {
+        return DiaryReference(
+            id = id,
+            sourceEpochDay = sourceEpochDay,
+            targetEpochDay = targetEpochDay,
+            note = note,
+            createdAtMillis = createdAtMillis,
         )
     }
 }

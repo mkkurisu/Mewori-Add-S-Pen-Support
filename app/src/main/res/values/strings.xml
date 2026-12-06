@@ -373,4 +373,16 @@
     <string name="search_media_photo_label">Photo</string>
     <string name="search_media_video_label">Video</string>
     <string name="search_voice_label">Voice Note</string>
+    <string name="cd_add_special_day">Add special day</string>
+    <string name="diary_untitled">Untitled entry</string>
+    <string name="diary_references_section">Connected Memories</string>
+    <string name="diary_references_add">Link day</string>
+    <string name="diary_references_empty">Link another diary entry to connect related memories and follow-ups.</string>
+    <string name="diary_references_outgoing">Linked from this day</string>
+    <string name="diary_references_incoming">Referenced by other days</string>
+    <string name="diary_references_picker_title">Link a Diary Day</string>
+    <string name="diary_references_search_hint">Search diary entries or dates…</string>
+    <string name="diary_references_no_entries">No other diary entries found to link.</string>
+    <string name="diary_references_note_hint">Context note (optional)</string>
+    <string name="diary_references_link_action">Link</string>
 </resources>

@@ -153,4 +153,29 @@ class DomainModelsTest {
         )
         assertEquals(null, com.mewori.app.data.local.datastore.AppColorTheme.fromName("UNKNOWN"))
     }
+
+    @Test
+    fun diaryReference_and_voiceNotePageIndex_defaultsWorkCleanly() {
+        val ref = DiaryReference(
+            id = 5L,
+            sourceEpochDay = 20100L,
+            targetEpochDay = 20070L,
+            note = "Follow-up memory",
+        )
+        assertEquals(20100L, ref.sourceEpochDay)
+        assertEquals(20070L, ref.targetEpochDay)
+        assertEquals("Follow-up memory", ref.note)
+
+        val notebookVoice = VoiceNoteItem(
+            id = 1L,
+            epochDay = 20100L,
+            title = "Planner note",
+            filePath = "/tmp/a.m4a",
+            durationMillis = 5_000L,
+        )
+        assertEquals(0, notebookVoice.pageIndex)
+
+        val diaryVoice = notebookVoice.copy(pageIndex = -1)
+        assertEquals(-1, diaryVoice.pageIndex)
+    }
 }

@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFF3E3</color>
+
+    <color name="widget_bg">#FFF8EE</color>
+    <color name="widget_border">#F4A8BC</color>
+    <color name="widget_card_inner">#FFFFFBF5</color>
+    <color name="widget_card_border">#EEE1D3</color>
+    <color name="widget_pill_bg">#FDE2EA</color>
+    <color name="widget_accent">#D67A95</color>
+    <color name="widget_cycle_accent">#D63864</color>
+    <color name="widget_ink_primary">#3A2D2C</color>
+    <color name="widget_ink_secondary">#6E5855</color>
+    <color name="widget_ink_muted">#A28C88</color>
 </resources>

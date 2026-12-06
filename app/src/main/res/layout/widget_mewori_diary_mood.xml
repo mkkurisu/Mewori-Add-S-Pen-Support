@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/widget_diary_title"
-            android:textColor="#D67A95"
+            android:textColor="@color/widget_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -32,7 +32,7 @@
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
             android:text="@string/widget_diary_write_now"
-            android:textColor="#D67A95"
+            android:textColor="@color/widget_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -45,7 +45,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="@string/widget_diary_weekly_prompt"
-        android:textColor="#6E5855"
+        android:textColor="@color/widget_ink_secondary"
         android:textSize="11sp" />
 
     <LinearLayout
@@ -62,32 +62,32 @@
         android:paddingBottom="6dp">
 
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#A28C88" android:textSize="10sp" />
-            <TextView android:id="@+id/widget_mood_emoji_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#A28C88" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_ink_muted" android:textSize="10sp" />
+            <TextView android:id="@+id/widget_mood_emoji_5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_ink_muted" android:textSize="16sp" />
         </LinearLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-            <TextView android:id="@+id/widget_mood_day_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#D67A95" android:textSize="10sp" android:textStyle="bold" />
-            <TextView android:id="@+id/widget_mood_emoji_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="#D67A95" android:textSize="16sp" />
+            <TextView android:id="@+id/widget_mood_day_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/widget_accent" android:textSize="10sp" android:textStyle="bold" />
+            <TextView android:id="@+id/widget_mood_emoji_6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="·" android:textColor="@color/widget_accent" android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

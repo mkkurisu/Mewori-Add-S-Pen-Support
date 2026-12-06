@@ -233,7 +233,7 @@ class DailyPageViewModel @Inject constructor(
                     tasks = tasks,
                     specialDays = specialDays,
                     stickers = creative.stickers,
-                    voiceNotes = creative.voiceNotes,
+                    voiceNotes = creative.voiceNotes.filter { it.pageIndex >= 0 },
                     mediaAttachments = creative.mediaAttachments,
                     editorState = editor,
                     specialDayEditorState = specialEditor,
@@ -507,6 +507,7 @@ class DailyPageViewModel @Inject constructor(
             voiceNoteRepository.addVoiceNote(
                 VoiceNoteItem(
                     epochDay = epochDay,
+                    pageIndex = 0,
                     title = title,
                     filePath = filePath,
                     durationMillis = durationMillis,

@@ -126,6 +126,7 @@ class VoiceNoteRepositoryImpl @Inject constructor(
                 VoiceNoteItem(
                     id = entity.id,
                     epochDay = entity.epochDay,
+                    pageIndex = entity.pageIndex,
                     title = entity.title,
                     filePath = entity.filePath,
                     durationMillis = entity.durationMillis,
@@ -141,6 +142,7 @@ class VoiceNoteRepositoryImpl @Inject constructor(
                 VoiceNoteItem(
                     id = entity.id,
                     epochDay = entity.epochDay,
+                    pageIndex = entity.pageIndex,
                     title = entity.title,
                     filePath = entity.filePath,
                     durationMillis = entity.durationMillis,
@@ -154,6 +156,7 @@ class VoiceNoteRepositoryImpl @Inject constructor(
         return voiceNoteDao.insert(
             VoiceNoteEntity(
                 epochDay = item.epochDay,
+                pageIndex = item.pageIndex,
                 title = item.title,
                 filePath = item.filePath,
                 durationMillis = item.durationMillis,

@@ -8,6 +8,7 @@ import android.os.Build
 import com.mewori.app.MainActivity
 import com.mewori.app.R
 import com.mewori.app.domain.model.SpecialDay
+import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.domain.model.TaskItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -75,11 +76,14 @@ class AlarmScheduler @Inject constructor(
         cancelByRequestCode(requestCodeForTask(taskId))
     }
 
-    fun scheduleSpecialDayReminders(specialDay: SpecialDay) {
+    fun scheduleSpecialDayReminders(
+        specialDay: SpecialDay,
+        fromDate: LocalDate = LocalDate.now(),
+    ) {
         cancelSpecialDayReminders(specialDay.id)
         if (!specialDay.remindMe) return
 
-        val targetDate = specialDay.nextOccurrenceOnOrAfter(LocalDate.now()) ?: return
+        val targetDate = specialDay.nextOccurrenceOnOrAfter(fromDate) ?: return
         val daysBefore = specialDay.remindDaysBefore.coerceIn(0, MAX_SPECIAL_DAY_OFFSETS)
         val nowMillis = System.currentTimeMillis()
 
@@ -120,6 +124,14 @@ class AlarmScheduler @Inject constructor(
                 soundUri = null,
             )
         }
+    }
+
+    fun scheduleNextRepeatingSpecialDayReminder(specialDay: SpecialDay) {
+        if (!specialDay.remindMe || specialDay.repeatRule == SpecialDayRepeat.NONE) return
+        scheduleSpecialDayReminders(
+            specialDay = specialDay,
+            fromDate = LocalDate.now().plusDays(1),
+        )
     }
 
     fun cancelSpecialDayReminders(specialDayId: Long) {

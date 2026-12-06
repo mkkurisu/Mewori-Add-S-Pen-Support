@@ -373,4 +373,16 @@
     <string name="search_media_photo_label">Fotoğraf</string>
     <string name="search_media_video_label">Video</string>
     <string name="search_voice_label">Sesli Not</string>
+    <string name="cd_add_special_day">Özel gün ekle</string>
+    <string name="diary_untitled">Başlıksız günlük</string>
+    <string name="diary_references_section">Bağlı Anılar &amp; Referanslar</string>
+    <string name="diary_references_add">Gün bağla</string>
+    <string name="diary_references_empty">İlişkili anıları ve devam eden olayları bağlamak için başka bir günlüğü referans ekle.</string>
+    <string name="diary_references_outgoing">Bu günden bağlananlar</string>
+    <string name="diary_references_incoming">Bu güne atıf yapan günlükler</string>
+    <string name="diary_references_picker_title">Günlük Bağla</string>
+    <string name="diary_references_search_hint">Günlüklerde veya tarihlerde ara…</string>
+    <string name="diary_references_no_entries">Bağlanabilecek başka bir günlük kaydı bulunamadı.</string>
+    <string name="diary_references_note_hint">Bağlantı notu (isteğe bağlı)</string>
+    <string name="diary_references_link_action">Bağla</string>
 </resources>

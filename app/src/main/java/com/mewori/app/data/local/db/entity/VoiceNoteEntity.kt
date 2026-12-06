@@ -15,6 +15,8 @@ data class VoiceNoteEntity(
     val id: Long = 0L,
     @ColumnInfo(name = "epoch_day")
     val epochDay: Long,
+    @ColumnInfo(name = "page_index")
+    val pageIndex: Int = 0,
     @ColumnInfo(name = "title")
     val title: String,
     @ColumnInfo(name = "file_path")

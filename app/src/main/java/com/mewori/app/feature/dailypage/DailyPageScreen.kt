@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -432,6 +433,13 @@ fun DailyPageScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = viewModel::onOpenNewSpecialDayEditor) {
+                        Icon(
+                            imageVector = Icons.Outlined.StarOutline,
+                            contentDescription = stringResource(id = R.string.cd_add_special_day),
+                            tint = colors.sakuraDeep,
+                        )
+                    }
                     IconButton(onClick = { showStickerSheet = true }) {
                         Icon(
                             imageVector = Icons.Outlined.EmojiEmotions,

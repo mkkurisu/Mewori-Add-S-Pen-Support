@@ -29,17 +29,38 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+data class ResolvedDiaryReference(
+    val id: Long,
+    val linkedEpochDay: Long,
+    val linkedTitle: String,
+    val linkedSnippet: String,
+    val linkedMood: DailyMood?,
+    val note: String,
+)
+
 data class DiaryEntryUiState(
     val epochDay: Long = LocalDate.now().toEpochDay(),
     val date: LocalDate = LocalDate.now(),
     val entry: DiaryEntry = DiaryEntry(epochDay = LocalDate.now().toEpochDay()),
     val mediaAttachments: List<MediaAttachment> = emptyList(),
     val voiceNotes: List<VoiceNoteItem> = emptyList(),
+    val outgoingReferences: List<ResolvedDiaryReference> = emptyList(),
+    val incomingReferences: List<ResolvedDiaryReference> = emptyList(),
+    val linkableEntries: List<DiaryEntry> = emptyList(),
     val hasPersistedEntry: Boolean = false,
     val defaultFontAssetName: String? = null,
     val showCornerCat: Boolean = true,
     val pageTurnSoundEnabled: Boolean = true,
     val isLoading: Boolean = true,
+)
+
+private data class DiaryCoreBundle(
+    val persisted: DiaryEntry?,
+    val allMedia: List<MediaAttachment>,
+    val allVoices: List<VoiceNoteItem>,
+    val defaultFontAssetName: String?,
+    val showCornerCat: Boolean,
+    val pageTurnSoundEnabled: Boolean,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,22 +79,71 @@ class DiaryEntryViewModel @Inject constructor(
 
     val uiState: StateFlow<DiaryEntryUiState> = epochDayFlow
         .flatMapLatest { epochDay ->
-            combine(
+            val coreFlow = combine(
                 diaryRepository.observeEntry(epochDay),
                 mediaAttachmentRepository.observeAttachments(epochDay),
                 voiceNoteRepository.observeVoiceNotes(epochDay),
                 userPreferencesDataStore.preferencesFlow,
-            ) { persisted, allMedia, voiceNotes, prefs ->
-                DiaryEntryUiState(
-                    epochDay = epochDay,
-                    date = LocalDate.ofEpochDay(epochDay),
-                    entry = persisted ?: DiaryEntry(epochDay = epochDay),
-                    mediaAttachments = allMedia.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
-                    voiceNotes = voiceNotes,
-                    hasPersistedEntry = persisted != null,
+            ) { persisted, allMedia, allVoices, prefs ->
+                DiaryCoreBundle(
+                    persisted = persisted,
+                    allMedia = allMedia,
+                    allVoices = allVoices,
                     defaultFontAssetName = prefs.defaultFontAssetName,
                     showCornerCat = prefs.showCornerCat,
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
+                )
+            }
+
+            val refsFlow = combine(
+                diaryRepository.observeOutgoingReferences(epochDay),
+                diaryRepository.observeIncomingReferences(epochDay),
+                diaryRepository.observeAllEntries(),
+            ) { outgoing, incoming, allEntries ->
+                Triple(outgoing, incoming, allEntries)
+            }
+
+            combine(coreFlow, refsFlow) { core, (outgoing, incoming, allEntries) ->
+                val entriesByDay = allEntries.associateBy { it.epochDay }
+                val resolvedOutgoing = outgoing.map { ref ->
+                    val target = entriesByDay[ref.targetEpochDay]
+                    ResolvedDiaryReference(
+                        id = ref.id,
+                        linkedEpochDay = ref.targetEpochDay,
+                        linkedTitle = target?.title.orEmpty(),
+                        linkedSnippet = target?.content.orEmpty().trim().take(100),
+                        linkedMood = target?.mood,
+                        note = ref.note,
+                    )
+                }
+                val resolvedIncoming = incoming.map { ref ->
+                    val source = entriesByDay[ref.sourceEpochDay]
+                    ResolvedDiaryReference(
+                        id = ref.id,
+                        linkedEpochDay = ref.sourceEpochDay,
+                        linkedTitle = source?.title.orEmpty(),
+                        linkedSnippet = source?.content.orEmpty().trim().take(100),
+                        linkedMood = source?.mood,
+                        note = ref.note,
+                    )
+                }
+                val linkable = allEntries
+                    .filter { it.epochDay != epochDay }
+                    .sortedByDescending { it.epochDay }
+
+                DiaryEntryUiState(
+                    epochDay = epochDay,
+                    date = LocalDate.ofEpochDay(epochDay),
+                    entry = core.persisted ?: DiaryEntry(epochDay = epochDay),
+                    mediaAttachments = core.allMedia.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
+                    voiceNotes = core.allVoices.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
+                    outgoingReferences = resolvedOutgoing,
+                    incomingReferences = resolvedIncoming,
+                    linkableEntries = linkable,
+                    hasPersistedEntry = core.persisted != null,
+                    defaultFontAssetName = core.defaultFontAssetName,
+                    showCornerCat = core.showCornerCat,
+                    pageTurnSoundEnabled = core.pageTurnSoundEnabled,
                     isLoading = false,
                 )
             }
@@ -95,6 +165,28 @@ class DiaryEntryViewModel @Inject constructor(
 
     fun onNextDay() {
         epochDayFlow.value = epochDayFlow.value + 1L
+    }
+
+    fun onNavigateToDay(targetEpochDay: Long) {
+        epochDayFlow.value = targetEpochDay
+    }
+
+    fun onAddReference(targetEpochDay: Long, note: String) {
+        val sourceEpochDay = epochDayFlow.value
+        if (targetEpochDay == sourceEpochDay) return
+        viewModelScope.launch {
+            diaryRepository.addReference(
+                sourceEpochDay = sourceEpochDay,
+                targetEpochDay = targetEpochDay,
+                note = note.trim(),
+            )
+        }
+    }
+
+    fun onDeleteReference(id: Long) {
+        viewModelScope.launch {
+            diaryRepository.deleteReference(id)
+        }
     }
 
     fun onSaveEntry(title: String, content: String, mood: DailyMood?) {
@@ -153,6 +245,7 @@ class DiaryEntryViewModel @Inject constructor(
             voiceNoteRepository.addVoiceNote(
                 VoiceNoteItem(
                     epochDay = epochDay,
+                    pageIndex = DIARY_MEDIA_PAGE_INDEX,
                     title = title,
                     filePath = filePath,
                     durationMillis = durationMillis,

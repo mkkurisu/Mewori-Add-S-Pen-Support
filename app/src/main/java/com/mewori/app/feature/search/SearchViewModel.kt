@@ -225,6 +225,7 @@ class SearchViewModel @Inject constructor(
                             type = SearchResultType.VOICE,
                             title = v.title,
                             snippet = "",
+                            openInDiary = v.pageIndex < 0,
                         )
                     }
                 }

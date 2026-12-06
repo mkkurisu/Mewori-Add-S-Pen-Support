@@ -373,4 +373,16 @@
     <string name="search_media_photo_label">Foto</string>
     <string name="search_media_video_label">Video</string>
     <string name="search_voice_label">Sprachnotiz</string>
+    <string name="cd_add_special_day">Besonderen Tag hinzufügen</string>
+    <string name="diary_untitled">Unbenannter Eintrag</string>
+    <string name="diary_references_section">Verknüpfte Erinnerungen</string>
+    <string name="diary_references_add">Tag verknüpfen</string>
+    <string name="diary_references_empty">Verknüpfe einen anderen Tagebucheintrag, um zusammenhängende Erinnerungen zu verbinden.</string>
+    <string name="diary_references_outgoing">Von diesem Tag verknüpft</string>
+    <string name="diary_references_incoming">Von anderen Tagen erwähnt</string>
+    <string name="diary_references_picker_title">Tagebuchtag verknüpfen</string>
+    <string name="diary_references_search_hint">Einträge oder Daten suchen…</string>
+    <string name="diary_references_no_entries">Keine anderen Tagebucheinträge zum Verknüpfen gefunden.</string>
+    <string name="diary_references_note_hint">Kontextnotiz (optional)</string>
+    <string name="diary_references_link_action">Verknüpfen</string>
 </resources>

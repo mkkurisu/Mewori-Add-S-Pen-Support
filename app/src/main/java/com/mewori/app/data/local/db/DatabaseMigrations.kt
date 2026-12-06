@@ -216,6 +216,31 @@ object DatabaseMigrations {
         }
     }
 
+    val MIGRATION_12_13 = object : Migration(12, 13) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `diary_references` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `source_epoch_day` INTEGER NOT NULL,
+                    `target_epoch_day` INTEGER NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `created_at_millis` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_diary_references_source_epoch_day` ON `diary_references` (`source_epoch_day`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_diary_references_target_epoch_day` ON `diary_references` (`target_epoch_day`)",
+            )
+            db.execSQL(
+                "ALTER TABLE `voice_notes` ADD COLUMN `page_index` INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }
+
     val ALL_MIGRATIONS: Array<Migration> = arrayOf(
         MIGRATION_1_2,
         MIGRATION_2_3,
@@ -228,5 +253,6 @@ object DatabaseMigrations {
         MIGRATION_9_10,
         MIGRATION_10_11,
         MIGRATION_11_12,
+        MIGRATION_12_13,
     )
 }

@@ -296,7 +296,13 @@ fun MediaGalleryScreen(
                                         peekingItem = PeekPreviewItem.Voice(voice)
                                     },
                                     onPeekEnd = { peekingItem = null },
-                                    onOpenDay = { onOpenDayClick(voice.epochDay) },
+                                    onOpenDay = {
+                                        if (voice.pageIndex < 0) {
+                                            onOpenDiaryClick(voice.epochDay)
+                                        } else {
+                                            onOpenDayClick(voice.epochDay)
+                                        }
+                                    },
                                     onDelete = {
                                         if (playingVoiceNoteId == voice.id) {
                                             voicePlayer.stop()
@@ -503,10 +509,17 @@ private fun GalleryVoiceCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val sourceLabel = stringResource(
+                    id = if (voice.pageIndex < 0) {
+                        R.string.gallery_source_diary
+                    } else {
+                        R.string.gallery_source_notebook
+                    },
+                )
                 val meta = if (voice.durationMillis > 0L) {
-                    "$dateLabel • ${voice.formattedDuration}"
+                    "$dateLabel • $sourceLabel • ${voice.formattedDuration}"
                 } else {
-                    dateLabel
+                    "$dateLabel • $sourceLabel"
                 }
                 Text(
                     text = meta,

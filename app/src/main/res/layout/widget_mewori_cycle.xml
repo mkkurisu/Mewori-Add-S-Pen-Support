@@ -18,7 +18,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/widget_cycle_name"
-            android:textColor="#D63864"
+            android:textColor="@color/widget_cycle_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -31,7 +31,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
-            android:textColor="#D63864"
+            android:textColor="@color/widget_cycle_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -43,7 +43,7 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="#3A2D2C"
+        android:textColor="@color/widget_ink_primary"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -54,7 +54,7 @@
         android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#6E5855"
+        android:textColor="@color/widget_ink_secondary"
         android:textSize="12sp" />
 
     <ProgressBar

@@ -114,9 +114,13 @@ object BackupManager {
                 }
 
                 MEDIA_FOLDERS.forEach { folderName ->
+                    val destFolder = File(context.filesDir, folderName)
+                    if (destFolder.exists()) {
+                        destFolder.deleteRecursively()
+                    }
                     val srcFolder = File(stagingDir, "media/$folderName")
                     if (srcFolder.exists() && srcFolder.isDirectory) {
-                        val destFolder = File(context.filesDir, folderName).apply { mkdirs() }
+                        destFolder.mkdirs()
                         srcFolder.listFiles()?.forEach { child ->
                             if (child.isFile) {
                                 child.copyTo(File(destFolder, child.name), overwrite = true)

@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
 import com.mewori.app.domain.model.AlarmHistoryStatus
+import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.domain.repository.AlarmHistoryRepository
+import com.mewori.app.domain.repository.SpecialDayRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -21,6 +24,9 @@ class AlarmReceiver : BroadcastReceiver() {
 
     @Inject
     lateinit var alarmHistoryRepository: AlarmHistoryRepository
+
+    @Inject
+    lateinit var specialDayRepository: SpecialDayRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val taskId = intent.getLongExtra(AlarmExtras.EXTRA_TASK_ID, -1L)
@@ -41,6 +47,24 @@ class AlarmReceiver : BroadcastReceiver() {
                     putExtra(AlarmExtras.EXTRA_SOUND_URI, soundUri)
                 }
                 ContextCompat.startForegroundService(context, serviceIntent)
+
+                if (taskId < 0L && intent.hasExtra(AlarmExtras.EXTRA_TASK_ID)) {
+                    val specialDayId = -taskId
+                    val isOccurrenceDay = epochDay == LocalDate.now().toEpochDay()
+                    if (isOccurrenceDay) {
+                        val pendingResult = goAsync()
+                        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                            try {
+                                val specialDay = specialDayRepository.getById(specialDayId)
+                                if (specialDay != null && specialDay.repeatRule != SpecialDayRepeat.NONE) {
+                                    alarmScheduler.scheduleNextRepeatingSpecialDayReminder(specialDay)
+                                }
+                            } finally {
+                                pendingResult.finish()
+                            }
+                        }
+                    }
+                }
             }
 
             AlarmExtras.ACTION_ALARM_DISMISS -> {

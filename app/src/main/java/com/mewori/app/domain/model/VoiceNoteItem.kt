@@ -3,6 +3,7 @@ package com.mewori.app.domain.model
 data class VoiceNoteItem(
     val id: Long = 0L,
     val epochDay: Long,
+    val pageIndex: Int = 0,
     val title: String,
     val filePath: String,
     val durationMillis: Long = 0L,

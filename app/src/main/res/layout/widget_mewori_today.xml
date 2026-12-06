@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/widget_today_header"
-            android:textColor="#D67A95"
+            android:textColor="@color/widget_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
             android:paddingTop="2dp"
             android:paddingEnd="8dp"
             android:paddingBottom="2dp"
-            android:textColor="#D67A95"
+            android:textColor="@color/widget_accent"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -50,7 +50,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#A28C88"
+        android:textColor="@color/widget_ink_muted"
         android:textSize="11sp" />
 
     <TextView
@@ -62,6 +62,6 @@
         android:ellipsize="end"
         android:lineSpacingExtra="3dp"
         android:maxLines="4"
-        android:textColor="#3A2D2C"
+        android:textColor="@color/widget_ink_primary"
         android:textSize="13sp" />
 </LinearLayout>

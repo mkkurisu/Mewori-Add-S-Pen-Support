@@ -113,6 +113,7 @@ fun DiaryEntryScreen(
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
     var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
     var peekingItem by remember { mutableStateOf<PeekPreviewItem?>(null) }
+    var showReferencePicker by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
 
@@ -669,6 +670,17 @@ fun DiaryEntryScreen(
                 }
             }
 
+            DiaryReferencesSection(
+                outgoingReferences = uiState.outgoingReferences,
+                incomingReferences = uiState.incomingReferences,
+                onAddReferenceClick = { showReferencePicker = true },
+                onOpenLinkedDay = { targetEpochDay ->
+                    if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
+                    viewModel.onNavigateToDay(targetEpochDay)
+                },
+                onDeleteReference = viewModel::onDeleteReference,
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -706,6 +718,21 @@ fun DiaryEntryScreen(
             attachment = latest,
             onUpdateCaption = { caption -> viewModel.onUpdateMediaCaption(latest.id, caption) },
             onDismiss = { viewingMedia = null },
+        )
+    }
+
+    if (showReferencePicker) {
+        val alreadyLinked = remember(uiState.outgoingReferences) {
+            uiState.outgoingReferences.map { it.linkedEpochDay }.toSet()
+        }
+        DiaryReferencePickerDialog(
+            linkableEntries = uiState.linkableEntries,
+            alreadyLinkedEpochDays = alreadyLinked,
+            onConfirm = { targetEpochDay, note ->
+                viewModel.onAddReference(targetEpochDay, note)
+                showReferencePicker = false
+            },
+            onDismiss = { showReferencePicker = false },
         )
     }
 }
