@@ -104,6 +104,26 @@
     <string name="sticker_plan_trophy">Zielpokal</string>
     <string name="sticker_plan_water_bottle">Wasser-Tracker</string>
     <string name="sticker_plan_piggy_bank">Sparschwein</string>
+    <string name="sticker_season_sakura_branch">Sakura-Zweig</string>
+    <string name="sticker_season_sakura_petal">Sakura-Blüten</string>
+    <string name="sticker_season_dango">Hanami Dango</string>
+    <string name="sticker_season_matcha">Matcha-Tee</string>
+    <string name="sticker_season_tulip">Frühlingstulpe</string>
+    <string name="sticker_season_ice_cream">Eiswaffel</string>
+    <string name="sticker_season_watermelon">Wassermelone</string>
+    <string name="sticker_season_seashell">Muschel</string>
+    <string name="sticker_season_sunflower">Sonnenblume</string>
+    <string name="sticker_season_lemonade">Eislimonade</string>
+    <string name="sticker_season_maple_leaf">Herbstblatt</string>
+    <string name="sticker_season_acorn">Eichel</string>
+    <string name="sticker_season_mushroom">Waldpilz</string>
+    <string name="sticker_season_pumpkin">Kürbis</string>
+    <string name="sticker_season_sweater">Kuschelpulli</string>
+    <string name="sticker_season_snowflake">Schneeflocke</string>
+    <string name="sticker_season_snowman">Schneemann</string>
+    <string name="sticker_season_hot_cocoa">Heiße Schoki</string>
+    <string name="sticker_season_starlight">Sternenfunkeln</string>
+    <string name="sticker_season_gift_box">Geschenkbox</string>
 
     <string name="voice_note_record">Sprachnotiz</string>
     <string name="voice_note_stop">Aufnahme stoppen</string>
@@ -467,6 +487,7 @@
     <string name="sticker_pack_mewori_cats">Mewori-Katzen</string>
     <string name="sticker_pack_memories_mood">Erinnerungen</string>
     <string name="sticker_pack_planner_washi">Planer &amp; Washi</string>
+    <string name="sticker_pack_seasonal_sakura">Saisonal &amp; Sakura</string>
     <string name="diary_add_sticker">Sticker hinzufügen</string>
     <string name="diary_edit_stickers">Sticker bewegen</string>
     <string name="diary_lock_stickers">Sticker sperren</string>

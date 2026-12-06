@@ -20,6 +20,7 @@ enum class StickerPackId(@StringRes val labelRes: Int) {
     MEWORI_CATS(R.string.sticker_pack_mewori_cats),
     MEMORIES_MOOD(R.string.sticker_pack_memories_mood),
     PLANNER_WASHI(R.string.sticker_pack_planner_washi),
+    SEASONAL_SAKURA(R.string.sticker_pack_seasonal_sakura),
 }
 
 data class StickerAsset(
@@ -113,13 +114,34 @@ object StickerCatalog {
         StickerAsset("plan_trophy", R.string.sticker_plan_trophy, R.drawable.sticker_plan_trophy, packId = StickerPackId.PLANNER_WASHI),
         StickerAsset("plan_water_bottle", R.string.sticker_plan_water_bottle, R.drawable.sticker_plan_water_bottle, packId = StickerPackId.PLANNER_WASHI),
         StickerAsset("plan_piggy_bank", R.string.sticker_plan_piggy_bank, R.drawable.sticker_plan_piggy_bank, packId = StickerPackId.PLANNER_WASHI),
+        // Pack 4: Seasonal & Sakura Special (20 stickers)
+        StickerAsset("season_sakura_branch", R.string.sticker_season_sakura_branch, R.drawable.sticker_season_sakura_branch, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_sakura_petal", R.string.sticker_season_sakura_petal, R.drawable.sticker_season_sakura_petal, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_dango", R.string.sticker_season_dango, R.drawable.sticker_season_dango, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_matcha", R.string.sticker_season_matcha, R.drawable.sticker_season_matcha, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_tulip", R.string.sticker_season_tulip, R.drawable.sticker_season_tulip, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_ice_cream", R.string.sticker_season_ice_cream, R.drawable.sticker_season_ice_cream, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_watermelon", R.string.sticker_season_watermelon, R.drawable.sticker_season_watermelon, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_seashell", R.string.sticker_season_seashell, R.drawable.sticker_season_seashell, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_sunflower", R.string.sticker_season_sunflower, R.drawable.sticker_season_sunflower, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_lemonade", R.string.sticker_season_lemonade, R.drawable.sticker_season_lemonade, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_maple_leaf", R.string.sticker_season_maple_leaf, R.drawable.sticker_season_maple_leaf, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_acorn", R.string.sticker_season_acorn, R.drawable.sticker_season_acorn, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_mushroom", R.string.sticker_season_mushroom, R.drawable.sticker_season_mushroom, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_pumpkin", R.string.sticker_season_pumpkin, R.drawable.sticker_season_pumpkin, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_sweater", R.string.sticker_season_sweater, R.drawable.sticker_season_sweater, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_snowflake", R.string.sticker_season_snowflake, R.drawable.sticker_season_snowflake, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_snowman", R.string.sticker_season_snowman, R.drawable.sticker_season_snowman, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_hot_cocoa", R.string.sticker_season_hot_cocoa, R.drawable.sticker_season_hot_cocoa, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_starlight", R.string.sticker_season_starlight, R.drawable.sticker_season_starlight, packId = StickerPackId.SEASONAL_SAKURA),
+        StickerAsset("season_gift_box", R.string.sticker_season_gift_box, R.drawable.sticker_season_gift_box, packId = StickerPackId.SEASONAL_SAKURA),
     )
 
     // Backwards-compatibility map so stickers placed before v0.5 or restored from older backups still render.
     private val legacyIdAliases: Map<String, String> = mapOf(
         "black_cat" to "cat_sakura",
-        "sakura" to "cat_sakura",
-        "sparkles" to "mood_crystal_heart",
+        "sakura" to "season_sakura_branch",
+        "sparkles" to "season_starlight",
         "pastel_bow" to "mood_ribbon",
         "paw_print" to "cat_idea",
         "tea_cup" to "mood_tea_pot",

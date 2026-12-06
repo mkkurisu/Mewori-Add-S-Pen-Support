@@ -104,6 +104,26 @@
     <string name="sticker_plan_trophy">Goal Trophy</string>
     <string name="sticker_plan_water_bottle">Water Tracker</string>
     <string name="sticker_plan_piggy_bank">Savings Piggy</string>
+    <string name="sticker_season_sakura_branch">Sakura Branch</string>
+    <string name="sticker_season_sakura_petal">Sakura Petals</string>
+    <string name="sticker_season_dango">Hanami Dango</string>
+    <string name="sticker_season_matcha">Matcha Tea</string>
+    <string name="sticker_season_tulip">Spring Tulip</string>
+    <string name="sticker_season_ice_cream">Ice Cream</string>
+    <string name="sticker_season_watermelon">Watermelon</string>
+    <string name="sticker_season_seashell">Seashell</string>
+    <string name="sticker_season_sunflower">Sunflower</string>
+    <string name="sticker_season_lemonade">Iced Lemonade</string>
+    <string name="sticker_season_maple_leaf">Autumn Leaf</string>
+    <string name="sticker_season_acorn">Acorn</string>
+    <string name="sticker_season_mushroom">Forest Mushroom</string>
+    <string name="sticker_season_pumpkin">Pumpkin</string>
+    <string name="sticker_season_sweater">Cozy Sweater</string>
+    <string name="sticker_season_snowflake">Snowflake</string>
+    <string name="sticker_season_snowman">Snowman</string>
+    <string name="sticker_season_hot_cocoa">Hot Cocoa</string>
+    <string name="sticker_season_starlight">Starlight</string>
+    <string name="sticker_season_gift_box">Gift Box</string>
 
     <string name="voice_note_record">Record Voice</string>
     <string name="voice_note_stop">Stop Recording</string>
@@ -467,6 +487,7 @@
     <string name="sticker_pack_mewori_cats">Mewori Cats</string>
     <string name="sticker_pack_memories_mood">Memories &amp; Mood</string>
     <string name="sticker_pack_planner_washi">Planner &amp; Washi</string>
+    <string name="sticker_pack_seasonal_sakura">Seasonal &amp; Sakura</string>
     <string name="diary_add_sticker">Add sticker</string>
     <string name="diary_edit_stickers">Move stickers</string>
     <string name="diary_lock_stickers">Lock stickers</string>

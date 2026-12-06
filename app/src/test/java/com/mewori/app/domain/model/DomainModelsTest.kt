@@ -231,16 +231,19 @@ class DomainModelsTest {
         val pack1 = StickerCatalog.stickersForPack(StickerPackId.MEWORI_CATS)
         val pack2 = StickerCatalog.stickersForPack(StickerPackId.MEMORIES_MOOD)
         val pack3 = StickerCatalog.stickersForPack(StickerPackId.PLANNER_WASHI)
+        val pack4 = StickerCatalog.stickersForPack(StickerPackId.SEASONAL_SAKURA)
         assertEquals(20, pack1.size)
         assertEquals(20, pack2.size)
         assertEquals(20, pack3.size)
+        assertEquals(20, pack4.size)
         assertEquals(StickerCatalog.allStickers.size, StickerCatalog.allStickers.map { it.id }.distinct().size)
 
         // Legacy backup IDs remain resolvable after removing old template pack
         assertEquals("cat_sakura", StickerCatalog.findById("black_cat")?.id)
+        assertEquals("season_sakura_branch", StickerCatalog.findById("sakura")?.id)
         assertEquals("mood_tea_pot", StickerCatalog.findById("tea_cup")?.id)
         assertEquals("mood_ribbon", StickerCatalog.findById("pastel_bow")?.id)
-        assertEquals("mood_crystal_heart", StickerCatalog.findById("sparkles")?.id)
+        assertEquals("season_starlight", StickerCatalog.findById("sparkles")?.id)
         assertEquals(null, StickerCatalog.findById("does_not_exist"))
     }
 }

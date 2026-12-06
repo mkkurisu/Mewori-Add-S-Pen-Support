@@ -104,6 +104,26 @@
     <string name="sticker_plan_trophy">Hedef Kupası</string>
     <string name="sticker_plan_water_bottle">Su Takibi</string>
     <string name="sticker_plan_piggy_bank">Birikim / Bütçe</string>
+    <string name="sticker_season_sakura_branch">Sakura Dalı</string>
+    <string name="sticker_season_sakura_petal">Sakura Yaprağı</string>
+    <string name="sticker_season_dango">Hanami Dango</string>
+    <string name="sticker_season_matcha">Matcha Çayı</string>
+    <string name="sticker_season_tulip">Bahar Lalesi</string>
+    <string name="sticker_season_ice_cream">Dondurma</string>
+    <string name="sticker_season_watermelon">Karpuz Dilimi</string>
+    <string name="sticker_season_seashell">Deniz Kabuğu</string>
+    <string name="sticker_season_sunflower">Ayçiçeği</string>
+    <string name="sticker_season_lemonade">Buzlu Limonata</string>
+    <string name="sticker_season_maple_leaf">Sonbahar Yaprağı</string>
+    <string name="sticker_season_acorn">Meşe Palamudu</string>
+    <string name="sticker_season_mushroom">Orman Mantarı</string>
+    <string name="sticker_season_pumpkin">Bal Kabağı</string>
+    <string name="sticker_season_sweater">Sıcak Kazak</string>
+    <string name="sticker_season_snowflake">Kar Tanesi</string>
+    <string name="sticker_season_snowman">Kardan Adam</string>
+    <string name="sticker_season_hot_cocoa">Sıcak Çikolata</string>
+    <string name="sticker_season_starlight">Parıltılı Yıldızlar</string>
+    <string name="sticker_season_gift_box">Hediye Kutusu</string>
 
     <string name="voice_note_record">Ses Kaydet</string>
     <string name="voice_note_stop">Kaydı Durdur</string>
@@ -467,6 +487,7 @@
     <string name="sticker_pack_mewori_cats">Mewori Kedileri</string>
     <string name="sticker_pack_memories_mood">Anı &amp; Ruh Hali</string>
     <string name="sticker_pack_planner_washi">Ajanda &amp; Washi</string>
+    <string name="sticker_pack_seasonal_sakura">Mevsimsel &amp; Sakura</string>
     <string name="diary_add_sticker">Çıkartma ekle</string>
     <string name="diary_edit_stickers">Çıkartmaları düzenle</string>
     <string name="diary_lock_stickers">Çıkartmaları kilitle</string>
