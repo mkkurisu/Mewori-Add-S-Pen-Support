@@ -72,13 +72,17 @@ class StickerRepositoryImpl @Inject constructor(
     private val stickerPlacementDao: StickerPlacementDao,
 ) : StickerRepository {
 
-    override fun observeStickers(epochDay: Long): Flow<List<PlacedSticker>> {
-        return stickerPlacementDao.observeByEpochDay(epochDay).map { entities ->
+    override fun observeStickers(
+        epochDay: Long,
+        surfaceType: com.mewori.app.domain.model.StickerSurfaceType,
+    ): Flow<List<PlacedSticker>> {
+        return stickerPlacementDao.observeByEpochDayAndSurface(epochDay, surfaceType.name).map { entities ->
             entities.map { entity ->
                 PlacedSticker(
                     id = entity.id,
                     epochDay = entity.epochDay,
                     pageIndex = entity.pageIndex,
+                    surfaceType = com.mewori.app.domain.model.StickerSurfaceType.fromName(entity.surfaceType),
                     stickerId = entity.stickerId,
                     normalizedX = entity.normalizedX,
                     normalizedY = entity.normalizedY,
@@ -96,6 +100,7 @@ class StickerRepositoryImpl @Inject constructor(
                 id = sticker.id,
                 epochDay = sticker.epochDay,
                 pageIndex = sticker.pageIndex,
+                surfaceType = sticker.surfaceType.name,
                 stickerId = sticker.stickerId,
                 normalizedX = sticker.normalizedX,
                 normalizedY = sticker.normalizedY,
@@ -110,8 +115,12 @@ class StickerRepositoryImpl @Inject constructor(
         stickerPlacementDao.deleteById(id)
     }
 
-    override suspend fun deleteStickersForPage(epochDay: Long, pageIndex: Int) {
-        stickerPlacementDao.deleteByPage(epochDay, pageIndex)
+    override suspend fun deleteStickersForPage(
+        epochDay: Long,
+        pageIndex: Int,
+        surfaceType: com.mewori.app.domain.model.StickerSurfaceType,
+    ) {
+        stickerPlacementDao.deleteByPage(epochDay, pageIndex, surfaceType.name)
     }
 }
 

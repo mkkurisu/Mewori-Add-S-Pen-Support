@@ -14,9 +14,13 @@ import com.mewori.app.domain.model.DailyMood
 import com.mewori.app.domain.model.DiaryEntry
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
+import com.mewori.app.domain.model.PlacedSticker
+import com.mewori.app.domain.model.StickerAsset
+import com.mewori.app.domain.model.StickerSurfaceType
 import com.mewori.app.domain.model.VoiceNoteItem
 import com.mewori.app.domain.repository.DiaryRepository
 import com.mewori.app.domain.repository.MediaAttachmentRepository
+import com.mewori.app.domain.repository.StickerRepository
 import com.mewori.app.domain.repository.VoiceNoteRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +49,7 @@ data class DiaryEntryUiState(
     val entry: DiaryEntry = DiaryEntry(epochDay = LocalDate.now().toEpochDay()),
     val mediaAttachments: List<MediaAttachment> = emptyList(),
     val voiceNotes: List<VoiceNoteItem> = emptyList(),
+    val stickers: List<PlacedSticker> = emptyList(),
     val outgoingReferences: List<ResolvedDiaryReference> = emptyList(),
     val incomingReferences: List<ResolvedDiaryReference> = emptyList(),
     val linkableEntries: List<DiaryEntry> = emptyList(),
@@ -60,6 +65,7 @@ private data class DiaryCoreBundle(
     val persisted: DiaryEntry?,
     val allMedia: List<MediaAttachment>,
     val allVoices: List<VoiceNoteItem>,
+    val stickers: List<PlacedSticker>,
     val defaultFontAssetName: String?,
     val diaryPaperStyle: DiaryPaperStyle,
     val showCornerCat: Boolean,
@@ -74,6 +80,7 @@ class DiaryEntryViewModel @Inject constructor(
     private val diaryRepository: DiaryRepository,
     private val mediaAttachmentRepository: MediaAttachmentRepository,
     private val voiceNoteRepository: VoiceNoteRepository,
+    private val stickerRepository: StickerRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore,
 ) : ViewModel() {
 
@@ -86,12 +93,14 @@ class DiaryEntryViewModel @Inject constructor(
                 diaryRepository.observeEntry(epochDay),
                 mediaAttachmentRepository.observeAttachments(epochDay),
                 voiceNoteRepository.observeVoiceNotes(epochDay),
+                stickerRepository.observeStickers(epochDay, StickerSurfaceType.DIARY),
                 userPreferencesDataStore.preferencesFlow,
-            ) { persisted, allMedia, allVoices, prefs ->
+            ) { persisted, allMedia, allVoices, diaryStickers, prefs ->
                 DiaryCoreBundle(
                     persisted = persisted,
                     allMedia = allMedia,
                     allVoices = allVoices,
+                    stickers = diaryStickers,
                     defaultFontAssetName = prefs.defaultFontAssetName,
                     diaryPaperStyle = prefs.diaryPaperStyle,
                     showCornerCat = prefs.showCornerCat,
@@ -141,6 +150,7 @@ class DiaryEntryViewModel @Inject constructor(
                     entry = core.persisted ?: DiaryEntry(epochDay = epochDay),
                     mediaAttachments = core.allMedia.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
                     voiceNotes = core.allVoices.filter { it.pageIndex == DIARY_MEDIA_PAGE_INDEX },
+                    stickers = core.stickers,
                     outgoingReferences = resolvedOutgoing,
                     incomingReferences = resolvedIncoming,
                     linkableEntries = linkable,
@@ -262,6 +272,37 @@ class DiaryEntryViewModel @Inject constructor(
     fun onDiaryPaperStyleChange(style: DiaryPaperStyle) {
         viewModelScope.launch {
             userPreferencesDataStore.setDiaryPaperStyle(style)
+        }
+    }
+
+    fun onAddSticker(asset: StickerAsset) {
+        val epochDay = epochDayFlow.value
+        viewModelScope.launch {
+            stickerRepository.saveSticker(
+                PlacedSticker(
+                    epochDay = epochDay,
+                    pageIndex = DIARY_MEDIA_PAGE_INDEX,
+                    surfaceType = StickerSurfaceType.DIARY,
+                    stickerId = asset.id,
+                    normalizedX = 0.72f,
+                    normalizedY = 0.55f,
+                    scale = 1.0f,
+                    rotationDegrees = 0f,
+                    flipX = false,
+                ),
+            )
+        }
+    }
+
+    fun onUpdateStickerTransform(sticker: PlacedSticker) {
+        viewModelScope.launch {
+            stickerRepository.saveSticker(sticker.copy(surfaceType = StickerSurfaceType.DIARY))
+        }
+    }
+
+    fun onDeleteSticker(id: Long) {
+        viewModelScope.launch {
+            stickerRepository.deleteSticker(id)
         }
     }
 

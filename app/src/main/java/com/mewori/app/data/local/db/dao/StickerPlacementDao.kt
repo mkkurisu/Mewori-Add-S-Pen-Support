@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface StickerPlacementDao {
 
-    @Query("SELECT * FROM sticker_placements WHERE epoch_day = :epochDay ORDER BY id ASC")
-    fun observeByEpochDay(epochDay: Long): Flow<List<StickerPlacementEntity>>
+    @Query(
+        "SELECT * FROM sticker_placements WHERE epoch_day = :epochDay AND surface_type = :surfaceType ORDER BY id ASC",
+    )
+    fun observeByEpochDayAndSurface(epochDay: Long, surfaceType: String): Flow<List<StickerPlacementEntity>>
 
     @Upsert
     suspend fun upsert(entity: StickerPlacementEntity): Long
@@ -18,6 +20,8 @@ interface StickerPlacementDao {
     @Query("DELETE FROM sticker_placements WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    @Query("DELETE FROM sticker_placements WHERE epoch_day = :epochDay AND page_index = :pageIndex")
-    suspend fun deleteByPage(epochDay: Long, pageIndex: Int)
+    @Query(
+        "DELETE FROM sticker_placements WHERE epoch_day = :epochDay AND page_index = :pageIndex AND surface_type = :surfaceType",
+    )
+    suspend fun deleteByPage(epochDay: Long, pageIndex: Int, surfaceType: String = "DAILY_PAGE")
 }

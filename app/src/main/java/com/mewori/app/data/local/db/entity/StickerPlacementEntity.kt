@@ -17,6 +17,8 @@ data class StickerPlacementEntity(
     val epochDay: Long,
     @ColumnInfo(name = "page_index")
     val pageIndex: Int = 0,
+    @ColumnInfo(name = "surface_type")
+    val surfaceType: String = "DAILY_PAGE",
     @ColumnInfo(name = "sticker_id")
     val stickerId: String,
     @ColumnInfo(name = "normalized_x")

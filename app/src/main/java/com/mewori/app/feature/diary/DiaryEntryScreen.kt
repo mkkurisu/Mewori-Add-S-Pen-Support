@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.EmojiEmotions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,6 +90,8 @@ import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.MoodSelectorBar
 import com.mewori.app.feature.dailypage.components.PeekPreviewItem
+import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
+import com.mewori.app.feature.dailypage.components.StickerPickerSheet
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.delay
@@ -123,6 +126,8 @@ fun DiaryEntryScreen(
     var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
     var peekingItem by remember { mutableStateOf<PeekPreviewItem?>(null) }
     var showReferencePicker by remember { mutableStateOf(false) }
+    var showStickerSheet by remember { mutableStateOf(false) }
+    var isEditingStickers by remember(uiState.epochDay) { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
 
@@ -341,6 +346,13 @@ fun DiaryEntryScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showStickerSheet = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.EmojiEmotions,
+                            contentDescription = stringResource(id = R.string.diary_add_sticker),
+                            tint = if (isEditingStickers) colors.sakuraDeep else colors.inkPrimary,
+                        )
+                    }
                     IconButton(onClick = viewModel::onPreviousDay) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
@@ -681,10 +693,51 @@ fun DiaryEntryScreen(
                             )
                         }
 
-                        Text(
-                            text = stringResource(id = R.string.diary_word_count, wordCount),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.inkMuted,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.diary_word_count, wordCount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.inkMuted,
+                            )
+
+                            if (uiState.stickers.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isEditingStickers) colors.sakuraDeep else colors.sakuraSoft.copy(alpha = 0.72f),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { isEditingStickers = !isEditingStickers },
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            id = if (isEditingStickers) {
+                                                R.string.diary_lock_stickers
+                                            } else {
+                                                R.string.diary_edit_stickers
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                        color = if (isEditingStickers) colors.paperElevated else colors.sakuraDeep,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (uiState.stickers.isNotEmpty()) {
+                        StickerCanvasLayer(
+                            stickers = uiState.stickers,
+                            isEditable = isEditingStickers,
+                            onStickerTransformed = viewModel::onUpdateStickerTransform,
+                            onDeleteSticker = viewModel::onDeleteSticker,
+                            modifier = Modifier.matchParentSize(),
                         )
                     }
                 }
@@ -857,6 +910,17 @@ fun DiaryEntryScreen(
             attachment = latest,
             onUpdateCaption = { caption -> viewModel.onUpdateMediaCaption(latest.id, caption) },
             onDismiss = { viewingMedia = null },
+        )
+    }
+
+    if (showStickerSheet) {
+        StickerPickerSheet(
+            onSelectSticker = { sticker ->
+                if (uiState.pageTurnSoundEnabled) soundPlayer.playSoftPop()
+                viewModel.onAddSticker(sticker)
+                isEditingStickers = true
+            },
+            onDismiss = { showStickerSheet = false },
         )
     }
 

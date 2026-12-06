@@ -409,4 +409,9 @@
     <string name="upcoming_filter_reminders">Erinnerungen</string>
     <string name="upcoming_filter_special_days">Besondere Tage</string>
     <string name="upcoming_filter_cycle">Zyklus</string>
+    <string name="sticker_pack_all">Alle</string>
+    <string name="sticker_pack_classic">Klassisch</string>
+    <string name="diary_add_sticker">Sticker hinzufügen</string>
+    <string name="diary_edit_stickers">Sticker bewegen</string>
+    <string name="diary_lock_stickers">Sticker sperren</string>
 </resources>

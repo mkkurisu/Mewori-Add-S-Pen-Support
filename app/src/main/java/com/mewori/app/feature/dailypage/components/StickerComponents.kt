@@ -20,14 +20,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.RotateLeft
-import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.automirrored.rounded.RotateLeft
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
@@ -36,6 +38,8 @@ import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +73,7 @@ import com.mewori.app.R
 import com.mewori.app.domain.model.PlacedSticker
 import com.mewori.app.domain.model.StickerAsset
 import com.mewori.app.domain.model.StickerCatalog
+import com.mewori.app.domain.model.StickerPackId
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlin.math.roundToInt
 
@@ -81,6 +86,9 @@ fun StickerPickerSheet(
     val colors = MeworiThemeTokens.colors
     val isDarkTheme = MeworiThemeTokens.isDarkTheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedPack by remember { mutableStateOf<StickerPackId?>(null) }
+    val packs = remember { StickerCatalog.availablePacks }
+    val visibleStickers = remember(selectedPack) { StickerCatalog.stickersForPack(selectedPack) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -101,6 +109,34 @@ fun StickerPickerSheet(
                 color = colors.inkPrimary,
             )
 
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                item(key = "pack_all") {
+                    FilterChip(
+                        selected = selectedPack == null,
+                        onClick = { selectedPack = null },
+                        label = { Text(text = stringResource(id = R.string.sticker_pack_all)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.sakuraSoft,
+                            selectedLabelColor = colors.sakuraDeep,
+                        ),
+                    )
+                }
+                items(packs, key = { it.name }) { pack ->
+                    FilterChip(
+                        selected = selectedPack == pack,
+                        onClick = { selectedPack = pack },
+                        label = { Text(text = stringResource(id = pack.labelRes)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.sakuraSoft,
+                            selectedLabelColor = colors.sakuraDeep,
+                        ),
+                    )
+                }
+            }
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(bottom = 20.dp),
@@ -111,7 +147,7 @@ fun StickerPickerSheet(
                     .height(260.dp),
             ) {
                 items(
-                    items = StickerCatalog.allStickers,
+                    items = visibleStickers,
                     key = { it.id },
                 ) { asset ->
                     Surface(
@@ -349,7 +385,7 @@ private fun StickerControlBar(
                         modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.RotateLeft,
+                            imageVector = Icons.AutoMirrored.Rounded.RotateLeft,
                             contentDescription = stringResource(id = R.string.cd_sticker_rotate_left),
                             tint = colors.inkPrimary,
                             modifier = Modifier.size(20.dp),
@@ -366,7 +402,7 @@ private fun StickerControlBar(
                         modifier = Modifier.size(34.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.RotateRight,
+                            imageVector = Icons.AutoMirrored.Rounded.RotateRight,
                             contentDescription = stringResource(id = R.string.cd_sticker_rotate_right),
                             tint = colors.inkPrimary,
                             modifier = Modifier.size(20.dp),

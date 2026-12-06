@@ -4,6 +4,7 @@ import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.PlacedSticker
+import com.mewori.app.domain.model.StickerSurfaceType
 import com.mewori.app.domain.model.VoiceNoteItem
 import kotlinx.coroutines.flow.Flow
 
@@ -13,10 +14,17 @@ interface PageDrawingRepository {
 }
 
 interface StickerRepository {
-    fun observeStickers(epochDay: Long): Flow<List<PlacedSticker>>
+    fun observeStickers(
+        epochDay: Long,
+        surfaceType: StickerSurfaceType = StickerSurfaceType.DAILY_PAGE,
+    ): Flow<List<PlacedSticker>>
     suspend fun saveSticker(sticker: PlacedSticker): Long
     suspend fun deleteSticker(id: Long)
-    suspend fun deleteStickersForPage(epochDay: Long, pageIndex: Int)
+    suspend fun deleteStickersForPage(
+        epochDay: Long,
+        pageIndex: Int,
+        surfaceType: StickerSurfaceType = StickerSurfaceType.DAILY_PAGE,
+    )
 }
 
 interface VoiceNoteRepository {
