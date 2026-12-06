@@ -64,6 +64,26 @@
     <string name="sticker_cat_sick">Get Well</string>
     <string name="sticker_cat_idea">Bright Idea</string>
     <string name="sticker_cat_sakura">Sakura Cat</string>
+    <string name="sticker_mood_sun">Sunny Day</string>
+    <string name="sticker_mood_moon">Crescent &amp; Stars</string>
+    <string name="sticker_mood_rainbow">Rainbow</string>
+    <string name="sticker_mood_raincloud">Rain Cloud</string>
+    <string name="sticker_mood_stars">Wish Jar</string>
+    <string name="sticker_mood_heart_letter">Memory Letter</string>
+    <string name="sticker_mood_polaroid">Polaroid</string>
+    <string name="sticker_mood_vinyl">Vinyl Record</string>
+    <string name="sticker_mood_coffee_cup">Warm Latte</string>
+    <string name="sticker_mood_tea_pot">Tea Time</string>
+    <string name="sticker_mood_candle">Scented Candle</string>
+    <string name="sticker_mood_book_stack">Book Stack</string>
+    <string name="sticker_mood_flower_bouquet">Mini Bouquet</string>
+    <string name="sticker_mood_butterfly">Butterfly</string>
+    <string name="sticker_mood_clover">Lucky Clover</string>
+    <string name="sticker_mood_ribbon">Pastel Ribbon</string>
+    <string name="sticker_mood_diary_lock">Secret Diary</string>
+    <string name="sticker_mood_ticket">Memory Ticket</string>
+    <string name="sticker_mood_crystal_heart">Sparkling Hearts</string>
+    <string name="sticker_mood_compass">Travel Compass</string>
 
     <string name="voice_note_record">Record Voice</string>
     <string name="voice_note_stop">Stop Recording</string>
@@ -425,6 +445,7 @@
     <string name="upcoming_filter_cycle">Cycle</string>
     <string name="sticker_pack_all">All</string>
     <string name="sticker_pack_mewori_cats">Mewori Cats</string>
+    <string name="sticker_pack_memories_mood">Memories &amp; Mood</string>
     <string name="diary_add_sticker">Add sticker</string>
     <string name="diary_edit_stickers">Move stickers</string>
     <string name="diary_lock_stickers">Lock stickers</string>

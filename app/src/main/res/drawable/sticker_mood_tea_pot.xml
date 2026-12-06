@@ -1,0 +1,98 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path
+        android:pathData="M 34,76 Q 18,68 20,52 L 28,54 Q 29,64 38,67 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 88,62 C 107,60 107,90 88,88"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="13"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 32.00,76.00 A 30.00,26.00 0 1,0 92.00,76.00 A 30.00,26.00 0 1,0 32.00,76.00 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 42,54 Q 62,40 82,54 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 56.50,41.00 A 5.50,5.50 0 1,0 67.50,41.00 A 5.50,5.50 0 1,0 56.50,41.00 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 88,62 C 107,60 107,90 88,88"
+        android:strokeColor="#4E9A7A"
+        android:strokeWidth="6.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 88,62 C 107,60 107,90 88,88"
+        android:strokeColor="#CAEBE0"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 34,76 Q 18,68 20,52 L 28,54 Q 29,64 38,67 Z"
+        android:fillColor="#8BD0B6"
+        android:strokeColor="#4E9A7A"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 32.00,76.00 A 30.00,26.00 0 1,0 92.00,76.00 A 30.00,26.00 0 1,0 32.00,76.00 Z"
+        android:fillColor="#8BD0B6"
+        android:strokeColor="#4E9A7A"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 42,54 Q 62,40 82,54 Z"
+        android:fillColor="#CAEBE0"
+        android:strokeColor="#4E9A7A"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 56.50,41.00 A 5.50,5.50 0 1,0 67.50,41.00 A 5.50,5.50 0 1,0 56.50,41.00 Z"
+        android:fillColor="#F4C553"
+        android:strokeColor="#CE9829"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 58.00,73.00 A 4.00,4.00 0 1,0 66.00,73.00 A 4.00,4.00 0 1,0 58.00,73.00 Z"
+        android:fillColor="#FAD4E0" />
+    <path
+        android:pathData="M 62.80,76.50 A 4.00,4.00 0 1,0 70.80,76.50 A 4.00,4.00 0 1,0 62.80,76.50 Z"
+        android:fillColor="#FAD4E0" />
+    <path
+        android:pathData="M 61.00,82.00 A 4.00,4.00 0 1,0 69.00,82.00 A 4.00,4.00 0 1,0 61.00,82.00 Z"
+        android:fillColor="#FAD4E0" />
+    <path
+        android:pathData="M 55.00,82.00 A 4.00,4.00 0 1,0 63.00,82.00 A 4.00,4.00 0 1,0 55.00,82.00 Z"
+        android:fillColor="#FAD4E0" />
+    <path
+        android:pathData="M 53.20,76.50 A 4.00,4.00 0 1,0 61.20,76.50 A 4.00,4.00 0 1,0 53.20,76.50 Z"
+        android:fillColor="#FAD4E0" />
+    <path
+        android:pathData="M 59.40,78.00 A 2.60,2.60 0 1,0 64.60,78.00 A 2.60,2.60 0 1,0 59.40,78.00 Z"
+        android:fillColor="#F4C553" />
+</vector>

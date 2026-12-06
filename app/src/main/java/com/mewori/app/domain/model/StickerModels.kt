@@ -18,6 +18,7 @@ enum class StickerSurfaceType {
 
 enum class StickerPackId(@StringRes val labelRes: Int) {
     MEWORI_CATS(R.string.sticker_pack_mewori_cats),
+    MEMORIES_MOOD(R.string.sticker_pack_memories_mood),
 }
 
 data class StickerAsset(
@@ -69,16 +70,37 @@ object StickerCatalog {
         StickerAsset("cat_sick", R.string.sticker_cat_sick, R.drawable.sticker_cat_sick, packId = StickerPackId.MEWORI_CATS),
         StickerAsset("cat_idea", R.string.sticker_cat_idea, R.drawable.sticker_cat_idea, packId = StickerPackId.MEWORI_CATS),
         StickerAsset("cat_sakura", R.string.sticker_cat_sakura, R.drawable.sticker_cat_sakura, packId = StickerPackId.MEWORI_CATS),
+        // Pack 2: Memories & Mood (20 stickers)
+        StickerAsset("mood_sun", R.string.sticker_mood_sun, R.drawable.sticker_mood_sun, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_moon", R.string.sticker_mood_moon, R.drawable.sticker_mood_moon, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_rainbow", R.string.sticker_mood_rainbow, R.drawable.sticker_mood_rainbow, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_raincloud", R.string.sticker_mood_raincloud, R.drawable.sticker_mood_raincloud, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_stars", R.string.sticker_mood_stars, R.drawable.sticker_mood_stars, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_heart_letter", R.string.sticker_mood_heart_letter, R.drawable.sticker_mood_heart_letter, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_polaroid", R.string.sticker_mood_polaroid, R.drawable.sticker_mood_polaroid, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_vinyl", R.string.sticker_mood_vinyl, R.drawable.sticker_mood_vinyl, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_coffee_cup", R.string.sticker_mood_coffee_cup, R.drawable.sticker_mood_coffee_cup, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_tea_pot", R.string.sticker_mood_tea_pot, R.drawable.sticker_mood_tea_pot, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_candle", R.string.sticker_mood_candle, R.drawable.sticker_mood_candle, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_book_stack", R.string.sticker_mood_book_stack, R.drawable.sticker_mood_book_stack, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_flower_bouquet", R.string.sticker_mood_flower_bouquet, R.drawable.sticker_mood_flower_bouquet, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_butterfly", R.string.sticker_mood_butterfly, R.drawable.sticker_mood_butterfly, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_clover", R.string.sticker_mood_clover, R.drawable.sticker_mood_clover, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_ribbon", R.string.sticker_mood_ribbon, R.drawable.sticker_mood_ribbon, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_diary_lock", R.string.sticker_mood_diary_lock, R.drawable.sticker_mood_diary_lock, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_ticket", R.string.sticker_mood_ticket, R.drawable.sticker_mood_ticket, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_crystal_heart", R.string.sticker_mood_crystal_heart, R.drawable.sticker_mood_crystal_heart, packId = StickerPackId.MEMORIES_MOOD),
+        StickerAsset("mood_compass", R.string.sticker_mood_compass, R.drawable.sticker_mood_compass, packId = StickerPackId.MEMORIES_MOOD),
     )
 
     // Backwards-compatibility map so stickers placed before v0.5 or restored from older backups still render.
     private val legacyIdAliases: Map<String, String> = mapOf(
         "black_cat" to "cat_sakura",
         "sakura" to "cat_sakura",
-        "sparkles" to "cat_starry",
-        "pastel_bow" to "cat_love",
+        "sparkles" to "mood_crystal_heart",
+        "pastel_bow" to "mood_ribbon",
         "paw_print" to "cat_idea",
-        "tea_cup" to "cat_coffee",
+        "tea_cup" to "mood_tea_pot",
     )
 
     val availablePacks: List<StickerPackId>

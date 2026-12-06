@@ -227,15 +227,18 @@ class DomainModelsTest {
     }
 
     @Test
-    fun stickerCatalog_hasPack1AndResolvesLegacyIds() {
+    fun stickerCatalog_hasPacksAndResolvesLegacyIds() {
         val pack1 = StickerCatalog.stickersForPack(StickerPackId.MEWORI_CATS)
+        val pack2 = StickerCatalog.stickersForPack(StickerPackId.MEMORIES_MOOD)
         assertEquals(20, pack1.size)
+        assertEquals(20, pack2.size)
         assertEquals(StickerCatalog.allStickers.size, StickerCatalog.allStickers.map { it.id }.distinct().size)
 
         // Legacy backup IDs remain resolvable after removing old template pack
         assertEquals("cat_sakura", StickerCatalog.findById("black_cat")?.id)
-        assertEquals("cat_coffee", StickerCatalog.findById("tea_cup")?.id)
-        assertEquals("cat_starry", StickerCatalog.findById("sparkles")?.id)
+        assertEquals("mood_tea_pot", StickerCatalog.findById("tea_cup")?.id)
+        assertEquals("mood_ribbon", StickerCatalog.findById("pastel_bow")?.id)
+        assertEquals("mood_crystal_heart", StickerCatalog.findById("sparkles")?.id)
         assertEquals(null, StickerCatalog.findById("does_not_exist"))
     }
 }

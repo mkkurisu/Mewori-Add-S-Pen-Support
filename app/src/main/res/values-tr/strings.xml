@@ -64,6 +64,26 @@
     <string name="sticker_cat_sick">Hasta / Şifa</string>
     <string name="sticker_cat_idea">Fikir Bulan</string>
     <string name="sticker_cat_sakura">Sakura Kedisi</string>
+    <string name="sticker_mood_sun">Güneşli Gün</string>
+    <string name="sticker_mood_moon">Hilal &amp; Yıldız</string>
+    <string name="sticker_mood_rainbow">Gökkuşağı</string>
+    <string name="sticker_mood_raincloud">Yağmur Bulutu</string>
+    <string name="sticker_mood_stars">Dilek Kavanozu</string>
+    <string name="sticker_mood_heart_letter">Anı Mektubu</string>
+    <string name="sticker_mood_polaroid">Polaroid Anı</string>
+    <string name="sticker_mood_vinyl">Plak &amp; Müzik</string>
+    <string name="sticker_mood_coffee_cup">Sıcak Latte</string>
+    <string name="sticker_mood_tea_pot">Çay Saati</string>
+    <string name="sticker_mood_candle">Kokulu Mum</string>
+    <string name="sticker_mood_book_stack">Kitap Yığını</string>
+    <string name="sticker_mood_flower_bouquet">Mini Buket</string>
+    <string name="sticker_mood_butterfly">Kelebek</string>
+    <string name="sticker_mood_clover">Şans Yoncası</string>
+    <string name="sticker_mood_ribbon">Pastel Kurdele</string>
+    <string name="sticker_mood_diary_lock">Kilitli Günlük</string>
+    <string name="sticker_mood_ticket">Hatıra Bileti</string>
+    <string name="sticker_mood_crystal_heart">Parıltılı Kalpler</string>
+    <string name="sticker_mood_compass">Gezi Pusulası</string>
 
     <string name="voice_note_record">Ses Kaydet</string>
     <string name="voice_note_stop">Kaydı Durdur</string>
@@ -425,6 +445,7 @@
     <string name="upcoming_filter_cycle">Döngü</string>
     <string name="sticker_pack_all">Tümü</string>
     <string name="sticker_pack_mewori_cats">Mewori Kedileri</string>
+    <string name="sticker_pack_memories_mood">Anı &amp; Ruh Hali</string>
     <string name="diary_add_sticker">Çıkartma ekle</string>
     <string name="diary_edit_stickers">Çıkartmaları düzenle</string>
     <string name="diary_lock_stickers">Çıkartmaları kilitle</string>

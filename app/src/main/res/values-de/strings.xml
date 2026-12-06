@@ -64,6 +64,26 @@
     <string name="sticker_cat_sick">Gute Besserung</string>
     <string name="sticker_cat_idea">Geistesblitz</string>
     <string name="sticker_cat_sakura">Sakura-Katze</string>
+    <string name="sticker_mood_sun">Sonnentag</string>
+    <string name="sticker_mood_moon">Mond &amp; Sterne</string>
+    <string name="sticker_mood_rainbow">Regenbogen</string>
+    <string name="sticker_mood_raincloud">Regenwolke</string>
+    <string name="sticker_mood_stars">Wunschglas</string>
+    <string name="sticker_mood_heart_letter">Liebesbrief</string>
+    <string name="sticker_mood_polaroid">Polaroid</string>
+    <string name="sticker_mood_vinyl">Schallplatte</string>
+    <string name="sticker_mood_coffee_cup">Warmer Latte</string>
+    <string name="sticker_mood_tea_pot">Teatime</string>
+    <string name="sticker_mood_candle">Duftkerze</string>
+    <string name="sticker_mood_book_stack">Bücherstapel</string>
+    <string name="sticker_mood_flower_bouquet">Blumenstrauß</string>
+    <string name="sticker_mood_butterfly">Schmetterling</string>
+    <string name="sticker_mood_clover">Glücksklee</string>
+    <string name="sticker_mood_ribbon">Pastellschleife</string>
+    <string name="sticker_mood_diary_lock">Tagebuch</string>
+    <string name="sticker_mood_ticket">Erinnerungsticket</string>
+    <string name="sticker_mood_crystal_heart">Funkelnde Herzen</string>
+    <string name="sticker_mood_compass">Reisekompass</string>
 
     <string name="voice_note_record">Sprachnotiz</string>
     <string name="voice_note_stop">Aufnahme stoppen</string>
@@ -425,6 +445,7 @@
     <string name="upcoming_filter_cycle">Zyklus</string>
     <string name="sticker_pack_all">Alle</string>
     <string name="sticker_pack_mewori_cats">Mewori-Katzen</string>
+    <string name="sticker_pack_memories_mood">Erinnerungen</string>
     <string name="diary_add_sticker">Sticker hinzufügen</string>
     <string name="diary_edit_stickers">Sticker bewegen</string>
     <string name="diary_lock_stickers">Sticker sperren</string>
