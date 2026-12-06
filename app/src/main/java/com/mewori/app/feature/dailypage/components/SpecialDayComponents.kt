@@ -2,8 +2,10 @@ package com.mewori.app.feature.dailypage.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -47,13 +50,119 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.feature.dailypage.SpecialDayEditorState
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun specialDayRepeatDisplayLabel(specialDay: SpecialDay): String {
+    if (specialDay.repeatRule == SpecialDayRepeat.NONE) return ""
+    val base = stringResource(id = specialDay.repeatRule.labelRes)
+    if (specialDay.repeatRule != SpecialDayRepeat.WEEKLY) return base
+    val days = specialDay.selectedWeekdays
+    if (days.isEmpty()) return base
+    val locale = Locale.getDefault()
+    val daysText = if (days.size == 1) {
+        days.first().getDisplayName(TextStyle.FULL, locale)
+    } else {
+        days.joinToString(", ") { it.getDisplayName(TextStyle.SHORT, locale) }
+    }
+    return "$base ($daysText)"
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SpecialDayRepeatSelector(
+    repeatRule: SpecialDayRepeat,
+    repeatDaysMask: Int,
+    onRepeatChange: (SpecialDayRepeat) -> Unit,
+    onToggleRepeatDay: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MeworiThemeTokens.colors
+    val locale = Locale.getDefault()
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(id = R.string.special_day_repeat_label),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.inkSecondary,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SpecialDayRepeat.entries.forEach { repeat ->
+                FilterChip(
+                    selected = repeatRule == repeat,
+                    onClick = { onRepeatChange(repeat) },
+                    label = { Text(text = stringResource(id = repeat.labelRes)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.sakuraSoft,
+                        selectedLabelColor = colors.sakuraDeep,
+                    ),
+                )
+            }
+        }
+
+        if (repeatRule == SpecialDayRepeat.WEEKLY) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = stringResource(id = R.string.special_day_select_weekdays_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.inkMuted,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DayOfWeek.entries.forEach { day ->
+                        val bit = SpecialDay.bitFor(day)
+                        val selected = (repeatDaysMask and bit) != 0
+                        val shortLabel = remember(day, locale) {
+                            day.getDisplayName(TextStyle.SHORT, locale).take(2)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) colors.sakuraDeep else colors.paperElevated,
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) colors.sakuraDeep else colors.paperLine,
+                                    shape = CircleShape,
+                                )
+                                .clickable { onToggleRepeatDay(bit) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = shortLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (selected) colors.paperElevated else colors.inkSecondary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SpecialDayCountdownCard(
@@ -76,8 +185,9 @@ fun SpecialDayCountdownCard(
         else -> stringResource(id = R.string.special_day_passed)
     }
 
-    val repeatSuffix = if (specialDay.repeatRule != SpecialDayRepeat.NONE) {
-        " • ${stringResource(id = specialDay.repeatRule.labelRes)}"
+    val repeatDisplay = specialDayRepeatDisplayLabel(specialDay)
+    val repeatSuffix = if (repeatDisplay.isNotEmpty()) {
+        " • $repeatDisplay"
     } else {
         ""
     }
@@ -184,6 +294,7 @@ fun SpecialDayEditorDialog(
     onTitleChange: (String) -> Unit,
     onCategoryLabelChange: (String) -> Unit,
     onRepeatChange: (SpecialDayRepeat) -> Unit,
+    onToggleRepeatDay: (Int) -> Unit,
     onRemindMeChange: (Boolean) -> Unit,
     onDaysBeforeChange: (Int) -> Unit,
     onRemindTimeChange: (Int, Int) -> Unit,
@@ -257,29 +368,13 @@ fun SpecialDayEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.special_day_repeat_label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.inkSecondary,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        SpecialDayRepeat.entries.forEach { repeat ->
-                            FilterChip(
-                                selected = state.repeatRule == repeat,
-                                onClick = { onRepeatChange(repeat) },
-                                label = { Text(text = stringResource(id = repeat.labelRes)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.sakuraSoft,
-                                    selectedLabelColor = colors.sakuraDeep,
-                                ),
-                            )
-                        }
-                    }
-                }
+                SpecialDayRepeatSelector(
+                    repeatRule = state.repeatRule,
+                    repeatDaysMask = state.repeatDaysMask,
+                    onRepeatChange = onRepeatChange,
+                    onToggleRepeatDay = onToggleRepeatDay,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

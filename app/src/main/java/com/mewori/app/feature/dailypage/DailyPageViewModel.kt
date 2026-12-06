@@ -68,6 +68,7 @@ data class SpecialDayEditorState(
     val title: String = "",
     val categoryLabel: String = "",
     val repeatRule: SpecialDayRepeat = SpecialDayRepeat.NONE,
+    val repeatDaysMask: Int = 0,
     val remindMe: Boolean = true,
     val remindDaysBefore: Int = 3,
     val remindHour: Int = 9,
@@ -660,6 +661,7 @@ class DailyPageViewModel @Inject constructor(
             title = specialDay.title,
             categoryLabel = specialDay.categoryLabel,
             repeatRule = specialDay.repeatRule,
+            repeatDaysMask = specialDay.repeatDaysMask,
             remindMe = specialDay.remindMe,
             remindDaysBefore = specialDay.remindDaysBefore,
             remindHour = specialDay.remindHour,
@@ -682,7 +684,23 @@ class DailyPageViewModel @Inject constructor(
     }
 
     fun onSpecialDayRepeatChange(repeat: SpecialDayRepeat) {
-        specialDayEditorFlow.update { it.copy(repeatRule = repeat) }
+        val defaultBit = SpecialDay.bitFor(LocalDate.ofEpochDay(selectedEpochDayFlow.value).dayOfWeek)
+        specialDayEditorFlow.update { current ->
+            val nextMask = when (repeat) {
+                SpecialDayRepeat.WEEKLY -> if (current.repeatDaysMask != 0) current.repeatDaysMask else defaultBit
+                SpecialDayRepeat.WEEKDAYS -> SpecialDay.MASK_WEEKDAYS
+                SpecialDayRepeat.WEEKENDS -> SpecialDay.MASK_WEEKENDS
+                else -> 0
+            }
+            current.copy(repeatRule = repeat, repeatDaysMask = nextMask)
+        }
+    }
+
+    fun onSpecialDayToggleRepeatDay(dayBit: Int) {
+        specialDayEditorFlow.update { current ->
+            val toggled = current.repeatDaysMask xor dayBit
+            if (toggled == 0) current else current.copy(repeatDaysMask = toggled)
+        }
     }
 
     fun onSpecialDayRemindMeChange(remindMe: Boolean) {
@@ -718,6 +736,7 @@ class DailyPageViewModel @Inject constructor(
                     title = trimmedTitle,
                     categoryLabel = cleanCategory,
                     repeatRule = current.repeatRule,
+                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
                     remindMe = current.remindMe,
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
@@ -730,6 +749,7 @@ class DailyPageViewModel @Inject constructor(
                     title = trimmedTitle,
                     categoryLabel = cleanCategory,
                     repeatRule = current.repeatRule,
+                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
                     remindMe = current.remindMe,
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,

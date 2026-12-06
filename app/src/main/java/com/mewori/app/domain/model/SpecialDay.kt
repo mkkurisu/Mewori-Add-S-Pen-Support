@@ -1,12 +1,14 @@
 package com.mewori.app.domain.model
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 
 enum class SpecialDayRepeat(@androidx.annotation.StringRes val labelRes: Int) {
     NONE(com.mewori.app.R.string.repeat_none),
     DAILY(com.mewori.app.R.string.repeat_daily),
+    WEEKDAYS(com.mewori.app.R.string.repeat_weekdays),
+    WEEKENDS(com.mewori.app.R.string.repeat_weekends),
     WEEKLY(com.mewori.app.R.string.repeat_weekly),
     MONTHLY(com.mewori.app.R.string.repeat_monthly),
     YEARLY(com.mewori.app.R.string.repeat_yearly),
@@ -18,6 +20,7 @@ data class SpecialDay(
     val title: String,
     val categoryLabel: String = "Özel Gün",
     val repeatRule: SpecialDayRepeat = SpecialDayRepeat.NONE,
+    val repeatDaysMask: Int = 0,
     val remindMe: Boolean = true,
     val remindDaysBefore: Int = 3,
     val remindHour: Int = 9,
@@ -28,13 +31,34 @@ data class SpecialDay(
     val baseDate: LocalDate
         get() = LocalDate.ofEpochDay(epochDay)
 
+    val effectiveWeekdayMask: Int
+        get() = when (repeatRule) {
+            SpecialDayRepeat.WEEKDAYS -> MASK_WEEKDAYS
+            SpecialDayRepeat.WEEKENDS -> MASK_WEEKENDS
+            SpecialDayRepeat.WEEKLY -> {
+                val masked = repeatDaysMask and MASK_ALL_DAYS
+                if (masked != 0) masked else bitFor(baseDate.dayOfWeek)
+            }
+            else -> 0
+        }
+
+    val selectedWeekdays: List<DayOfWeek>
+        get() {
+            val mask = effectiveWeekdayMask
+            if (mask == 0) return emptyList()
+            return DayOfWeek.entries.filter { (mask and bitFor(it)) != 0 }
+        }
+
     fun occursOn(date: LocalDate): Boolean {
         val start = baseDate
         if (date.isBefore(start)) return false
         return when (repeatRule) {
             SpecialDayRepeat.NONE -> date == start
             SpecialDayRepeat.DAILY -> true
-            SpecialDayRepeat.WEEKLY -> date.dayOfWeek == start.dayOfWeek
+            SpecialDayRepeat.WEEKDAYS,
+            SpecialDayRepeat.WEEKENDS,
+            SpecialDayRepeat.WEEKLY,
+            -> (effectiveWeekdayMask and bitFor(date.dayOfWeek)) != 0
             SpecialDayRepeat.MONTHLY -> {
                 val targetDay = minOf(start.dayOfMonth, date.lengthOfMonth())
                 date.dayOfMonth == targetDay
@@ -49,16 +73,26 @@ data class SpecialDay(
 
     fun nextOccurrenceOnOrAfter(fromDate: LocalDate): LocalDate? {
         val start = baseDate
-        if (!start.isBefore(fromDate)) return start
+        val anchor = if (fromDate.isBefore(start)) start else fromDate
         return when (repeatRule) {
-            SpecialDayRepeat.NONE -> null
-            SpecialDayRepeat.DAILY -> fromDate
-            SpecialDayRepeat.WEEKLY -> {
-                val daysBetween = ChronoUnit.DAYS.between(start, fromDate)
-                val remainder = (daysBetween % 7L).toInt()
-                if (remainder == 0) fromDate else fromDate.plusDays((7 - remainder).toLong())
+            SpecialDayRepeat.NONE -> if (!start.isBefore(fromDate)) start else null
+            SpecialDayRepeat.DAILY -> anchor
+            SpecialDayRepeat.WEEKDAYS,
+            SpecialDayRepeat.WEEKENDS,
+            SpecialDayRepeat.WEEKLY,
+            -> {
+                val mask = effectiveWeekdayMask
+                if (mask == 0) return null
+                for (offset in 0L..6L) {
+                    val candidate = anchor.plusDays(offset)
+                    if ((mask and bitFor(candidate.dayOfWeek)) != 0) {
+                        return candidate
+                    }
+                }
+                null
             }
             SpecialDayRepeat.MONTHLY -> {
+                if (!start.isBefore(fromDate)) return start
                 var ym = YearMonth.from(fromDate)
                 var candidate = ym.atDay(minOf(start.dayOfMonth, ym.lengthOfMonth()))
                 if (candidate.isBefore(fromDate)) {
@@ -68,6 +102,7 @@ data class SpecialDay(
                 candidate
             }
             SpecialDayRepeat.YEARLY -> {
+                if (!start.isBefore(fromDate)) return start
                 var year = fromDate.year
                 var ym = YearMonth.of(year, start.month)
                 var candidate = ym.atDay(minOf(start.dayOfMonth, ym.lengthOfMonth()))
@@ -103,5 +138,13 @@ data class SpecialDay(
         } else {
             epochDay - today.toEpochDay()
         }
+    }
+
+    companion object {
+        const val MASK_WEEKDAYS: Int = 0b0011111
+        const val MASK_WEEKENDS: Int = 0b1100000
+        const val MASK_ALL_DAYS: Int = 0b1111111
+
+        fun bitFor(day: DayOfWeek): Int = 1 shl (day.value - 1)
     }
 }

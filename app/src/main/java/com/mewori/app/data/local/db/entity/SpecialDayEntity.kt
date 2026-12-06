@@ -21,6 +21,8 @@ data class SpecialDayEntity(
     val category: String = CATEGORY_OTHER,
     @ColumnInfo(name = "repeat_rule")
     val repeatRule: String = REPEAT_NONE,
+    @ColumnInfo(name = "repeat_days_mask")
+    val repeatDaysMask: Int = 0,
     @ColumnInfo(name = "remind_me")
     val remindMe: Boolean = true,
     @ColumnInfo(name = "remind_days_before")

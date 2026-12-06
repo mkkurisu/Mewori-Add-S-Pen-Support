@@ -93,6 +93,13 @@ class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
         summary: WeeklyDiarySummary,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_mewori_diary_mood)
+        val palette = WidgetThemeHelper.resolve(context)
+        WidgetThemeHelper.applyCardChrome(views, palette)
+        WidgetThemeHelper.applyPill(views, R.id.widget_diary_cta_bg, R.id.widget_diary_cta, palette)
+        WidgetThemeHelper.applyInnerCard(views, palette)
+        views.setTextColor(R.id.widget_diary_header, palette.accent)
+        views.setTextColor(R.id.widget_diary_subtitle, palette.inkSecondary)
+
         views.setTextViewText(R.id.widget_diary_subtitle, summary.subtitle)
         views.setTextViewText(R.id.widget_diary_cta, summary.ctaLabel)
 
@@ -108,6 +115,9 @@ class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
         dayIds.forEachIndexed { idx, (dayId, emojiId) ->
             val slot = summary.daySlots.getOrNull(idx)
             if (slot != null) {
+                val color = if (idx == 6) palette.accent else palette.inkMuted
+                views.setTextColor(dayId, color)
+                views.setTextColor(emojiId, color)
                 views.setTextViewText(dayId, slot.first)
                 views.setTextViewText(emojiId, slot.second)
             }

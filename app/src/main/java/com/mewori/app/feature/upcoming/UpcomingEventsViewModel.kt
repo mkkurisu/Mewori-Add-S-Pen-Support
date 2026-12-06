@@ -142,6 +142,7 @@ class UpcomingEventsViewModel @Inject constructor(
             title = specialDay.title,
             categoryLabel = specialDay.categoryLabel,
             repeatRule = specialDay.repeatRule,
+            repeatDaysMask = specialDay.repeatDaysMask,
             remindMe = specialDay.remindMe,
             remindDaysBefore = specialDay.remindDaysBefore,
             remindHour = specialDay.remindHour,
@@ -168,7 +169,23 @@ class UpcomingEventsViewModel @Inject constructor(
     }
 
     fun onEditorRepeatChange(repeat: SpecialDayRepeat) {
-        editorStateFlow.update { it.copy(repeatRule = repeat) }
+        val defaultBit = SpecialDay.bitFor(LocalDate.ofEpochDay(editorEpochDayFlow.value).dayOfWeek)
+        editorStateFlow.update { current ->
+            val nextMask = when (repeat) {
+                SpecialDayRepeat.WEEKLY -> if (current.repeatDaysMask != 0) current.repeatDaysMask else defaultBit
+                SpecialDayRepeat.WEEKDAYS -> SpecialDay.MASK_WEEKDAYS
+                SpecialDayRepeat.WEEKENDS -> SpecialDay.MASK_WEEKENDS
+                else -> 0
+            }
+            current.copy(repeatRule = repeat, repeatDaysMask = nextMask)
+        }
+    }
+
+    fun onEditorToggleRepeatDay(dayBit: Int) {
+        editorStateFlow.update { current ->
+            val toggled = current.repeatDaysMask xor dayBit
+            if (toggled == 0) current else current.copy(repeatDaysMask = toggled)
+        }
     }
 
     fun onEditorRemindMeChange(remindMe: Boolean) {
@@ -205,6 +222,7 @@ class UpcomingEventsViewModel @Inject constructor(
                     title = trimmedTitle,
                     categoryLabel = cleanCategory,
                     repeatRule = current.repeatRule,
+                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
                     remindMe = current.remindMe,
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,
@@ -217,6 +235,7 @@ class UpcomingEventsViewModel @Inject constructor(
                     title = trimmedTitle,
                     categoryLabel = cleanCategory,
                     repeatRule = current.repeatRule,
+                    repeatDaysMask = if (current.repeatRule == SpecialDayRepeat.WEEKLY) current.repeatDaysMask else 0,
                     remindMe = current.remindMe,
                     remindDaysBefore = current.remindDaysBefore,
                     remindHour = current.remindHour,

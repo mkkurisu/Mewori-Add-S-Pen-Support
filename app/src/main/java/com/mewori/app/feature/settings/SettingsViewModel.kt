@@ -52,24 +52,28 @@ class SettingsViewModel @Inject constructor(
     fun onThemeModeChange(mode: ThemeMode) {
         viewModelScope.launch {
             userPreferencesDataStore.setThemeMode(mode)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onColorThemeChange(colorTheme: AppColorTheme) {
         viewModelScope.launch {
             userPreferencesDataStore.setColorTheme(colorTheme)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onDynamicColorChange(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setDynamicColorEnabled(enabled)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 
     fun onAppLanguageChange(language: AppLanguage) {
         viewModelScope.launch {
             userPreferencesDataStore.setAppLanguage(language)
+            MeworiWidgetProvider.requestUpdate(appContext)
         }
     }
 

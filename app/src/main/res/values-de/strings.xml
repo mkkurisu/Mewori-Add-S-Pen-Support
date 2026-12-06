@@ -385,4 +385,8 @@
     <string name="diary_references_no_entries">Keine anderen Tagebucheinträge zum Verknüpfen gefunden.</string>
     <string name="diary_references_note_hint">Kontextnotiz (optional)</string>
     <string name="diary_references_link_action">Verknüpfen</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="repeat_weekdays">Werktags</string>
+    <string name="repeat_weekends">Wochenende</string>
+    <string name="special_day_select_weekdays_hint">Wochentage wählen</string>
 </resources>

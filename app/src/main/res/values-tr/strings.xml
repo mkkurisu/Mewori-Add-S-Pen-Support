@@ -385,4 +385,8 @@
     <string name="diary_references_no_entries">Bağlanabilecek başka bir günlük kaydı bulunamadı.</string>
     <string name="diary_references_note_hint">Bağlantı notu (isteğe bağlı)</string>
     <string name="diary_references_link_action">Bağla</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="repeat_weekdays">Hafta içi</string>
+    <string name="repeat_weekends">Hafta sonu</string>
+    <string name="special_day_select_weekdays_hint">Tekrar günlerini seç</string>
 </resources>

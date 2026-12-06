@@ -48,6 +48,7 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
                         categoryLabel = entity.category,
                         repeatRule = runCatching { SpecialDayRepeat.valueOf(entity.repeatRule) }
                             .getOrDefault(SpecialDayRepeat.NONE),
+                        repeatDaysMask = entity.repeatDaysMask,
                         remindMe = entity.remindMe,
                         remindDaysBefore = entity.remindDaysBefore,
                         remindHour = entity.remindHour,
@@ -67,7 +68,7 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
                     PlannedWidgetItem(
                         title = day.title,
                         badge = badge,
-                        colorInt = (day.colorArgb ?: DEFAULT_DOT_COLOR).toInt(),
+                        customColorInt = day.colorArgb?.toInt(),
                         sortEpochDay = nextDate.toEpochDay(),
                     )
                 }
@@ -85,6 +86,12 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
         items: List<PlannedWidgetItem>,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_mewori_planned)
+        val palette = WidgetThemeHelper.resolve(context)
+        WidgetThemeHelper.applyCardChrome(views, palette)
+        WidgetThemeHelper.applyPill(views, R.id.widget_planned_count_bg, R.id.widget_planned_count, palette)
+        views.setTextColor(R.id.widget_planned_header, palette.accent)
+        views.setTextColor(R.id.widget_planned_empty, palette.inkSecondary)
+
         views.setTextViewText(R.id.widget_planned_count, items.size.toString())
 
         val rowIds = listOf(
@@ -104,7 +111,9 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
                 val item = items.getOrNull(index)
                 if (item != null) {
                     views.setViewVisibility(rowId, View.VISIBLE)
-                    views.setTextColor(dotId, item.colorInt)
+                    views.setTextColor(dotId, item.customColorInt ?: palette.accent)
+                    views.setTextColor(textPair.first, palette.inkPrimary)
+                    views.setTextColor(textPair.second, palette.inkSecondary)
                     views.setTextViewText(textPair.first, item.title)
                     views.setTextViewText(textPair.second, item.badge)
                 } else {
@@ -123,11 +132,7 @@ class MeworiPlannedWidgetProvider : AppWidgetProvider() {
     private data class PlannedWidgetItem(
         val title: String,
         val badge: String,
-        val colorInt: Int,
+        val customColorInt: Int?,
         val sortEpochDay: Long,
     )
-
-    companion object {
-        private const val DEFAULT_DOT_COLOR = 0xFFD67A95L
-    }
 }

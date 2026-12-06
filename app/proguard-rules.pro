@@ -2,9 +2,10 @@
 -keepattributes *Annotation*
 
 -keep class com.mewori.app.core.navigation.** { *; }
--keep class com.mewori.app.domain.model.DrawingStroke** { *; }
--keep class com.mewori.app.domain.model.StrokePoint** { *; }
--keep class com.mewori.app.feature.widget.MeworiWidgetProvider { *; }
+-keep class com.mewori.app.domain.model.** { *; }
+-keep class com.mewori.app.data.local.db.entity.** { *; }
+-keep class com.mewori.app.data.local.datastore.** { *; }
+-keep class com.mewori.app.feature.widget.** { *; }
 
 -keep,includedescriptorclasses class com.mewori.app.**$$serializer { *; }
 -keepclassmembers class com.mewori.app.** {

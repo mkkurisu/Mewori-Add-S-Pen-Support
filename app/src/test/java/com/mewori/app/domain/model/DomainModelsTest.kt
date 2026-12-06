@@ -178,4 +178,51 @@ class DomainModelsTest {
         val diaryVoice = notebookVoice.copy(pageIndex = -1)
         assertEquals(-1, diaryVoice.pageIndex)
     }
+
+    @Test
+    fun specialDay_weekdaysWeekendsAndCustomWeeklyBitmask_workCleanly() {
+        val sat = LocalDate.of(2026, 12, 5) // Saturday
+        val sun = LocalDate.of(2026, 12, 6) // Sunday
+        val mon = LocalDate.of(2026, 12, 7) // Monday
+        val tue = LocalDate.of(2026, 12, 8) // Tuesday
+        val wed = LocalDate.of(2026, 12, 9) // Wednesday
+        val fri = LocalDate.of(2026, 12, 11) // Friday
+
+        val weekdays = SpecialDay(
+            id = 20L,
+            epochDay = sat.toEpochDay(),
+            title = "Standup",
+            repeatRule = SpecialDayRepeat.WEEKDAYS,
+        )
+        assertFalse(weekdays.occursOn(sat))
+        assertFalse(weekdays.occursOn(sun))
+        assertTrue(weekdays.occursOn(mon))
+        assertEquals(mon, weekdays.nextOccurrenceOnOrAfter(sat))
+
+        val weekends = SpecialDay(
+            id = 21L,
+            epochDay = mon.toEpochDay(),
+            title = "Kahvaltı",
+            repeatRule = SpecialDayRepeat.WEEKENDS,
+        )
+        assertFalse(weekends.occursOn(mon))
+        assertTrue(weekends.occursOn(LocalDate.of(2026, 12, 12)))
+        assertEquals(LocalDate.of(2026, 12, 12), weekends.nextOccurrenceOnOrAfter(mon))
+
+        val monWedFriMask = SpecialDay.bitFor(java.time.DayOfWeek.MONDAY) or
+            SpecialDay.bitFor(java.time.DayOfWeek.WEDNESDAY) or
+            SpecialDay.bitFor(java.time.DayOfWeek.FRIDAY)
+        val gym = SpecialDay(
+            id = 22L,
+            epochDay = mon.toEpochDay(),
+            title = "Spor",
+            repeatRule = SpecialDayRepeat.WEEKLY,
+            repeatDaysMask = monWedFriMask,
+        )
+        assertTrue(gym.occursOn(mon))
+        assertFalse(gym.occursOn(tue))
+        assertTrue(gym.occursOn(wed))
+        assertTrue(gym.occursOn(fri))
+        assertEquals(wed, gym.nextOccurrenceOnOrAfter(tue))
+    }
 }

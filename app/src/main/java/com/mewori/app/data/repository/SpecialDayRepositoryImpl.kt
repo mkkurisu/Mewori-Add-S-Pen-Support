@@ -88,6 +88,7 @@ class SpecialDayRepositoryImpl @Inject constructor(
         categoryLabel = mapLegacyCategory(category),
         repeatRule = runCatching { SpecialDayRepeat.valueOf(repeatRule) }
             .getOrDefault(SpecialDayRepeat.NONE),
+        repeatDaysMask = repeatDaysMask,
         remindMe = remindMe,
         remindDaysBefore = remindDaysBefore,
         remindHour = remindHour,
@@ -102,6 +103,7 @@ class SpecialDayRepositoryImpl @Inject constructor(
         title = title,
         category = categoryLabel.trim().ifEmpty { appContext.getString(R.string.special_day_default_category) },
         repeatRule = repeatRule.name,
+        repeatDaysMask = repeatDaysMask,
         remindMe = remindMe,
         remindDaysBefore = remindDaysBefore,
         remindHour = remindHour,

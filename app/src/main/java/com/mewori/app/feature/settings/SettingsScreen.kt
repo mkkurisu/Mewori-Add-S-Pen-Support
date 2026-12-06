@@ -217,6 +217,12 @@ fun SettingsScreen(
                             label = { Text(text = stringResource(id = R.string.settings_theme_dark)) },
                             colors = chipColors,
                         )
+                        FilterChip(
+                            selected = prefs.themeMode == ThemeMode.AMOLED,
+                            onClick = { viewModel.onThemeModeChange(ThemeMode.AMOLED) },
+                            label = { Text(text = stringResource(id = R.string.settings_theme_amoled)) },
+                            colors = chipColors,
+                        )
                     }
                 }
 

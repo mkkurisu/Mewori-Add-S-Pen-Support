@@ -955,6 +955,7 @@ fun DailyPageScreen(
         onTitleChange = viewModel::onSpecialDayTitleChange,
         onCategoryLabelChange = viewModel::onSpecialDayCategoryLabelChange,
         onRepeatChange = viewModel::onSpecialDayRepeatChange,
+        onToggleRepeatDay = viewModel::onSpecialDayToggleRepeatDay,
         onRemindMeChange = { enabled ->
             viewModel.onSpecialDayRemindMeChange(enabled)
             if (enabled) {

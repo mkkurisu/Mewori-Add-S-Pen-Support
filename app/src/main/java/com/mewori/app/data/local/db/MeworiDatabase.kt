@@ -39,7 +39,7 @@ import com.mewori.app.data.local.db.entity.VoiceNoteEntity
         DiaryEntryEntity::class,
         DiaryReferenceEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 abstract class MeworiDatabase : RoomDatabase() {

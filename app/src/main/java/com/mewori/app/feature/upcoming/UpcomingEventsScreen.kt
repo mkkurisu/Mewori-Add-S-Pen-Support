@@ -89,6 +89,8 @@ import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.feature.dailypage.SpecialDayEditorState
 import com.mewori.app.feature.dailypage.components.ReminderColorPickerRow
+import com.mewori.app.feature.dailypage.components.SpecialDayRepeatSelector
+import com.mewori.app.feature.dailypage.components.specialDayRepeatDisplayLabel
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -250,8 +252,9 @@ fun UpcomingEventsScreen(
                                 else -> stringResource(id = R.string.special_day_days_left, daysLeft)
                             }
                             val nextDateLabel = LocalDate.ofEpochDay(item.sortEpochDay).format(dateFormatter)
-                            val repeatText = if (event.repeatRule != SpecialDayRepeat.NONE) {
-                                " • " + stringResource(id = event.repeatRule.labelRes)
+                            val repeatDisplay = specialDayRepeatDisplayLabel(event)
+                            val repeatText = if (repeatDisplay.isNotEmpty()) {
+                                " • $repeatDisplay"
                             } else {
                                 ""
                             }
@@ -425,6 +428,7 @@ fun UpcomingEventsScreen(
         onTitleChange = viewModel::onEditorTitleChange,
         onCategoryChange = viewModel::onEditorCategoryChange,
         onRepeatChange = viewModel::onEditorRepeatChange,
+        onToggleRepeatDay = viewModel::onEditorToggleRepeatDay,
         onRemindMeChange = { enabled ->
             viewModel.onEditorRemindMeChange(enabled)
             if (enabled) {
@@ -731,6 +735,7 @@ private fun PlannedEventEditorDialog(
     onTitleChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onRepeatChange: (SpecialDayRepeat) -> Unit,
+    onToggleRepeatDay: (Int) -> Unit,
     onRemindMeChange: (Boolean) -> Unit,
     onDaysBeforeChange: (Int) -> Unit,
     onRemindTimeChange: (Int, Int) -> Unit,
@@ -824,29 +829,13 @@ private fun PlannedEventEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.special_day_repeat_label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.inkSecondary,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        SpecialDayRepeat.entries.forEach { repeat ->
-                            FilterChip(
-                                selected = state.repeatRule == repeat,
-                                onClick = { onRepeatChange(repeat) },
-                                label = { Text(text = stringResource(id = repeat.labelRes)) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = colors.sakuraSoft,
-                                    selectedLabelColor = colors.sakuraDeep,
-                                ),
-                            )
-                        }
-                    }
-                }
+                SpecialDayRepeatSelector(
+                    repeatRule = state.repeatRule,
+                    repeatDaysMask = state.repeatDaysMask,
+                    onRepeatChange = onRepeatChange,
+                    onToggleRepeatDay = onToggleRepeatDay,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

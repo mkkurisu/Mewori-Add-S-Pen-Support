@@ -251,27 +251,28 @@ private data class MaterialPaletteSeed(
 private fun buildMaterialColorScheme(
     seed: MaterialPaletteSeed,
     darkTheme: Boolean,
+    amoledBlack: Boolean = false,
 ): ColorScheme {
     return if (darkTheme) {
-        val bg = lerp(Color(0xFF161416), seed.primaryDark, 0.06f)
-        val surf = lerp(Color(0xFF211D20), seed.primaryDark, 0.08f)
-        val surfVar = lerp(Color(0xFF2B262A), seed.primaryDark, 0.10f)
-        val outline = lerp(Color(0xFF3E373B), seed.primaryDark, 0.14f)
-        val outlineVar = lerp(Color(0xFF332D31), seed.primaryDark, 0.10f)
+        val bg = if (amoledBlack) Color.Black else lerp(Color(0xFF161416), seed.primaryDark, 0.06f)
+        val surf = if (amoledBlack) lerp(Color(0xFF0A090B), seed.primaryDark, 0.04f) else lerp(Color(0xFF211D20), seed.primaryDark, 0.08f)
+        val surfVar = if (amoledBlack) lerp(Color(0xFF141215), seed.primaryDark, 0.06f) else lerp(Color(0xFF2B262A), seed.primaryDark, 0.10f)
+        val outline = if (amoledBlack) lerp(Color(0xFF2B262A), seed.primaryDark, 0.16f) else lerp(Color(0xFF3E373B), seed.primaryDark, 0.14f)
+        val outlineVar = if (amoledBlack) lerp(Color(0xFF221E21), seed.primaryDark, 0.12f) else lerp(Color(0xFF332D31), seed.primaryDark, 0.10f)
         val onSurf = Color(0xFFF5EFEA)
         val onSurfVar = Color(0xFFCBBDB8)
         darkColorScheme(
             primary = seed.primaryDark,
-            onPrimary = Color(0xFF221518),
-            primaryContainer = lerp(Color(0xFF241E22), seed.primaryDark, 0.28f),
+            onPrimary = Color(0xFF160E10),
+            primaryContainer = lerp(if (amoledBlack) Color(0xFF140F12) else Color(0xFF241E22), seed.primaryDark, 0.28f),
             onPrimaryContainer = onSurf,
             secondary = seed.secondaryDark,
-            onSecondary = Color(0xFF221518),
-            secondaryContainer = lerp(Color(0xFF252024), seed.secondaryDark, 0.24f),
+            onSecondary = Color(0xFF160E10),
+            secondaryContainer = lerp(if (amoledBlack) Color(0xFF141013) else Color(0xFF252024), seed.secondaryDark, 0.24f),
             onSecondaryContainer = onSurf,
             tertiary = seed.tertiaryDark,
-            onTertiary = Color(0xFF221518),
-            tertiaryContainer = lerp(Color(0xFF252028), seed.tertiaryDark, 0.24f),
+            onTertiary = Color(0xFF160E10),
+            tertiaryContainer = lerp(if (amoledBlack) Color(0xFF141017) else Color(0xFF252028), seed.tertiaryDark, 0.24f),
             onTertiaryContainer = onSurf,
             background = bg,
             onBackground = onSurf,
@@ -373,12 +374,19 @@ private fun presetSeedFor(colorTheme: AppColorTheme): MaterialPaletteSeed? = whe
     -> null
 }
 
-private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtendedColors {
+private fun ColorScheme.toMeworiExtendedColors(
+    darkTheme: Boolean,
+    amoledBlack: Boolean = false,
+): MeworiExtendedColors {
     val base = if (darkTheme) MeworiDarkPalette else MeworiPalette
-    val bg = background
-    val surf = surface
-    val elevated = if (darkTheme) lerp(surf, onSurface, 0.06f) else lerp(surf, Color.White, 0.45f)
-    val line = outlineVariant
+    val bg = if (darkTheme && amoledBlack) Color.Black else background
+    val surf = if (darkTheme && amoledBlack) lerp(Color(0xFF0B0A0C), primary, 0.04f) else surface
+    val elevated = when {
+        darkTheme && amoledBlack -> lerp(Color(0xFF151316), primary, 0.06f)
+        darkTheme -> lerp(surf, onSurface, 0.06f)
+        else -> lerp(surf, Color.White, 0.45f)
+    }
+    val line = if (darkTheme && amoledBlack) lerp(Color(0xFF242024), primary, 0.14f) else outlineVariant
     return base.copy(
         paperCream = bg,
         paperSurface = surf,
@@ -394,8 +402,8 @@ private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtend
         inkMuted = onSurfaceVariant.copy(alpha = 0.72f),
         softLavender = tertiaryContainer,
         softMint = secondaryContainer,
-        templateSakuraPaper = lerp(bg, primaryContainer, if (darkTheme) 0.14f else 0.25f),
-        templateLavenderPaper = lerp(bg, tertiaryContainer, if (darkTheme) 0.14f else 0.25f),
+        templateSakuraPaper = lerp(bg, primaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
+        templateLavenderPaper = lerp(bg, tertiaryContainer, if (darkTheme && amoledBlack) 0.08f else if (darkTheme) 0.14f else 0.25f),
         templateLavenderMargin = lerp(tertiary, bg, 0.35f),
     )
 }
@@ -403,23 +411,37 @@ private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtend
 @Composable
 fun MeworiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    amoledBlack: Boolean = false,
     colorTheme: AppColorTheme = AppColorTheme.SAKURA,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val useAmoled = darkTheme && amoledBlack
     val useDynamicWallpaper = colorTheme == AppColorTheme.WALLPAPER &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val presetSeed = presetSeedFor(colorTheme)
 
-    val colorScheme = when {
+    val rawColorScheme = when {
         useDynamicWallpaper && darkTheme -> dynamicDarkColorScheme(context)
         useDynamicWallpaper && !darkTheme -> dynamicLightColorScheme(context)
-        presetSeed != null -> buildMaterialColorScheme(presetSeed, darkTheme)
+        presetSeed != null -> buildMaterialColorScheme(presetSeed, darkTheme, useAmoled)
         darkTheme -> MeworiDarkColorScheme
         else -> MeworiLightColorScheme
     }
+    val colorScheme = if (useAmoled) {
+        rawColorScheme.copy(
+            background = Color.Black,
+            surface = lerp(Color(0xFF0B0A0C), rawColorScheme.primary, 0.04f),
+            surfaceVariant = lerp(Color(0xFF151316), rawColorScheme.primary, 0.06f),
+            outline = lerp(Color(0xFF2D272C), rawColorScheme.primary, 0.16f),
+            outlineVariant = lerp(Color(0xFF221E22), rawColorScheme.primary, 0.12f),
+        )
+    } else {
+        rawColorScheme
+    }
     val extendedColors = when {
-        useDynamicWallpaper || presetSeed != null -> colorScheme.toMeworiExtendedColors(darkTheme)
+        useDynamicWallpaper || presetSeed != null || useAmoled ->
+            colorScheme.toMeworiExtendedColors(darkTheme, useAmoled)
         darkTheme -> MeworiDarkPalette
         else -> MeworiPalette
     }

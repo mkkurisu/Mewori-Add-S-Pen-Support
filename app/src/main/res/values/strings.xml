@@ -385,4 +385,8 @@
     <string name="diary_references_no_entries">No other diary entries found to link.</string>
     <string name="diary_references_note_hint">Context note (optional)</string>
     <string name="diary_references_link_action">Link</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="repeat_weekdays">Weekdays</string>
+    <string name="repeat_weekends">Weekends</string>
+    <string name="special_day_select_weekdays_hint">Choose repeat days</string>
 </resources>

@@ -89,7 +89,9 @@ class MainActivity : ComponentActivity() {
         val initialDark = when (cachedTheme.themeMode) {
             ThemeMode.SYSTEM -> systemDarkNow
             ThemeMode.LIGHT -> false
-            ThemeMode.DARK -> true
+            ThemeMode.DARK,
+            ThemeMode.AMOLED,
+            -> true
         }
         val initialBarStyle = if (initialDark) {
             SystemBarStyle.dark(Color.TRANSPARENT)
@@ -107,8 +109,11 @@ class MainActivity : ComponentActivity() {
             val darkTheme = when (prefs.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.DARK,
+                ThemeMode.AMOLED,
+                -> true
             }
+            val amoledBlack = prefs.themeMode == ThemeMode.AMOLED
 
             LaunchedEffect(darkTheme) {
                 val barStyle = if (darkTheme) {
@@ -136,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
             MeworiTheme(
                 darkTheme = darkTheme,
+                amoledBlack = amoledBlack,
                 colorTheme = prefs.colorTheme,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {

@@ -13,6 +13,7 @@ enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+    AMOLED,
 }
 
 enum class AppColorTheme(

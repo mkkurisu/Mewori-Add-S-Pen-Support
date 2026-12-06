@@ -87,6 +87,13 @@ class MeworiWidgetProvider : AppWidgetProvider() {
         summary: WidgetSummary,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_mewori_today)
+        val palette = WidgetThemeHelper.resolve(context)
+        WidgetThemeHelper.applyCardChrome(views, palette)
+        WidgetThemeHelper.applyPill(views, R.id.widget_date_pill_bg, R.id.widget_date, palette)
+        views.setTextColor(R.id.widget_title, palette.accent)
+        views.setTextColor(R.id.widget_count, palette.inkMuted)
+        views.setTextColor(R.id.widget_tasks_body, palette.inkPrimary)
+
         views.setTextViewText(R.id.widget_date, summary.dateLabel)
         views.setTextViewText(R.id.widget_count, summary.countLabel)
         views.setTextViewText(R.id.widget_tasks_body, summary.tasksBody)

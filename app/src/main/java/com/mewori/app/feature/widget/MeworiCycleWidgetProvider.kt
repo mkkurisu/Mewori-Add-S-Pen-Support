@@ -105,11 +105,19 @@ class MeworiCycleWidgetProvider : AppWidgetProvider() {
         summary: CycleWidgetSummary,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_mewori_cycle)
+        val palette = WidgetThemeHelper.resolve(context)
+        WidgetThemeHelper.applyCardChrome(views, palette)
+        WidgetThemeHelper.applyPill(views, R.id.widget_cycle_phase_bg, R.id.widget_cycle_phase, palette)
+        WidgetThemeHelper.applyProgressColors(views, R.id.widget_cycle_progress, palette)
+        views.setTextColor(R.id.widget_cycle_header, palette.accent)
+        views.setTextColor(R.id.widget_cycle_headline, palette.inkPrimary)
+        views.setTextColor(R.id.widget_cycle_sub, palette.inkSecondary)
+
         if (summary.phaseLabel.isNotBlank()) {
-            views.setViewVisibility(R.id.widget_cycle_phase, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_cycle_phase_container, View.VISIBLE)
             views.setTextViewText(R.id.widget_cycle_phase, summary.phaseLabel)
         } else {
-            views.setViewVisibility(R.id.widget_cycle_phase, View.GONE)
+            views.setViewVisibility(R.id.widget_cycle_phase_container, View.GONE)
         }
         views.setTextViewText(R.id.widget_cycle_headline, summary.headline)
         views.setTextViewText(R.id.widget_cycle_sub, summary.subtitle)
