@@ -1,9 +1,9 @@
 package com.mewori.app.core.alarm
 
 object AlarmExtras {
-    const val ACTION_ALARM_TRIGGER = "com.mewori.app.action.ALARM_TRIGGER"
-    const val ACTION_ALARM_DISMISS = "com.mewori.app.action.ALARM_DISMISS"
-    const val ACTION_ALARM_SNOOZE = "com.mewori.app.action.ALARM_SNOOZE"
+    const val ACTION_ALARM_TRIGGER = "com.tempestian.mewori.action.ALARM_TRIGGER"
+    const val ACTION_ALARM_DISMISS = "com.tempestian.mewori.action.ALARM_DISMISS"
+    const val ACTION_ALARM_SNOOZE = "com.tempestian.mewori.action.ALARM_SNOOZE"
 
     const val EXTRA_TASK_ID = "extra_task_id"
     const val EXTRA_TASK_TITLE = "extra_task_title"

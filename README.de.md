@@ -1,0 +1,59 @@
+<p align="center">
+  <img src="docs/assets/mewori_logo.png" alt="Mewori Logo" width="160" />
+</p>
+
+<h1 align="center">Mewori</h1>
+
+<p align="center">
+  <a href="README.md">English</a> · <a href="README.tr.md">Türkçe</a> · <strong>Deutsch</strong>
+</p>
+
+<p align="center">
+  Ein lokaler Android-<strong>Tagesplaner, Erinnerungs-Manager und persönliches Erinnerungstagebuch</strong> im warmen Material-3-Design.<br />
+  Keine Konten, keine Werbung, keine Cloud, kein Tracking — alle Pläne, Erinnerungen, Alarme und Erinnerungen bleiben ausschließlich auf deinem Gerät.
+</p>
+
+---
+
+## Funktionen
+
+- **Synchronisierter Planer & Erinnerungs-Motor:** **Kalender**, **Tagesplaner**, **Geplant-Übersicht** und **Startbildschirm-Widgets** bleiben mit drei klaren Typen stets synchron:
+  - **Aufgaben:** Immer abhakbar (`✓`), mit exakten Alarmen (`setAlarmClock`), Vollbild-Alarmen und flexiblen Wiederholungsregeln (täglich, werktags, am Wochenende, wöchentliche Wunschtage, monatlich, jährlich) inkl. tagesgenauem Abhaken.
+  - **Erinnerungen:** Ideal für Miete, Rechnungen, Termine und Routinen — optional mit Kontrollkästchen abhakbar oder als reine Alarm-Erinnerung mit automatischer Neuplanung.
+  - **Besondere Tage & Zyklus-Tracking:** Geburtstage, Jahrestage und Meilensteine mit Countdown (*„in X Tagen“*) und Vorab-Erinnerung sowie optionalem Zyklus-Tracker mit Phasenprognose.
+- **Zwei eigenständige Bücher:**
+  - **Tagesplaner:** Mehrseitige Tagesansicht mit linierten, gepunkteten, karierten, Lavendel- und Sakura-Vorlagen, zeilengenauem Schreiben, Zeichenfläche (Stift, Bleistift, Textmarker, Radierer, Rückgängig/Wiederholen), Sprachnotizen, Polaroid-Medien und 3D-Umblättern oder vertikalem Scrollen.
+  - **Erinnerungstagebuch:** Ruhiger chronologischer Feed mit 6 Stimmungen, Stimmungsfilter, liniertem/gepunktetem/schlichtem Tagebuchpapier, Medienanhängen und **bidirektionalen Verknüpfungen (Backlinks)** zwischen zusammengehörigen Tagen.
+- **7 Sticker-Pakete · 140 eigene Vektor-Sticker:** Dekoriere Tagesplaner und Tagebuch mit 140 gestochen scharfen Vektor-Stickern für helles und AMOLED-dunkles Papier (*Mewori-Katzen, Erinnerungen, Planer & Washi, Saisonal & Sakura, Café & Tassen, Keks-Freunde, Kuchen-Gesichter*) — inkl. Ziehen, Skalieren, Drehen, Spiegeln und Sperrmodus.
+- **Themes, Papierfarben & Widgets:** Wahl zwischen **Klassischem Notizbuchpapier** (Standard) oder **Theme-angepasstem Papier** in 7 handgefertigten Farbpaletten + Android-12+-Dynamikfarben (Hell, Dunkel, reines AMOLED-Schwarz) sowie 4 passenden Widgets (**Heute**, **Geplant**, **Tagebuch & Wochenstimmung**, **Zyklus-Tracker**).
+- **Datenschutz, Suche & geprüfte Backups:** Sofortsuche über Aufgaben, Erinnerungen, Tagebucheinträge, Medienbeschreibungen, Sprachnotizen und `#Tags`; optionale Biometrie-/PIN-Sperre; lokale `.mewori`-Sicherung mit SHA-256-Prüfung (rückwärtskompatibel zu `.zip`).
+- **Mehrsprachig:** Vollständige Unterstützung für **Deutsch**, **Englisch** und **Türkisch**.
+
+## Technische Details
+
+- **Paketname (`applicationId`):** `com.tempestian.mewori`
+- **Stack:** Kotlin, Jetpack Compose, Material 3, Hilt, Room (`v16`), DataStore, Coroutines/Flow — 100 % quelloffene AndroidX-Bibliotheken, keine proprietären SDKs oder Tracker.
+- **Kompatibilität:** Android 8.0+ (`minSdk 26`, `targetSdk 36`).
+
+## Build
+
+```bash
+./gradlew assembleDebug
+```
+
+Unit-Tests ausführen:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Zum Veröffentlichen einer signierten APK über GitHub Releases starte **Actions → Build & Publish APK Release → Run workflow** manuell mit `version_name` und `version_code`.
+
+## Danksagungen
+
+- Besonderer Dank an **[mkkurisu](https://github.com/mkkurisu)** für Fehlerberichte und hilfreiche Verbesserungsvorschläge.
+- Besonderer Dank an **Elif** für kreative Ideen und Vorschläge zu den Sticker-Paketen.
+
+## Lizenz
+
+Apache 2.0 — siehe [LICENSE](LICENSE).

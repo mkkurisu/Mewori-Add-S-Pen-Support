@@ -26,7 +26,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mewori.app"
+        applicationId = "com.tempestian.mewori"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
