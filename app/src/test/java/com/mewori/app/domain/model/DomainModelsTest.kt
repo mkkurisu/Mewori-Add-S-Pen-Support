@@ -232,10 +232,12 @@ class DomainModelsTest {
         val pack2 = StickerCatalog.stickersForPack(StickerPackId.MEMORIES_MOOD)
         val pack3 = StickerCatalog.stickersForPack(StickerPackId.PLANNER_WASHI)
         val pack4 = StickerCatalog.stickersForPack(StickerPackId.SEASONAL_SAKURA)
+        val pack5 = StickerCatalog.stickersForPack(StickerPackId.CAFE_CUPS)
         assertEquals(20, pack1.size)
         assertEquals(20, pack2.size)
         assertEquals(20, pack3.size)
         assertEquals(20, pack4.size)
+        assertEquals(20, pack5.size)
         assertEquals(StickerCatalog.allStickers.size, StickerCatalog.allStickers.map { it.id }.distinct().size)
 
         // Legacy backup IDs remain resolvable after removing old template pack

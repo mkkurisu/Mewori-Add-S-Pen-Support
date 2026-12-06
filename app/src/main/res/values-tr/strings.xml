@@ -124,6 +124,26 @@
     <string name="sticker_season_hot_cocoa">Sıcak Çikolata</string>
     <string name="sticker_season_starlight">Parıltılı Yıldızlar</string>
     <string name="sticker_season_gift_box">Hediye Kutusu</string>
+    <string name="sticker_cafe_porcelain_rose">Güllü Porselen</string>
+    <string name="sticker_cafe_turkish_coffee">Türk Kahvesi</string>
+    <string name="sticker_cafe_tulip_tea">İnce Belli Çay</string>
+    <string name="sticker_cafe_iced_latte">Buzlu Latte</string>
+    <string name="sticker_cafe_boba_milk">Bubble Tea</string>
+    <string name="sticker_cafe_frappe_cream">Kremalı Frappe</string>
+    <string name="sticker_cafe_strawberry_milk">Çilekli Süt</string>
+    <string name="sticker_cafe_iced_matcha">Buzlu Matcha</string>
+    <string name="sticker_cafe_takeaway_cup">Karton Kahve</string>
+    <string name="sticker_cafe_espresso_cup">Espresso</string>
+    <string name="sticker_cafe_cappuccino">Cappuccino</string>
+    <string name="sticker_cafe_vintage_floral">Lavanta Fincan</string>
+    <string name="sticker_cafe_bear_glass">Ayıcık Bardak</string>
+    <string name="sticker_cafe_cat_mug">Kulaklı Kupa</string>
+    <string name="sticker_cafe_ribbed_amber">Oluklu Cold Brew</string>
+    <string name="sticker_cafe_mojito_mint">Naneli Soğuk</string>
+    <string name="sticker_cafe_french_press">French Press</string>
+    <string name="sticker_cafe_chemex">Chemex Demleme</string>
+    <string name="sticker_cafe_milkshake">Pastel Milkshake</string>
+    <string name="sticker_cafe_mocha_glass">Mocha Kadehi</string>
 
     <string name="voice_note_record">Ses Kaydet</string>
     <string name="voice_note_stop">Kaydı Durdur</string>
@@ -488,6 +508,7 @@
     <string name="sticker_pack_memories_mood">Anı &amp; Ruh Hali</string>
     <string name="sticker_pack_planner_washi">Ajanda &amp; Washi</string>
     <string name="sticker_pack_seasonal_sakura">Mevsimsel &amp; Sakura</string>
+    <string name="sticker_pack_cafe_cups">Kafe &amp; Fincanlar</string>
     <string name="diary_add_sticker">Çıkartma ekle</string>
     <string name="diary_edit_stickers">Çıkartmaları düzenle</string>
     <string name="diary_lock_stickers">Çıkartmaları kilitle</string>

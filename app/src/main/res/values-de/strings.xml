@@ -124,6 +124,26 @@
     <string name="sticker_season_hot_cocoa">Heiße Schoki</string>
     <string name="sticker_season_starlight">Sternenfunkeln</string>
     <string name="sticker_season_gift_box">Geschenkbox</string>
+    <string name="sticker_cafe_porcelain_rose">Rosen-Porzellan</string>
+    <string name="sticker_cafe_turkish_coffee">Türkischer Mokka</string>
+    <string name="sticker_cafe_tulip_tea">Teeglas</string>
+    <string name="sticker_cafe_iced_latte">Eis-Latte</string>
+    <string name="sticker_cafe_boba_milk">Bubble Tea</string>
+    <string name="sticker_cafe_frappe_cream">Sahne-Frappé</string>
+    <string name="sticker_cafe_strawberry_milk">Erdbeermilch</string>
+    <string name="sticker_cafe_iced_matcha">Eis-Matcha</string>
+    <string name="sticker_cafe_takeaway_cup">Coffee to Go</string>
+    <string name="sticker_cafe_espresso_cup">Espresso</string>
+    <string name="sticker_cafe_cappuccino">Cappuccino</string>
+    <string name="sticker_cafe_vintage_floral">Lavendel-Tasse</string>
+    <string name="sticker_cafe_bear_glass">Bärenglas</string>
+    <string name="sticker_cafe_cat_mug">Ohren-Becher</string>
+    <string name="sticker_cafe_ribbed_amber">Cold Brew</string>
+    <string name="sticker_cafe_mojito_mint">Minz-Limonade</string>
+    <string name="sticker_cafe_french_press">French Press</string>
+    <string name="sticker_cafe_chemex">Chemex-Karaffe</string>
+    <string name="sticker_cafe_milkshake">Milchshake</string>
+    <string name="sticker_cafe_mocha_glass">Mokka-Kelch</string>
 
     <string name="voice_note_record">Sprachnotiz</string>
     <string name="voice_note_stop">Aufnahme stoppen</string>
@@ -488,6 +508,7 @@
     <string name="sticker_pack_memories_mood">Erinnerungen</string>
     <string name="sticker_pack_planner_washi">Planer &amp; Washi</string>
     <string name="sticker_pack_seasonal_sakura">Saisonal &amp; Sakura</string>
+    <string name="sticker_pack_cafe_cups">Café &amp; Tassen</string>
     <string name="diary_add_sticker">Sticker hinzufügen</string>
     <string name="diary_edit_stickers">Sticker bewegen</string>
     <string name="diary_lock_stickers">Sticker sperren</string>

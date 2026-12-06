@@ -21,6 +21,7 @@ enum class StickerPackId(@StringRes val labelRes: Int) {
     MEMORIES_MOOD(R.string.sticker_pack_memories_mood),
     PLANNER_WASHI(R.string.sticker_pack_planner_washi),
     SEASONAL_SAKURA(R.string.sticker_pack_seasonal_sakura),
+    CAFE_CUPS(R.string.sticker_pack_cafe_cups),
 }
 
 data class StickerAsset(
@@ -135,6 +136,27 @@ object StickerCatalog {
         StickerAsset("season_hot_cocoa", R.string.sticker_season_hot_cocoa, R.drawable.sticker_season_hot_cocoa, packId = StickerPackId.SEASONAL_SAKURA),
         StickerAsset("season_starlight", R.string.sticker_season_starlight, R.drawable.sticker_season_starlight, packId = StickerPackId.SEASONAL_SAKURA),
         StickerAsset("season_gift_box", R.string.sticker_season_gift_box, R.drawable.sticker_season_gift_box, packId = StickerPackId.SEASONAL_SAKURA),
+        // Pack 5: Cafe & Fancy Cups (20 stickers)
+        StickerAsset("cafe_porcelain_rose", R.string.sticker_cafe_porcelain_rose, R.drawable.sticker_cafe_porcelain_rose, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_turkish_coffee", R.string.sticker_cafe_turkish_coffee, R.drawable.sticker_cafe_turkish_coffee, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_tulip_tea", R.string.sticker_cafe_tulip_tea, R.drawable.sticker_cafe_tulip_tea, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_iced_latte", R.string.sticker_cafe_iced_latte, R.drawable.sticker_cafe_iced_latte, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_boba_milk", R.string.sticker_cafe_boba_milk, R.drawable.sticker_cafe_boba_milk, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_frappe_cream", R.string.sticker_cafe_frappe_cream, R.drawable.sticker_cafe_frappe_cream, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_strawberry_milk", R.string.sticker_cafe_strawberry_milk, R.drawable.sticker_cafe_strawberry_milk, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_iced_matcha", R.string.sticker_cafe_iced_matcha, R.drawable.sticker_cafe_iced_matcha, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_takeaway_cup", R.string.sticker_cafe_takeaway_cup, R.drawable.sticker_cafe_takeaway_cup, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_espresso_cup", R.string.sticker_cafe_espresso_cup, R.drawable.sticker_cafe_espresso_cup, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_cappuccino", R.string.sticker_cafe_cappuccino, R.drawable.sticker_cafe_cappuccino, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_vintage_floral", R.string.sticker_cafe_vintage_floral, R.drawable.sticker_cafe_vintage_floral, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_bear_glass", R.string.sticker_cafe_bear_glass, R.drawable.sticker_cafe_bear_glass, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_cat_mug", R.string.sticker_cafe_cat_mug, R.drawable.sticker_cafe_cat_mug, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_ribbed_amber", R.string.sticker_cafe_ribbed_amber, R.drawable.sticker_cafe_ribbed_amber, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_mojito_mint", R.string.sticker_cafe_mojito_mint, R.drawable.sticker_cafe_mojito_mint, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_french_press", R.string.sticker_cafe_french_press, R.drawable.sticker_cafe_french_press, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_chemex", R.string.sticker_cafe_chemex, R.drawable.sticker_cafe_chemex, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_milkshake", R.string.sticker_cafe_milkshake, R.drawable.sticker_cafe_milkshake, packId = StickerPackId.CAFE_CUPS),
+        StickerAsset("cafe_mocha_glass", R.string.sticker_cafe_mocha_glass, R.drawable.sticker_cafe_mocha_glass, packId = StickerPackId.CAFE_CUPS),
     )
 
     // Backwards-compatibility map so stickers placed before v0.5 or restored from older backups still render.

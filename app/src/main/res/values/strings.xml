@@ -124,6 +124,26 @@
     <string name="sticker_season_hot_cocoa">Hot Cocoa</string>
     <string name="sticker_season_starlight">Starlight</string>
     <string name="sticker_season_gift_box">Gift Box</string>
+    <string name="sticker_cafe_porcelain_rose">Rose Porcelain</string>
+    <string name="sticker_cafe_turkish_coffee">Turkish Coffee</string>
+    <string name="sticker_cafe_tulip_tea">Tulip Tea Glass</string>
+    <string name="sticker_cafe_iced_latte">Iced Latte</string>
+    <string name="sticker_cafe_boba_milk">Bubble Tea</string>
+    <string name="sticker_cafe_frappe_cream">Cream Frappe</string>
+    <string name="sticker_cafe_strawberry_milk">Strawberry Milk</string>
+    <string name="sticker_cafe_iced_matcha">Iced Matcha</string>
+    <string name="sticker_cafe_takeaway_cup">To-Go Coffee</string>
+    <string name="sticker_cafe_espresso_cup">Espresso</string>
+    <string name="sticker_cafe_cappuccino">Cappuccino</string>
+    <string name="sticker_cafe_vintage_floral">Lavender Teacup</string>
+    <string name="sticker_cafe_bear_glass">Bear Glass</string>
+    <string name="sticker_cafe_cat_mug">Cat-Ear Mug</string>
+    <string name="sticker_cafe_ribbed_amber">Fluted Cold Brew</string>
+    <string name="sticker_cafe_mojito_mint">Mint Cooler</string>
+    <string name="sticker_cafe_french_press">French Press</string>
+    <string name="sticker_cafe_chemex">Chemex Carafe</string>
+    <string name="sticker_cafe_milkshake">Pastel Milkshake</string>
+    <string name="sticker_cafe_mocha_glass">Mocha Goblet</string>
 
     <string name="voice_note_record">Record Voice</string>
     <string name="voice_note_stop">Stop Recording</string>
@@ -488,6 +508,7 @@
     <string name="sticker_pack_memories_mood">Memories &amp; Mood</string>
     <string name="sticker_pack_planner_washi">Planner &amp; Washi</string>
     <string name="sticker_pack_seasonal_sakura">Seasonal &amp; Sakura</string>
+    <string name="sticker_pack_cafe_cups">Cafe &amp; Cups</string>
     <string name="diary_add_sticker">Add sticker</string>
     <string name="diary_edit_stickers">Move stickers</string>
     <string name="diary_lock_stickers">Lock stickers</string>
