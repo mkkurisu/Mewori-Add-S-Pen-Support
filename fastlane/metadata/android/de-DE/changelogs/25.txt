@@ -1,0 +1,5 @@
+- Paketname auf com.tempestian.mewori umgestellt mit F-Droid Reproducible-Builds-Unterstützung (dependenciesInfo und vcsInfo deaktiviert)
+- 7 eigene Vektor-Sticker-Pakete (140 Sticker) für Tagesplaner und Tagebuch hinzugefügt
+- Synchronisation zwischen Kalender, Tagesplaner, Geplant und 4 Widgets mit Aufgaben, optional abhakbaren Erinnerungen und besonderen Tagen
+- Klassisches/Theme-angepasstes Papier und liniertes Tagebuchpapier
+- UI-Feinschliff für Sticker-Steuerung und Erinnerungs-Editor

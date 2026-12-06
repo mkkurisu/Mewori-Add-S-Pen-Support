@@ -1,0 +1,1 @@
+Tamamen cihaz içi çalışan günlük planlayıcı, hatırlatıcı ve hatıra defteri.

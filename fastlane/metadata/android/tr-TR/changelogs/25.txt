@@ -1,0 +1,5 @@
+- F-Droid ve Tekrarlanabilir Derleme için com.tempestian.mewori paket kimliğine geçildi (dependenciesInfo ve vcsInfo kapatıldı)
+- 7 paket, 140 özel vektör çıkartma (Ajanda ve Hatıra Defteri desteğiyle) eklendi
+- Takvim, Ajanda, Planlananlar ve 4 widget arasında Görev, isteğe bağlı tiklenebilir Hatırlatma ve Özel Gün senkronizasyonu eklendi
+- Klasik Defter / Temaya Uyumlu kağıt tonu ve çizgili Hatıra Defteri tuvali eklendi
+- Çıkartma kontrolleri ve hatırlatma düzenleyici iyileştirildi

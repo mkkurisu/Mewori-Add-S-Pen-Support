@@ -1,0 +1,1 @@
+Offline daily planner, reminder manager, and personal memory diary.

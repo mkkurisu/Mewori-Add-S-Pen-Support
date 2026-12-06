@@ -1,0 +1,5 @@
+- Switched package ID to com.tempestian.mewori with F-Droid Reproducible Builds support (dependenciesInfo and vcsInfo disabled)
+- Added 7 custom vector sticker packs (140 stickers) for Daily Planner and Diary
+- Added full two-way sync across Calendar, Daily Planner, Planned Hub, and 4 widgets with Tasks, optional-check Reminders, and Special Days
+- Added Classic Notebook / Theme-Matched paper tones and lined Diary canvas
+- UI polish for sticker controls, corner cat layering, and reminder editor
