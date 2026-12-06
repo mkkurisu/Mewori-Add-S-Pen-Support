@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Star
@@ -79,6 +80,7 @@ import com.mewori.app.ui.theme.MeworiThemeTokens
 fun CalendarScreen(
     onDayClick: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    onGalleryClick: () -> Unit,
     onUpcomingClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -156,6 +158,13 @@ fun CalendarScreen(
                     titleContentColor = colors.inkPrimary,
                 ),
                 actions = {
+                    IconButton(onClick = onGalleryClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.PhotoLibrary,
+                            contentDescription = stringResource(id = R.string.cd_media_gallery),
+                            tint = colors.inkPrimary,
+                        )
+                    }
                     IconButton(onClick = onSearchClick) {
                         Icon(
                             imageVector = Icons.Outlined.Search,

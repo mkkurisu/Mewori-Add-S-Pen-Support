@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface VoiceNoteDao {
 
+    @Query("SELECT * FROM voice_notes ORDER BY epoch_day DESC, created_at_millis DESC")
+    fun observeAll(): Flow<List<VoiceNoteEntity>>
+
     @Query("SELECT * FROM voice_notes WHERE epoch_day = :epochDay ORDER BY created_at_millis DESC")
     fun observeByEpochDay(epochDay: Long): Flow<List<VoiceNoteEntity>>
 

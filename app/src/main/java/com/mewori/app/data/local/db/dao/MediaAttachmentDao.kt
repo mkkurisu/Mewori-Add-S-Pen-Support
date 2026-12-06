@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MediaAttachmentDao {
 
+    @Query("SELECT * FROM media_attachments ORDER BY epoch_day DESC, created_at_millis DESC")
+    fun observeAll(): Flow<List<MediaAttachmentEntity>>
+
     @Query("SELECT * FROM media_attachments WHERE epoch_day = :epochDay ORDER BY created_at_millis ASC")
     fun observeByEpochDay(epochDay: Long): Flow<List<MediaAttachmentEntity>>
 

@@ -62,8 +62,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +93,8 @@ fun MediaAttachmentsSection(
     onDeleteAttachment: (MediaAttachment) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = 52.dp, end = 16.dp, top = 12.dp),
+    onPeekStart: ((MediaAttachment) -> Unit)? = null,
+    onPeekEnd: (() -> Unit)? = null,
 ) {
     val colors = MeworiThemeTokens.colors
     var showCameraMenu by remember { mutableStateOf(false) }
@@ -209,6 +213,8 @@ fun MediaAttachmentsSection(
                         onClick = { onOpenAttachment(item) },
                         onEditCaption = { captionEditingItem = item },
                         onDelete = { onDeleteAttachment(item) },
+                        onPeekStart = onPeekStart?.let { cb -> { cb(item) } },
+                        onPeekEnd = onPeekEnd,
                     )
                 }
             }
@@ -233,8 +239,11 @@ private fun MediaThumbnailCard(
     onClick: () -> Unit,
     onEditCaption: () -> Unit,
     onDelete: () -> Unit,
+    onPeekStart: (() -> Unit)? = null,
+    onPeekEnd: (() -> Unit)? = null,
 ) {
     val colors = MeworiThemeTokens.colors
+    val haptic = LocalHapticFeedback.current
     val previewPath = if (attachment.type == MediaType.VIDEO) {
         attachment.thumbnailPath
     } else {
@@ -277,11 +286,25 @@ private fun MediaThumbnailCard(
                 modifier = Modifier.padding(start = 7.dp, end = 7.dp, top = 9.dp, bottom = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                val mediaTapModifier = if (onPeekStart != null && onPeekEnd != null) {
+                    Modifier.detectTapOrHoldPeek(
+                        key = attachment.id,
+                        onTap = onClick,
+                        onPeekStart = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onPeekStart()
+                        },
+                        onPeekEnd = onPeekEnd,
+                    )
+                } else {
+                    Modifier.clickable(onClick = onClick)
+                }
+
                 Box(
                     modifier = Modifier
                         .size(106.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onClick),
+                        .then(mediaTapModifier),
                 ) {
                     val loaded = bitmap
                     if (loaded != null) {
@@ -458,6 +481,7 @@ fun MediaViewerDialog(
     attachment: MediaAttachment,
     onUpdateCaption: (String) -> Unit,
     onDismiss: () -> Unit,
+    onOpenDay: (() -> Unit)? = null,
 ) {
     var showCaptionEditor by remember { mutableStateOf(false) }
 
@@ -545,7 +569,25 @@ fun MediaViewerDialog(
                     .align(Alignment.TopEnd)
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (onOpenDay != null) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        modifier = Modifier.clickable {
+                            onDismiss()
+                            onOpenDay()
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.gallery_open_day),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
                 IconButton(
                     onClick = { showCaptionEditor = true },
                     modifier = Modifier

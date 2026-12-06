@@ -20,6 +20,7 @@ interface StickerRepository {
 }
 
 interface VoiceNoteRepository {
+    fun observeAllVoiceNotes(): Flow<List<VoiceNoteItem>>
     fun observeVoiceNotes(epochDay: Long): Flow<List<VoiceNoteItem>>
     suspend fun addVoiceNote(item: VoiceNoteItem): Long
     suspend fun deleteVoiceNote(item: VoiceNoteItem)
@@ -34,6 +35,7 @@ interface ExtraPageRepository {
 }
 
 interface MediaAttachmentRepository {
+    fun observeAllAttachments(): Flow<List<MediaAttachment>>
     fun observeAttachments(epochDay: Long): Flow<List<MediaAttachment>>
     suspend fun addAttachment(item: MediaAttachment): Long
     suspend fun updateCaption(id: Long, caption: String)

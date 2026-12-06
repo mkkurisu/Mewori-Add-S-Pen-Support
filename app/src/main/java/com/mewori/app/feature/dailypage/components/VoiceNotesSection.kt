@@ -27,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
@@ -44,8 +46,11 @@ fun VoiceNotesSection(
     onDeleteVoiceNote: (VoiceNoteItem) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = 48.dp, end = 16.dp, top = 8.dp),
+    onPeekStart: ((VoiceNoteItem) -> Unit)? = null,
+    onPeekEnd: (() -> Unit)? = null,
 ) {
     val colors = MeworiThemeTokens.colors
+    val haptic = LocalHapticFeedback.current
 
     Column(
         modifier = modifier
@@ -102,11 +107,26 @@ fun VoiceNotesSection(
 
         voiceNotes.forEach { item ->
             val isPlaying = playingVoiceNoteId == item.id
+            val holdModifier = if (onPeekStart != null && onPeekEnd != null) {
+                Modifier.detectTapOrHoldPeek(
+                    key = "voice_${item.id}",
+                    onTap = { onTogglePlay(item) },
+                    onPeekStart = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onPeekStart(item)
+                    },
+                    onPeekEnd = onPeekEnd,
+                )
+            } else {
+                Modifier
+            }
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = colors.paperSurface.copy(alpha = 0.92f),
                 border = BorderStroke(1.dp, colors.paperLine),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(holdModifier),
             ) {
                 Row(
                     modifier = Modifier

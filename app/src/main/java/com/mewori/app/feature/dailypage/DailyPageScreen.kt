@@ -90,10 +90,12 @@ import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
+import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.NotebookNoteEditor
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
 import com.mewori.app.feature.dailypage.components.PageStyleSheet
+import com.mewori.app.feature.dailypage.components.PeekPreviewItem
 import com.mewori.app.feature.dailypage.components.paperMetrics
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
 import com.mewori.app.feature.dailypage.components.SpecialDayEditorDialog
@@ -132,6 +134,7 @@ fun DailyPageScreen(
     var showStyleSheet by remember { mutableStateOf(false) }
     var showStickerSheet by remember { mutableStateOf(false) }
     var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
+    var peekingItem by remember { mutableStateOf<PeekPreviewItem?>(null) }
     var permissionStatus by remember { mutableStateOf(AlarmPermissionHelper.checkStatus(context)) }
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
@@ -404,8 +407,9 @@ fun DailyPageScreen(
 
     val isDrawMode = uiState.drawingState.inputMode == DailyPageInputMode.DRAW
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = colors.paperCream,
         topBar = {
             TopAppBar(
@@ -712,6 +716,15 @@ fun DailyPageScreen(
                                 onOpenMedia = { viewingMedia = it },
                                 onUpdateMediaCaption = viewModel::onUpdateMediaCaption,
                                 onDeleteMedia = viewModel::onDeleteMediaAttachment,
+                                onPeekMediaStart = { peekingItem = PeekPreviewItem.Media(it) },
+                                onPeekVoiceStart = { item ->
+                                    if (playingVoiceNoteId != null) {
+                                        voicePlayer.stop()
+                                        playingVoiceNoteId = null
+                                    }
+                                    peekingItem = PeekPreviewItem.Voice(item)
+                                },
+                                onPeekEnd = { peekingItem = null },
                                 onNoteTextChange = viewModel::onPageNoteTextChange,
                             )
                         } else {
@@ -738,7 +751,9 @@ fun DailyPageScreen(
                                     onCaptureNoteVideo = { requestCameraAndLaunch(PendingCameraTarget.NOTE_VIDEO) },
                                     onOpenMedia = { viewingMedia = it },
                                     onUpdateMediaCaption = viewModel::onUpdateMediaCaption,
-                                onDeleteMedia = viewModel::onDeleteMediaAttachment,
+                                    onDeleteMedia = viewModel::onDeleteMediaAttachment,
+                                    onPeekMediaStart = { peekingItem = PeekPreviewItem.Media(it) },
+                                    onPeekEnd = { peekingItem = null },
                                     onNoteTextChange = { text ->
                                         viewModel.onExtraPageNoteTextChange(extraPage.pageIndex, text)
                                     },
@@ -837,6 +852,9 @@ fun DailyPageScreen(
                 }
             }
         }
+    }
+
+    MediaPeekOverlay(item = peekingItem)
     }
 
     viewingMedia?.let { media ->
@@ -997,6 +1015,9 @@ private fun MainDailyPageContent(
     onOpenMedia: (MediaAttachment) -> Unit,
     onUpdateMediaCaption: (Long, String) -> Unit,
     onDeleteMedia: (MediaAttachment) -> Unit,
+    onPeekMediaStart: (MediaAttachment) -> Unit,
+    onPeekVoiceStart: (com.mewori.app.domain.model.VoiceNoteItem) -> Unit,
+    onPeekEnd: () -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
@@ -1069,6 +1090,8 @@ private fun MainDailyPageContent(
                 onTogglePlay = onTogglePlay,
                 onDeleteVoiceNote = onDeleteVoiceNote,
                 contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
+                onPeekStart = onPeekVoiceStart,
+                onPeekEnd = onPeekEnd,
             )
         }
 
@@ -1083,6 +1106,8 @@ private fun MainDailyPageContent(
                 onUpdateCaption = onUpdateMediaCaption,
                 onDeleteAttachment = onDeleteMedia,
                 contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+                onPeekStart = onPeekMediaStart,
+                onPeekEnd = onPeekEnd,
             )
         }
 
@@ -1118,6 +1143,8 @@ private fun ExtraDailyPageContent(
     onOpenMedia: (MediaAttachment) -> Unit,
     onUpdateMediaCaption: (Long, String) -> Unit,
     onDeleteMedia: (MediaAttachment) -> Unit,
+    onPeekMediaStart: (MediaAttachment) -> Unit,
+    onPeekEnd: () -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
     val metrics = pageTemplate.paperMetrics()
@@ -1139,6 +1166,8 @@ private fun ExtraDailyPageContent(
             onUpdateCaption = onUpdateMediaCaption,
             onDeleteAttachment = onDeleteMedia,
             contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+            onPeekStart = onPeekMediaStart,
+            onPeekEnd = onPeekEnd,
         )
 
         NotebookNoteEditor(

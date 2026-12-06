@@ -76,8 +76,10 @@ import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
+import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.MoodSelectorBar
+import com.mewori.app.feature.dailypage.components.PeekPreviewItem
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.delay
@@ -110,6 +112,7 @@ fun DiaryEntryScreen(
     var isRecording by remember { mutableStateOf(false) }
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
     var viewingMedia by remember { mutableStateOf<MediaAttachment?>(null) }
+    var peekingItem by remember { mutableStateOf<PeekPreviewItem?>(null) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
 
@@ -303,8 +306,9 @@ fun DiaryEntryScreen(
         localContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = colors.paperCream,
         topBar = {
             TopAppBar(
@@ -583,6 +587,8 @@ fun DiaryEntryScreen(
                         onUpdateCaption = viewModel::onUpdateMediaCaption,
                         onDeleteAttachment = viewModel::onDeleteMedia,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        onPeekStart = { peekingItem = PeekPreviewItem.Media(it) },
+                        onPeekEnd = { peekingItem = null },
                     )
 
                     VoiceNotesSection(
@@ -590,6 +596,14 @@ fun DiaryEntryScreen(
                         isRecording = isRecording,
                         playingVoiceNoteId = playingVoiceNoteId,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        onPeekStart = { item ->
+                            if (playingVoiceNoteId != null) {
+                                voicePlayer.stop()
+                                playingVoiceNoteId = null
+                            }
+                            peekingItem = PeekPreviewItem.Voice(item)
+                        },
+                        onPeekEnd = { peekingItem = null },
                         onToggleRecord = {
                             if (isRecording) {
                                 val result = voiceRecorder.stopRecording()
@@ -681,6 +695,9 @@ fun DiaryEntryScreen(
                 }
             }
         }
+    }
+
+    MediaPeekOverlay(item = peekingItem)
     }
 
     viewingMedia?.let { media ->

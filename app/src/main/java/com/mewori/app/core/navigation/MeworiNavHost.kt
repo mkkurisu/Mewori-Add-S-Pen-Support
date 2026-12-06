@@ -30,6 +30,7 @@ import com.mewori.app.feature.calendar.CalendarScreen
 import com.mewori.app.feature.dailypage.DailyPageScreen
 import com.mewori.app.feature.diary.DiaryEntryScreen
 import com.mewori.app.feature.diary.DiaryScreen
+import com.mewori.app.feature.gallery.MediaGalleryScreen
 import com.mewori.app.feature.notifications.NotificationsScreen
 import com.mewori.app.feature.search.SearchScreen
 import com.mewori.app.feature.settings.SettingsScreen
@@ -157,6 +158,9 @@ fun MeworiNavHost(
                     onSearchClick = {
                         navController.navigate(SearchRoute)
                     },
+                    onGalleryClick = {
+                        navController.navigate(MediaGalleryRoute)
+                    },
                     onUpcomingClick = {
                         navigateTopTab(UpcomingRoute)
                     },
@@ -173,6 +177,12 @@ fun MeworiNavHost(
                 DiaryScreen(
                     onOpenEntry = { epochDay ->
                         navController.navigate(DiaryEntryRoute(epochDay = epochDay))
+                    },
+                    onSearchClick = {
+                        navController.navigate(SearchRoute)
+                    },
+                    onGalleryClick = {
+                        navController.navigate(MediaGalleryRoute)
                     },
                 )
             }
@@ -195,6 +205,21 @@ fun MeworiNavHost(
             composable<SearchRoute> {
                 SearchScreen(
                     onBackClick = { navController.popBackStack() },
+                    onOpenDayClick = { epochDay ->
+                        navController.navigate(DailyPageRoute(epochDay = epochDay))
+                    },
+                    onOpenDiaryClick = { epochDay ->
+                        navController.navigate(DiaryEntryRoute(epochDay = epochDay))
+                    },
+                )
+            }
+
+            composable<MediaGalleryRoute> {
+                MediaGalleryScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onSearchClick = {
+                        navController.navigate(SearchRoute)
+                    },
                     onOpenDayClick = { epochDay ->
                         navController.navigate(DailyPageRoute(epochDay = epochDay))
                     },

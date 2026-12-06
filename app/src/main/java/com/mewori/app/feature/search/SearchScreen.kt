@@ -1,8 +1,12 @@
 package com.mewori.app.feature.search
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,14 +17,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayCircleFilled
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -37,15 +47,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.util.LocalBitmapCache
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -136,6 +152,25 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(
+                    items = SearchCategoryFilter.entries,
+                    key = { it.name },
+                ) { cat ->
+                    FilterChip(
+                        selected = uiState.selectedCategory == cat,
+                        onClick = { viewModel.onSelectCategory(cat) },
+                        label = { Text(text = stringResource(id = cat.labelRes)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.sakuraSoft,
+                            selectedLabelColor = colors.sakuraDeep,
+                        ),
+                    )
+                }
+            }
+
             if (uiState.availableTags.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -155,7 +190,11 @@ fun SearchScreen(
                 }
             }
 
-            if (uiState.query.isBlank() && uiState.selectedTag == null) {
+            val hasCriteria = uiState.query.isNotBlank() ||
+                uiState.selectedTag != null ||
+                uiState.selectedCategory != SearchCategoryFilter.ALL
+
+            if (!hasCriteria) {
                 Surface(
                     shape = MaterialTheme.shapes.large,
                     color = colors.paperSurface,
@@ -193,76 +232,150 @@ fun SearchScreen(
                         items = uiState.results,
                         key = { it.key },
                     ) { item ->
-                        val dateText = LocalDate.ofEpochDay(item.epochDay).format(dateFormatter)
-                        val icon = when (item.type) {
-                            SearchResultType.DIARY -> Icons.Outlined.Book
-                            SearchResultType.NOTE -> Icons.Outlined.Description
-                            SearchResultType.TASK -> Icons.Outlined.CheckCircle
-                            SearchResultType.EVENT -> Icons.Rounded.Star
-                        }
-                        val tint = when (item.type) {
-                            SearchResultType.DIARY -> colors.sakuraDeep
-                            SearchResultType.NOTE -> colors.sakuraPink
-                            SearchResultType.TASK -> colors.inkSecondary
-                            SearchResultType.EVENT -> colors.sparkleGold
-                        }
-
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = colors.paperSurface,
-                            border = BorderStroke(1.dp, colors.paperLine),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (item.type == SearchResultType.DIARY) {
-                                        onOpenDiaryClick(item.epochDay)
-                                    } else {
-                                        onOpenDayClick(item.epochDay)
-                                    }
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier
-                                        .padding(top = 2.dp)
-                                        .size(20.dp),
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    Text(
-                                        text = dateText,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.sakuraDeep,
-                                    )
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = colors.inkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (item.snippet != item.title) {
-                                        Text(
-                                            text = item.snippet,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.inkSecondary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
+                        SearchResultCard(
+                            item = item,
+                            dateText = LocalDate.ofEpochDay(item.epochDay).format(dateFormatter),
+                            onClick = {
+                                if (item.openInDiary) {
+                                    onOpenDiaryClick(item.epochDay)
+                                } else {
+                                    onOpenDayClick(item.epochDay)
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultCard(
+    item: SearchResultItem,
+    dateText: String,
+    onClick: () -> Unit,
+) {
+    val colors = MeworiThemeTokens.colors
+    val icon = when (item.type) {
+        SearchResultType.DIARY -> Icons.Outlined.Book
+        SearchResultType.NOTE -> Icons.Outlined.Description
+        SearchResultType.TASK -> Icons.Outlined.CheckCircle
+        SearchResultType.EVENT -> Icons.Rounded.Star
+        SearchResultType.MEDIA -> if (item.isVideo) Icons.Outlined.Videocam else Icons.Outlined.PhotoLibrary
+        SearchResultType.VOICE -> Icons.Outlined.Mic
+    }
+    val tint = when (item.type) {
+        SearchResultType.DIARY -> colors.sakuraDeep
+        SearchResultType.NOTE -> colors.sakuraPink
+        SearchResultType.TASK -> colors.inkSecondary
+        SearchResultType.EVENT -> colors.sparkleGold
+        SearchResultType.MEDIA -> colors.sakuraDeep
+        SearchResultType.VOICE -> colors.sakuraDeep
+    }
+
+    val displayTitle = when (item.type) {
+        SearchResultType.MEDIA -> item.title.ifBlank {
+            stringResource(
+                id = if (item.isVideo) R.string.search_media_video_label else R.string.search_media_photo_label,
+            )
+        }
+        SearchResultType.VOICE -> item.title.ifBlank {
+            stringResource(id = R.string.search_voice_label)
+        }
+        else -> item.title
+    }
+
+    val subtitleLabel = if (item.type == SearchResultType.MEDIA) {
+        stringResource(
+            id = if (item.openInDiary) R.string.gallery_source_diary else R.string.gallery_source_notebook,
+        )
+    } else {
+        item.snippet
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.paperSurface,
+        border = BorderStroke(1.dp, colors.paperLine),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (item.type == SearchResultType.MEDIA && !item.thumbnailPath.isNullOrBlank()) {
+                val thumb by produceState<Bitmap?>(initialValue = null, item.thumbnailPath) {
+                    value = LocalBitmapCache.loadSampled(item.thumbnailPath, 180)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.sakuraSoft.copy(alpha = 0.4f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val bmp = thumb
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    if (item.isVideo) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayCircleFilled,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = dateText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.sakuraDeep,
+                )
+                Text(
+                    text = displayTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitleLabel.isNotBlank() && subtitleLabel != displayTitle) {
+                    Text(
+                        text = subtitleLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

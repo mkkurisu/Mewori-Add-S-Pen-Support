@@ -25,6 +25,9 @@ data object UpcomingRoute
 data object SearchRoute
 
 @Serializable
+data object MediaGalleryRoute
+
+@Serializable
 data object NotificationsRoute
 
 @Serializable

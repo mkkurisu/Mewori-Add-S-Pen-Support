@@ -120,6 +120,21 @@ class VoiceNoteRepositoryImpl @Inject constructor(
     private val voiceNoteDao: VoiceNoteDao,
 ) : VoiceNoteRepository {
 
+    override fun observeAllVoiceNotes(): Flow<List<VoiceNoteItem>> {
+        return voiceNoteDao.observeAll().map { entities ->
+            entities.map { entity ->
+                VoiceNoteItem(
+                    id = entity.id,
+                    epochDay = entity.epochDay,
+                    title = entity.title,
+                    filePath = entity.filePath,
+                    durationMillis = entity.durationMillis,
+                    createdAtMillis = entity.createdAtMillis,
+                )
+            }
+        }
+    }
+
     override fun observeVoiceNotes(epochDay: Long): Flow<List<VoiceNoteItem>> {
         return voiceNoteDao.observeByEpochDay(epochDay).map { entities ->
             entities.map { entity ->
@@ -236,6 +251,23 @@ class ExtraPageRepositoryImpl @Inject constructor(
 class MediaAttachmentRepositoryImpl @Inject constructor(
     private val mediaAttachmentDao: MediaAttachmentDao,
 ) : MediaAttachmentRepository {
+
+    override fun observeAllAttachments(): Flow<List<MediaAttachment>> {
+        return mediaAttachmentDao.observeAll().map { entities ->
+            entities.map { entity ->
+                MediaAttachment(
+                    id = entity.id,
+                    epochDay = entity.epochDay,
+                    pageIndex = entity.pageIndex,
+                    type = MediaType.fromRaw(entity.mediaType),
+                    filePath = entity.filePath,
+                    thumbnailPath = entity.thumbnailPath,
+                    caption = entity.caption,
+                    createdAtMillis = entity.createdAtMillis,
+                )
+            }
+        }
+    }
 
     override fun observeAttachments(epochDay: Long): Flow<List<MediaAttachment>> {
         return mediaAttachmentDao.observeByEpochDay(epochDay).map { entities ->
