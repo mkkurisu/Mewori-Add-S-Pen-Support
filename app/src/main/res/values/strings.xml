@@ -44,12 +44,26 @@
     <string name="template_lavender_lined">Lavender</string>
 
     <string name="sticker_picker_title">Add Sticker</string>
-    <string name="sticker_black_cat">Black Cat</string>
-    <string name="sticker_sakura">Sakura</string>
-    <string name="sticker_sparkles">Sparkles</string>
-    <string name="sticker_pastel_bow">Pink Bow</string>
-    <string name="sticker_paw_print">Paw Print</string>
-    <string name="sticker_tea_cup">Warm Tea</string>
+    <string name="sticker_cat_sleepy">Sleepy Cat</string>
+    <string name="sticker_cat_coffee">Coffee Break</string>
+    <string name="sticker_cat_writing">Note Taking</string>
+    <string name="sticker_cat_music">Music Mood</string>
+    <string name="sticker_cat_love">Happy Heart</string>
+    <string name="sticker_cat_tired">Tired Cat</string>
+    <string name="sticker_cat_surprised">Surprised Cat</string>
+    <string name="sticker_cat_celebrate">Party Cat</string>
+    <string name="sticker_cat_reading">Reading Cat</string>
+    <string name="sticker_cat_angry">Grumpy Cat</string>
+    <string name="sticker_cat_crying">Sad Cat</string>
+    <string name="sticker_cat_starry">Starry Eyes</string>
+    <string name="sticker_cat_cool">Cool Cat</string>
+    <string name="sticker_cat_workout">Workout Cat</string>
+    <string name="sticker_cat_eating">Cake Break</string>
+    <string name="sticker_cat_rainy">Rainy Day</string>
+    <string name="sticker_cat_camera">Photo Memory</string>
+    <string name="sticker_cat_sick">Get Well</string>
+    <string name="sticker_cat_idea">Bright Idea</string>
+    <string name="sticker_cat_sakura">Sakura Cat</string>
 
     <string name="voice_note_record">Record Voice</string>
     <string name="voice_note_stop">Stop Recording</string>
@@ -410,7 +424,7 @@
     <string name="upcoming_filter_special_days">Special Days</string>
     <string name="upcoming_filter_cycle">Cycle</string>
     <string name="sticker_pack_all">All</string>
-    <string name="sticker_pack_classic">Classic</string>
+    <string name="sticker_pack_mewori_cats">Mewori Cats</string>
     <string name="diary_add_sticker">Add sticker</string>
     <string name="diary_edit_stickers">Move stickers</string>
     <string name="diary_lock_stickers">Lock stickers</string>

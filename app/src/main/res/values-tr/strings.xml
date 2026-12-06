@@ -44,12 +44,26 @@
     <string name="template_lavender_lined">Lavanta Çizgili</string>
 
     <string name="sticker_picker_title">Çıkartma Ekle</string>
-    <string name="sticker_black_cat">Siyah Kedi</string>
-    <string name="sticker_sakura">Kiraz Çiçeği</string>
-    <string name="sticker_sparkles">Parıltılar</string>
-    <string name="sticker_pastel_bow">Pembe Kurdele</string>
-    <string name="sticker_paw_print">Kedi Patisi</string>
-    <string name="sticker_tea_cup">Sıcak Çay</string>
+    <string name="sticker_cat_sleepy">Uyuyan Kedi</string>
+    <string name="sticker_cat_coffee">Kahve Molası</string>
+    <string name="sticker_cat_writing">Not Alan</string>
+    <string name="sticker_cat_music">Müzik Keyfi</string>
+    <string name="sticker_cat_love">Kalpli Mutlu</string>
+    <string name="sticker_cat_tired">Yorgun Kedi</string>
+    <string name="sticker_cat_surprised">Şaşkın Kedi</string>
+    <string name="sticker_cat_celebrate">Kutlayan Kedi</string>
+    <string name="sticker_cat_reading">Kitap Okuyan</string>
+    <string name="sticker_cat_angry">Kızgın Kedi</string>
+    <string name="sticker_cat_crying">Üzgün Kedi</string>
+    <string name="sticker_cat_starry">Hayran Kedi</string>
+    <string name="sticker_cat_cool">Havalı Kedi</string>
+    <string name="sticker_cat_workout">Spor Yapan</string>
+    <string name="sticker_cat_eating">Tatlı Molası</string>
+    <string name="sticker_cat_rainy">Yağmurlu Gün</string>
+    <string name="sticker_cat_camera">Anı Çeken</string>
+    <string name="sticker_cat_sick">Hasta / Şifa</string>
+    <string name="sticker_cat_idea">Fikir Bulan</string>
+    <string name="sticker_cat_sakura">Sakura Kedisi</string>
 
     <string name="voice_note_record">Ses Kaydet</string>
     <string name="voice_note_stop">Kaydı Durdur</string>
@@ -410,7 +424,7 @@
     <string name="upcoming_filter_special_days">Özel Günler</string>
     <string name="upcoming_filter_cycle">Döngü</string>
     <string name="sticker_pack_all">Tümü</string>
-    <string name="sticker_pack_classic">Klasik</string>
+    <string name="sticker_pack_mewori_cats">Mewori Kedileri</string>
     <string name="diary_add_sticker">Çıkartma ekle</string>
     <string name="diary_edit_stickers">Çıkartmaları düzenle</string>
     <string name="diary_lock_stickers">Çıkartmaları kilitle</string>

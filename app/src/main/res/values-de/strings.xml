@@ -44,12 +44,26 @@
     <string name="template_lavender_lined">Lavendel Liniert</string>
 
     <string name="sticker_picker_title">Sticker hinzufügen</string>
-    <string name="sticker_black_cat">Schwarze Katze</string>
-    <string name="sticker_sakura">Kirschblüte</string>
-    <string name="sticker_sparkles">Funkeln</string>
-    <string name="sticker_pastel_bow">Rosa Schleife</string>
-    <string name="sticker_paw_print">Katzenpfote</string>
-    <string name="sticker_tea_cup">Warmer Tee</string>
+    <string name="sticker_cat_sleepy">Schlafende Katze</string>
+    <string name="sticker_cat_coffee">Kaffeepause</string>
+    <string name="sticker_cat_writing">Notizen</string>
+    <string name="sticker_cat_music">Musiklaune</string>
+    <string name="sticker_cat_love">Herz-Katze</string>
+    <string name="sticker_cat_tired">Müde Katze</string>
+    <string name="sticker_cat_surprised">Überrascht</string>
+    <string name="sticker_cat_celebrate">Party-Katze</string>
+    <string name="sticker_cat_reading">Lesekatze</string>
+    <string name="sticker_cat_angry">Wütende Katze</string>
+    <string name="sticker_cat_crying">Traurige Katze</string>
+    <string name="sticker_cat_starry">Sternenaugen</string>
+    <string name="sticker_cat_cool">Coole Katze</string>
+    <string name="sticker_cat_workout">Sportkatze</string>
+    <string name="sticker_cat_eating">Kuchenpause</string>
+    <string name="sticker_cat_rainy">Regentag</string>
+    <string name="sticker_cat_camera">Foto-Moment</string>
+    <string name="sticker_cat_sick">Gute Besserung</string>
+    <string name="sticker_cat_idea">Geistesblitz</string>
+    <string name="sticker_cat_sakura">Sakura-Katze</string>
 
     <string name="voice_note_record">Sprachnotiz</string>
     <string name="voice_note_stop">Aufnahme stoppen</string>
@@ -410,7 +424,7 @@
     <string name="upcoming_filter_special_days">Besondere Tage</string>
     <string name="upcoming_filter_cycle">Zyklus</string>
     <string name="sticker_pack_all">Alle</string>
-    <string name="sticker_pack_classic">Klassisch</string>
+    <string name="sticker_pack_mewori_cats">Mewori-Katzen</string>
     <string name="diary_add_sticker">Sticker hinzufügen</string>
     <string name="diary_edit_stickers">Sticker bewegen</string>
     <string name="diary_lock_stickers">Sticker sperren</string>
