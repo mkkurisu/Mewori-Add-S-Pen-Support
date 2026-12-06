@@ -15,6 +15,21 @@
 
 ---
 
+## Ekran Görüntüleri
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/tr/01_calendar.png" alt="Takvim" width="250" /><br /><sub><b>Takvim</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/tr/02_daily_planner.png" alt="Ajanda Defteri" width="250" /><br /><sub><b>Ajanda Defteri</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/tr/03_diary_entry.png" alt="Hatıra Defteri" width="250" /><br /><sub><b>Hatıra Defteri</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/tr/04_planned_upcoming.png" alt="Planlananlar ve Hatırlatmalar" width="250" /><br /><sub><b>Planlananlar &amp; Hatırlatmalar</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/tr/05_sticker_picker.png" alt="Çıkartma Paketleri" width="250" /><br /><sub><b>7 Paket · 140 Çıkartma</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/tr/06_amoled_dark.png" alt="AMOLED Siyah Tema" width="250" /><br /><sub><b>AMOLED Siyah Tema</b></sub></td>
+  </tr>
+</table>
+
 ## Özellikler
 
 - **Senkronize Planlama & Hatırlatıcı Sistemi:** **Takvim**, **Günlük Ajanda**, **Planlananlar** ve **Ana Ekran Widget'ları** üç net kayıt türüyle tam senkronize çalışır:

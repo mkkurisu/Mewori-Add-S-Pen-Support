@@ -15,6 +15,21 @@
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/de/01_calendar.png" alt="Kalender" width="250" /><br /><sub><b>Kalender</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/de/02_daily_planner.png" alt="Tagesplaner" width="250" /><br /><sub><b>Tagesplaner</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/de/03_diary_entry.png" alt="Erinnerungstagebuch" width="250" /><br /><sub><b>Erinnerungstagebuch</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/de/04_planned_upcoming.png" alt="Geplant und Erinnerungen" width="250" /><br /><sub><b>Geplant &amp; Erinnerungen</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/de/05_sticker_picker.png" alt="Sticker-Pakete" width="250" /><br /><sub><b>7 Pakete · 140 Sticker</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/de/06_amoled_dark.png" alt="AMOLED-Dunkelmodus" width="250" /><br /><sub><b>AMOLED-Dunkelmodus</b></sub></td>
+  </tr>
+</table>
+
 ## Funktionen
 
 - **Synchronisierter Planer & Erinnerungs-Motor:** **Kalender**, **Tagesplaner**, **Geplant-Übersicht** und **Startbildschirm-Widgets** bleiben mit drei klaren Typen stets synchron:

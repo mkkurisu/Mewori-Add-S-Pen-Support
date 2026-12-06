@@ -15,6 +15,21 @@
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/en/01_calendar.png" alt="Calendar" width="250" /><br /><sub><b>Calendar</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/en/02_daily_planner.png" alt="Daily Planner" width="250" /><br /><sub><b>Daily Planner</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/en/03_diary_entry.png" alt="Personal Diary" width="250" /><br /><sub><b>Personal Diary</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screenshots/en/04_planned_upcoming.png" alt="Planned & Reminders" width="250" /><br /><sub><b>Planned &amp; Reminders</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/en/05_sticker_picker.png" alt="Sticker Packs" width="250" /><br /><sub><b>7 Packs · 140 Stickers</b></sub></td>
+    <td align="center"><img src="docs/assets/screenshots/en/06_amoled_dark.png" alt="AMOLED Dark Mode" width="250" /><br /><sub><b>AMOLED Dark Mode</b></sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **Unified Planning & Reminder Engine:** Keep your **Calendar**, **Daily Planner**, **Planned Hub**, and **Home-Screen Widgets** seamlessly in sync with three clear item types:
