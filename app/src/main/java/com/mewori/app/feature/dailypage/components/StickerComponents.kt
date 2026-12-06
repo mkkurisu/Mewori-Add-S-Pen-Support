@@ -191,10 +191,37 @@ fun StickerCanvasLayer(
     onStickerTransformed: (PlacedSticker) -> Unit,
     onDeleteSticker: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onSelectionChanged: (Boolean) -> Unit = {},
+    externalSelectedStickerId: Long? = null,
+    onSelectedStickerIdChange: ((Long?) -> Unit)? = null,
+    showControlBarInline: Boolean = true,
 ) {
-    if (stickers.isEmpty()) return
+    if (stickers.isEmpty()) {
+        LaunchedEffect(Unit) {
+            onSelectionChanged(false)
+            onSelectedStickerIdChange?.invoke(null)
+        }
+        return
+    }
 
-    var selectedStickerId by remember { mutableStateOf<Long?>(null) }
+    var internalSelectedStickerId by remember { mutableStateOf<Long?>(null) }
+    val selectedStickerId = if (onSelectedStickerIdChange != null) {
+        externalSelectedStickerId
+    } else {
+        internalSelectedStickerId
+    }
+    fun setSelectedStickerId(id: Long?) {
+        if (onSelectedStickerIdChange != null) {
+            onSelectedStickerIdChange(id)
+        } else {
+            internalSelectedStickerId = id
+        }
+    }
+
+    val hasActiveSelection = isEditable && stickers.any { it.id == selectedStickerId }
+    LaunchedEffect(hasActiveSelection) {
+        onSelectionChanged(hasActiveSelection)
+    }
     val colors = MeworiThemeTokens.colors
     val isDarkTheme = MeworiThemeTokens.isDarkTheme
 
@@ -250,17 +277,18 @@ fun StickerCanvasLayer(
                     .then(
                         if (isEditable) {
                             Modifier
-                                .pointerInput(placed.id) {
+                                .pointerInput(placed.id, selectedStickerId) {
                                     detectTapGestures(
                                         onTap = {
-                                            selectedStickerId =
-                                                if (selectedStickerId == placed.id) null else placed.id
+                                            setSelectedStickerId(
+                                                if (selectedStickerId == placed.id) null else placed.id,
+                                            )
                                         },
                                     )
                                 }
                                 .pointerInput(placed.id, containerW, containerH) {
                                     detectTransformGestures { _, pan, zoom, rotationChange ->
-                                        selectedStickerId = placed.id
+                                        setSelectedStickerId(placed.id)
                                         val rad = Math.toRadians(rotation.toDouble())
                                         val cosR = cos(rad).toFloat()
                                         val sinR = sin(rad).toFloat()
@@ -305,7 +333,7 @@ fun StickerCanvasLayer(
                             .clip(CircleShape)
                             .background(colors.alarmCoral)
                             .clickable {
-                                selectedStickerId = null
+                                setSelectedStickerId(null)
                                 onDeleteSticker(placed.id)
                             },
                         contentAlignment = Alignment.Center,
@@ -327,15 +355,15 @@ fun StickerCanvasLayer(
             null
         }
 
-        if (activeSticker != null) {
+        if (showControlBarInline && activeSticker != null) {
             StickerControlBar(
                 sticker = activeSticker,
                 onUpdate = onStickerTransformed,
                 onDelete = {
-                    selectedStickerId = null
+                    setSelectedStickerId(null)
                     onDeleteSticker(activeSticker.id)
                 },
-                onDone = { selectedStickerId = null },
+                onDone = { setSelectedStickerId(null) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -345,7 +373,7 @@ fun StickerCanvasLayer(
 }
 
 @Composable
-private fun StickerControlBar(
+fun StickerControlBar(
     sticker: PlacedSticker,
     onUpdate: (PlacedSticker) -> Unit,
     onDelete: () -> Unit,
@@ -356,13 +384,13 @@ private fun StickerControlBar(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = colors.paperSurface.copy(alpha = 0.96f),
+        color = colors.paperElevated,
         border = BorderStroke(1.dp, colors.paperLine),
         shadowElevation = 6.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
@@ -408,14 +436,15 @@ private fun StickerControlBar(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    IconButton(
-                        onClick = { onUpdate(sticker.copy(flipX = !sticker.flipX)) },
+                    Box(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(
-                                if (sticker.flipX) colors.sakuraSoft else colors.paperSurface,
-                            ),
+                                if (sticker.flipX) colors.sakuraSoft else colors.paperElevated,
+                            )
+                            .clickable { onUpdate(sticker.copy(flipX = !sticker.flipX)) },
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Flip,
@@ -460,12 +489,13 @@ private fun StickerControlBar(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    IconButton(
-                        onClick = onDone,
+                    Box(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(colors.sakuraDeep),
+                            .background(colors.sakuraDeep)
+                            .clickable(onClick = onDone),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,

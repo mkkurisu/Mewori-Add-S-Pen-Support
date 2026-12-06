@@ -52,7 +52,7 @@ Zum Veröffentlichen einer signierten APK über GitHub Releases starte **Actions
 ## Danksagungen
 
 - Besonderer Dank an **[mkkurisu](https://github.com/mkkurisu)** für Fehlerberichte und hilfreiche Verbesserungsvorschläge.
-- Besonderer Dank an **Elif** für kreative Ideen und Vorschläge zu den Sticker-Paketen.
+- Besonderer Dank an **Elif ❤️** für kreative Ideen und Vorschläge zu den Sticker-Paketen.
 
 ## Lizenz
 

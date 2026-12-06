@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -91,6 +92,7 @@ import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.MoodSelectorBar
 import com.mewori.app.feature.dailypage.components.PeekPreviewItem
 import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
+import com.mewori.app.feature.dailypage.components.StickerControlBar
 import com.mewori.app.feature.dailypage.components.StickerPickerSheet
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -128,6 +130,10 @@ fun DiaryEntryScreen(
     var showReferencePicker by remember { mutableStateOf(false) }
     var showStickerSheet by remember { mutableStateOf(false) }
     var isEditingStickers by remember(uiState.epochDay) { mutableStateOf(false) }
+    var selectedDiaryStickerId by remember(uiState.epochDay) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(isEditingStickers) {
+        if (!isEditingStickers) selectedDiaryStickerId = null
+    }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
 
@@ -390,6 +396,27 @@ fun DiaryEntryScreen(
                 ),
             )
         },
+        bottomBar = {
+            val activeSticker = if (isEditingStickers) {
+                uiState.stickers.firstOrNull { it.id == selectedDiaryStickerId }
+            } else {
+                null
+            }
+            if (activeSticker != null) {
+                StickerControlBar(
+                    sticker = activeSticker,
+                    onUpdate = viewModel::onUpdateStickerTransform,
+                    onDelete = {
+                        selectedDiaryStickerId = null
+                        viewModel.onDeleteSticker(activeSticker.id)
+                    },
+                    onDone = { selectedDiaryStickerId = null },
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -544,15 +571,6 @@ fun DiaryEntryScreen(
                             },
                     )
 
-                    if (uiState.showCornerCat) {
-                        BlackCatCornerSticker(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 6.dp, bottom = 2.dp)
-                                .size(width = 66.dp, height = 74.dp),
-                        )
-                    }
-
                     Column(
                         modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -694,9 +712,11 @@ fun DiaryEntryScreen(
                         }
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(end = if (uiState.showCornerCat) 72.dp else 0.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
                                 text = stringResource(id = R.string.diary_word_count, wordCount),
@@ -731,12 +751,25 @@ fun DiaryEntryScreen(
                         }
                     }
 
+                    // Render corner cat ABOVE the lined/dotted diary paper rules so lines never slice through it
+                    if (uiState.showCornerCat) {
+                        BlackCatCornerSticker(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 6.dp, bottom = 2.dp)
+                                .size(width = 66.dp, height = 74.dp),
+                        )
+                    }
+
                     if (uiState.stickers.isNotEmpty()) {
                         StickerCanvasLayer(
                             stickers = uiState.stickers,
                             isEditable = isEditingStickers,
                             onStickerTransformed = viewModel::onUpdateStickerTransform,
                             onDeleteSticker = viewModel::onDeleteSticker,
+                            externalSelectedStickerId = selectedDiaryStickerId,
+                            onSelectedStickerIdChange = { selectedDiaryStickerId = it },
+                            showControlBarInline = false,
                             modifier = Modifier.matchParentSize(),
                         )
                     }

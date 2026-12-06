@@ -52,7 +52,7 @@ To publish a signed APK on GitHub Releases, trigger **Actions → Build & Publis
 ## Acknowledgements
 
 - Special thanks to **[mkkurisu](https://github.com/mkkurisu)** for bug reports and thoughtful feature feedback.
-- Special thanks to **Elif** for sticker pack ideas and creative suggestions.
+- Special thanks to **Elif ❤️** for sticker pack ideas and creative suggestions.
 
 ## License
 

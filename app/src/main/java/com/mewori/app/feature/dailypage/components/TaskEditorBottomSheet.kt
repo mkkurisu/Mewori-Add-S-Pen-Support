@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -93,11 +94,16 @@ fun TaskEditorBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .navigationBarsPadding(),
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             Text(
                 text = stringResource(
                     id = if (state.editingTaskId == null) {
@@ -163,7 +169,9 @@ fun TaskEditorBottomSheet(
                     shape = MaterialTheme.shapes.medium,
                     color = colors.paperElevated,
                     border = BorderStroke(1.dp, colors.paperLine),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCheckableChange(!state.isCheckable) },
                 ) {
                     Row(
                         modifier = Modifier
@@ -199,7 +207,17 @@ fun TaskEditorBottomSheet(
             OutlinedTextField(
                 value = state.title,
                 onValueChange = onTitleChange,
-                label = { Text(text = stringResource(id = R.string.task_editor_title_label)) },
+                label = {
+                    Text(
+                        text = stringResource(
+                            id = if (state.itemType == PlanItemType.REMINDER) {
+                                R.string.plan_type_reminder
+                            } else {
+                                R.string.task_editor_title_label
+                            },
+                        ),
+                    )
+                },
                 placeholder = { Text(text = stringResource(id = R.string.task_editor_title_hint)) },
                 isError = state.titleError,
                 supportingText = if (state.titleError) {
@@ -385,11 +403,13 @@ fun TaskEditorBottomSheet(
                     }
                 }
             }
+            }
 
+            HorizontalDivider(color = colors.paperLine)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

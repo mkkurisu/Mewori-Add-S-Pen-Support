@@ -52,7 +52,7 @@ GitHub Releases üzerinde imzalı APK yayınlamak için **Actions → Build & Pu
 ## Teşekkürler
 
 - Hata geri bildirimleri ve önerileri için **[mkkurisu](https://github.com/mkkurisu)**'ya teşekkürler.
-- Çıkartma önerileri ve yaratıcı fikirleri için **Elif**'e teşekkürler.
+- Çıkartma önerileri ve yaratıcı fikirleri için **Elif ❤️**'e teşekkürler.
 
 ## Lisans
 

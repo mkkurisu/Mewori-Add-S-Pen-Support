@@ -29,12 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.TextFields
@@ -160,6 +160,11 @@ fun DailyPageScreen(
     )
     var lastSettledPage by remember { mutableIntStateOf(0) }
     var lastEpochDay by remember { mutableLongStateOf(uiState.epochDay) }
+    var hasSelectedSticker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.activePageSlot, uiState.drawingState.inputMode, uiState.epochDay) {
+        hasSelectedSticker = false
+    }
 
     LaunchedEffect(uiState.epochDay) {
         if (lastEpochDay != uiState.epochDay) {
@@ -461,7 +466,7 @@ fun DailyPageScreen(
             )
         },
         floatingActionButton = {
-            if (!isDrawMode && uiState.activePageSlot == 0) {
+            if (!isDrawMode && uiState.activePageSlot == 0 && !hasSelectedSticker) {
                 FloatingActionButton(
                     onClick = viewModel::onOpenNewTaskEditor,
                     containerColor = colors.sakuraDeep,
@@ -588,7 +593,7 @@ fun DailyPageScreen(
                     modifier = Modifier.size(32.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.NoteAdd,
+                        imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
                         contentDescription = stringResource(id = R.string.cd_add_page),
                         tint = colors.sakuraDeep,
                         modifier = Modifier.size(20.dp),
@@ -623,14 +628,6 @@ fun DailyPageScreen(
                         modifier = pageModifier.fillMaxSize(),
                     ) {
                         if (pageSlot == 0) {
-                            if (uiState.showCornerCat) {
-                                BlackCatCornerSticker(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(end = 84.dp, bottom = 4.dp),
-                                )
-                            }
-
                             MainDailyPageContent(
                                 uiState = uiState,
                                 pageMedia = pageMedia,
@@ -735,6 +732,14 @@ fun DailyPageScreen(
                                 onPeekEnd = { peekingItem = null },
                                 onNoteTextChange = viewModel::onPageNoteTextChange,
                             )
+
+                            if (uiState.showCornerCat && !hasSelectedSticker) {
+                                BlackCatCornerSticker(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(end = 84.dp, bottom = 4.dp),
+                                )
+                            }
                         } else {
                             val extraPage = uiState.extraPages.getOrNull(pageSlot - 1)
                             if (extraPage != null) {
@@ -774,6 +779,11 @@ fun DailyPageScreen(
                             isEditable = !isDrawMode && isCurrentSlot,
                             onStickerTransformed = viewModel::onUpdateStickerTransform,
                             onDeleteSticker = viewModel::onDeleteSticker,
+                            onSelectionChanged = { selected ->
+                                if (isCurrentSlot) {
+                                    hasSelectedSticker = selected
+                                }
+                            },
                         )
 
                         DrawingCanvasLayer(
