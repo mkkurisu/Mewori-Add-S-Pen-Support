@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
-val appVersionName = providers.gradleProperty("meworiVersionName").orElse("0.2.1").get()
-val appVersionCode = providers.gradleProperty("meworiVersionCode").map(String::toInt).orElse(2).get()
+val appVersionName = providers.gradleProperty("meworiVersionName").orElse("0.5.0").get()
+val appVersionCode = providers.gradleProperty("meworiVersionCode").map(String::toInt).orElse(24).get()
 
 val keystorePath = providers.environmentVariable("MEWORI_KEYSTORE_PATH").orNull
 val keystorePassword = providers.environmentVariable("MEWORI_KEYSTORE_PASSWORD").orNull
@@ -50,6 +50,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            vcsInfo {
+                include = false
+            }
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -58,6 +61,12 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+
+    // Disable Google Play encrypted dependency metadata block for F-Droid & reproducible builds
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     compileOptions {

@@ -37,6 +37,18 @@
 
 ## Derleme
 
+### Gereksinimler
+
+Mewori güncel bir Android derleme zinciri kullanır — yerel derleme hatalarının çoğu eski JDK, eksik SDK 36 veya uyumsuz Android Studio/Gradle sürümünden kaynaklanır:
+
+- **JDK 17** (ör. Eclipse Temurin 17) — `JAVA_HOME` değişkeninin JDK 17'yi gösterdiğinden emin olun.
+- **Android SDK Platform 36** ve **Build-Tools 36** (`compileSdk 36`, `targetSdk 36`) — `ANDROID_HOME` ortam değişkenini ayarlayın veya proje kökünde `sdk.dir=/android/sdk/yolu` içeren `local.properties` dosyası oluşturun.
+- **Gradle Wrapper (`./gradlew`):** Sistemdeki Gradle yerine mutlaka repodaki `./gradlew` betiğini kullanın (`Gradle 9.6.0`, `AGP 9.5.3`, `Kotlin 2.4.10`, `KSP 2.3.12`). Android Studio ile açacaksanız AGP `9.5+` destekli bir sürüm gerekir.
+
+### Komutlar
+
+Debug APK derlemek için:
+
 ```bash
 ./gradlew assembleDebug
 ```
@@ -46,6 +58,14 @@ Birim testlerini çalıştırmak için:
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+F-Droid ve tekrarlanabilir derleme uyumlu imzasız Release APK üretmek için (`dependenciesInfo` ve `vcsInfo` kapalıdır):
+
+```bash
+./gradlew assembleRelease -PmeworiVersionName=0.5.0 -PmeworiVersionCode=24
+```
+
+> **Tekrarlanabilir Derleme (Reproducible Builds) & SHA-256 Notu:** Yereldeki `local.properties` gibi dosyalar APK çıktısına girmez. Resmî GitHub Release APK'sı projenin özel release anahtarıyla imzalandığı için imzasız APK ile ham SHA-256 değeri farklı olur; bit-bit doğrulama için imzasız çıktıları karşılaştırabilir veya F-Droid'in kullandığı `apksigcopier` aracıyla resmî APK'nın imzasını kendi derlediğiniz imzasız APK'ya kopyalayıp SHA-256 eşleşmesini doğrulayabilirsiniz.
 
 GitHub Releases üzerinde imzalı APK yayınlamak için **Actions → Build & Publish APK Release → Run workflow** iş akışını `version_name` ve `version_code` parametreleriyle manuel tetikleyebilirsiniz.
 

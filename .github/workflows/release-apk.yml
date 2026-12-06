@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Sürüm adı (örn. 0.2.1)"
+        description: "Sürüm adı (örn. 0.5.1)"
         required: true
-        default: "0.2.1"
+        default: "0.5.1"
         type: string
       version_code:
-        description: "Android versionCode (her sürümde artırın, örn. 2)"
+        description: "Android versionCode (her sürümde artırın, örn. 25)"
         required: true
-        default: "2"
+        default: "25"
         type: string
       release_notes:
         description: "Sürüm notları (isteğe bağlı)"
@@ -28,16 +28,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests
         run: |
@@ -58,6 +58,7 @@ jobs:
           fi
 
       - name: Build APK
+        id: build
         env:
           MEWORI_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
           MEWORI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -72,19 +73,62 @@ jobs:
             ./gradlew assembleRelease \
               -PmeworiVersionName="$VERSION_NAME" \
               -PmeworiVersionCode="$VERSION_CODE"
-            cp app/build/outputs/apk/release/app-release.apk "dist/Mewori-v${VERSION_NAME}.apk"
+            APK_PATH="dist/Mewori-v${VERSION_NAME}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$APK_PATH"
           else
             ./gradlew assembleDebug \
               -PmeworiVersionName="$VERSION_NAME" \
               -PmeworiVersionCode="$VERSION_CODE"
-            cp app/build/outputs/apk/debug/app-debug.apk "dist/Mewori-v${VERSION_NAME}-debug.apk"
+            APK_PATH="dist/Mewori-v${VERSION_NAME}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$APK_PATH"
+          fi
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Verify APK package ID & signature
+        env:
+          APK_PATH: ${{ steps.build.outputs.apk_path }}
+          EXPECTED_VERSION_NAME: ${{ inputs.version_name }}
+          EXPECTED_VERSION_CODE: ${{ inputs.version_code }}
+          IS_SIGNED: ${{ steps.signing.outputs.signed }}
+        run: |
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -n 1)
+          BADGING=$("$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_PATH" | head -n 5)
+          echo "$BADGING"
+
+          echo "$BADGING" | grep -q "package: name='com.tempestian.mewori'" || {
+            echo "::error::Expected applicationId com.tempestian.mewori"
+            exit 1
+          }
+          echo "$BADGING" | grep -q "versionName='${EXPECTED_VERSION_NAME}'" || {
+            echo "::error::Expected versionName ${EXPECTED_VERSION_NAME}"
+            exit 1
+          }
+          echo "$BADGING" | grep -q "versionCode='${EXPECTED_VERSION_CODE}'" || {
+            echo "::error::Expected versionCode ${EXPECTED_VERSION_CODE}"
+            exit 1
+          }
+
+          if [ "$IS_SIGNED" = "true" ]; then
+            "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$APK_PATH"
           fi
 
+          sha256sum "$APK_PATH"
+
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ inputs.version_name }}
-          name: Mewori v${{ inputs.version_name }}
-          body: ${{ inputs.release_notes }}
-          generate_release_notes: true
-          files: dist/*.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: v${{ inputs.version_name }}
+          RELEASE_TITLE: Mewori v${{ inputs.version_name }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          APK_PATH: ${{ steps.build.outputs.apk_path }}
+        run: |
+          if [ -n "$RELEASE_NOTES" ]; then
+            gh release create "$TAG_NAME" "$APK_PATH" \
+              --title "$RELEASE_TITLE" \
+              --notes "$RELEASE_NOTES" \
+              --generate-notes
+          else
+            gh release create "$TAG_NAME" "$APK_PATH" \
+              --title "$RELEASE_TITLE" \
+              --generate-notes
+          fi

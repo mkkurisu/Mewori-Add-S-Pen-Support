@@ -37,6 +37,18 @@
 
 ## Build
 
+### Voraussetzungen
+
+Mewori nutzt eine aktuelle Android-Toolchain — lokale Build-Fehler entstehen meist durch ein veraltetes JDK, fehlendes SDK 36 oder eine zu alte Gradle-/IDE-Version:
+
+- **JDK 17** (z. B. Eclipse Temurin 17) — `JAVA_HOME` muss auf JDK 17 zeigen.
+- **Android SDK Platform 36** & **Build-Tools 36** (`compileSdk 36`, `targetSdk 36`) — `ANDROID_HOME` setzen oder eine lokale `local.properties` mit `sdk.dir=/pfad/zum/Android/Sdk` anlegen.
+- **Gradle Wrapper (`./gradlew`):** Immer das mitgelieferte `./gradlew` verwenden (`Gradle 9.6.0`, `AGP 9.5.3`, `Kotlin 2.4.10`, `KSP 2.3.12`) statt einer systemweiten Gradle-Version. Für Android Studio wird eine Version mit AGP-`9.5+`-Unterstützung benötigt.
+
+### Befehle
+
+Debug-APK erstellen:
+
 ```bash
 ./gradlew assembleDebug
 ```
@@ -46,6 +58,14 @@ Unit-Tests ausführen:
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+Unsignierte, F-Droid-kompatible Release-APK erstellen (`dependenciesInfo` und `vcsInfo` sind für reproduzierbare Builds deaktiviert):
+
+```bash
+./gradlew assembleRelease -PmeworiVersionName=0.5.0 -PmeworiVersionCode=24
+```
+
+> **Hinweis zu Reproducible Builds & SHA-256:** Lokale Dateien wie `local.properties` fließen nicht in die APK ein. Da offizielle GitHub-Release-APKs mit dem privaten Release-Schlüssel signiert sind, unterscheidet sich deren Roh-SHA-256 von unsignierten lokalen Builds; zur Bit-für-Bit-Prüfung können unsignierte Builds direkt verglichen oder die Release-Signatur mittels `apksigcopier` (wie bei F-Droid Reproducible Builds) auf den eigenen Build übertragen werden.
 
 Zum Veröffentlichen einer signierten APK über GitHub Releases starte **Actions → Build & Publish APK Release → Run workflow** manuell mit `version_name` und `version_code`.
 
