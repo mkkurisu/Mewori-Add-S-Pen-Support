@@ -1,5 +1,6 @@
 Categories:
-  - Time
+  - Calendar & Agenda
+  - Task
   - Writing
 License: Apache-2.0
 AuthorName: Bayram
@@ -18,7 +19,7 @@ Binaries: https://github.com/tempestian/Mewori/releases/download/v%v/Mewori-v%v.
 Builds:
   - versionName: 0.5.1
     versionCode: 25
-    commit: v0.5.1
+    commit: da1be2addbfa12305181160b9dbd8ee87d41e7b2
     subdir: app
     gradle:
       - yes
