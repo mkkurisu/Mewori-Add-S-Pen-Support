@@ -84,6 +84,26 @@
     <string name="sticker_mood_ticket">Erinnerungsticket</string>
     <string name="sticker_mood_crystal_heart">Funkelnde Herzen</string>
     <string name="sticker_mood_compass">Reisekompass</string>
+    <string name="sticker_plan_washi_sakura">Sakura-Washi</string>
+    <string name="sticker_plan_washi_gingham">Karo-Washi</string>
+    <string name="sticker_plan_washi_stars">Sternen-Washi</string>
+    <string name="sticker_plan_washi_kraft">Kraft-Herzband</string>
+    <string name="sticker_plan_washi_dots">Punkte-Washi</string>
+    <string name="sticker_plan_washi_stripe">Streifen-Washi</string>
+    <string name="sticker_plan_sticky_yellow">Haftnotiz</string>
+    <string name="sticker_plan_sticky_pink">Checkliste</string>
+    <string name="sticker_plan_paperclip">Goldklammer</string>
+    <string name="sticker_plan_pushpin">Reißzwecke</string>
+    <string name="sticker_plan_flag_tab">Seitenmarker</string>
+    <string name="sticker_plan_label_frame">Etikett</string>
+    <string name="sticker_plan_check_badge">Erledigt-Siegel</string>
+    <string name="sticker_plan_priority_flag">Wichtig-Flagge</string>
+    <string name="sticker_plan_alarm_clock">Wecker</string>
+    <string name="sticker_plan_calendar_mini">Mini-Kalender</string>
+    <string name="sticker_plan_pencil">Pastellstift</string>
+    <string name="sticker_plan_trophy">Zielpokal</string>
+    <string name="sticker_plan_water_bottle">Wasser-Tracker</string>
+    <string name="sticker_plan_piggy_bank">Sparschwein</string>
 
     <string name="voice_note_record">Sprachnotiz</string>
     <string name="voice_note_stop">Aufnahme stoppen</string>
@@ -446,6 +466,7 @@
     <string name="sticker_pack_all">Alle</string>
     <string name="sticker_pack_mewori_cats">Mewori-Katzen</string>
     <string name="sticker_pack_memories_mood">Erinnerungen</string>
+    <string name="sticker_pack_planner_washi">Planer &amp; Washi</string>
     <string name="diary_add_sticker">Sticker hinzufügen</string>
     <string name="diary_edit_stickers">Sticker bewegen</string>
     <string name="diary_lock_stickers">Sticker sperren</string>

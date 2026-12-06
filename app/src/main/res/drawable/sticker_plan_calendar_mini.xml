@@ -1,0 +1,80 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <path
+        android:pathData="M 34.00,30.00 H 94.00 Q 104.00,30.00 104.00,40.00 V 94.00 Q 104.00,104.00 94.00,104.00 H 34.00 Q 24.00,104.00 24.00,94.00 V 40.00 Q 24.00,30.00 34.00,30.00 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 45.00,20.00 H 45.00 Q 49.00,20.00 49.00,24.00 V 34.00 Q 49.00,38.00 45.00,38.00 H 45.00 Q 41.00,38.00 41.00,34.00 V 24.00 Q 41.00,20.00 45.00,20.00 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 83.00,20.00 H 83.00 Q 87.00,20.00 87.00,24.00 V 34.00 Q 87.00,38.00 83.00,38.00 H 83.00 Q 79.00,38.00 79.00,34.00 V 24.00 Q 79.00,20.00 83.00,20.00 Z"
+        android:fillColor="#FFFDF9"
+        android:strokeColor="#FFFDF9"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 34.00,30.00 H 94.00 Q 104.00,30.00 104.00,40.00 V 94.00 Q 104.00,104.00 94.00,104.00 H 34.00 Q 24.00,104.00 24.00,94.00 V 40.00 Q 24.00,30.00 34.00,30.00 Z"
+        android:fillColor="#FFF6EA"
+        android:strokeColor="#D97595"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 25,40 Q 25,31 34,31 H 94 Q 103,31 103,40 V 52 H 25 Z"
+        android:fillColor="#F3A3BA"
+        android:strokeColor="#D97595"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 45.00,20.00 H 45.00 Q 49.00,20.00 49.00,24.00 V 34.00 Q 49.00,38.00 45.00,38.00 H 45.00 Q 41.00,38.00 41.00,34.00 V 24.00 Q 41.00,20.00 45.00,20.00 Z"
+        android:fillColor="#F4C553"
+        android:strokeColor="#CE9829"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 83.00,20.00 H 83.00 Q 87.00,20.00 87.00,24.00 V 34.00 Q 87.00,38.00 83.00,38.00 H 83.00 Q 79.00,38.00 79.00,34.00 V 24.00 Q 79.00,20.00 83.00,20.00 Z"
+        android:fillColor="#F4C553"
+        android:strokeColor="#CE9829"
+        android:strokeWidth="2.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M 37.80,65.00 A 3.20,3.20 0 1,0 44.20,65.00 A 3.20,3.20 0 1,0 37.80,65.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 52.80,65.00 A 3.20,3.20 0 1,0 59.20,65.00 A 3.20,3.20 0 1,0 52.80,65.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 67.80,65.00 A 3.20,3.20 0 1,0 74.20,65.00 A 3.20,3.20 0 1,0 67.80,65.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 82.80,65.00 A 3.20,3.20 0 1,0 89.20,65.00 A 3.20,3.20 0 1,0 82.80,65.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 37.80,83.00 A 3.20,3.20 0 1,0 44.20,83.00 A 3.20,3.20 0 1,0 37.80,83.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 52.80,83.00 A 3.20,3.20 0 1,0 59.20,83.00 A 3.20,3.20 0 1,0 52.80,83.00 Z"
+        android:fillColor="#D8C7BC" />
+    <path
+        android:pathData="M 79.00,71.50 L 81.82,78.12 L 88.99,78.76 L 83.57,83.48 L 85.17,90.49 L 79.00,86.80 L 72.83,90.49 L 74.43,83.48 L 69.01,78.76 L 76.18,78.12 Z"
+        android:fillColor="#F4C553"
+        android:strokeColor="#CE9829"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

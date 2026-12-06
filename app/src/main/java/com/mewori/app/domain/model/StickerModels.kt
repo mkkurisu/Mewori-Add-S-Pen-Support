@@ -19,6 +19,7 @@ enum class StickerSurfaceType {
 enum class StickerPackId(@StringRes val labelRes: Int) {
     MEWORI_CATS(R.string.sticker_pack_mewori_cats),
     MEMORIES_MOOD(R.string.sticker_pack_memories_mood),
+    PLANNER_WASHI(R.string.sticker_pack_planner_washi),
 }
 
 data class StickerAsset(
@@ -91,6 +92,27 @@ object StickerCatalog {
         StickerAsset("mood_ticket", R.string.sticker_mood_ticket, R.drawable.sticker_mood_ticket, packId = StickerPackId.MEMORIES_MOOD),
         StickerAsset("mood_crystal_heart", R.string.sticker_mood_crystal_heart, R.drawable.sticker_mood_crystal_heart, packId = StickerPackId.MEMORIES_MOOD),
         StickerAsset("mood_compass", R.string.sticker_mood_compass, R.drawable.sticker_mood_compass, packId = StickerPackId.MEMORIES_MOOD),
+        // Pack 3: Planner & Washi Tapes (20 stickers)
+        StickerAsset("plan_washi_sakura", R.string.sticker_plan_washi_sakura, R.drawable.sticker_plan_washi_sakura, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_washi_gingham", R.string.sticker_plan_washi_gingham, R.drawable.sticker_plan_washi_gingham, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_washi_stars", R.string.sticker_plan_washi_stars, R.drawable.sticker_plan_washi_stars, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_washi_kraft", R.string.sticker_plan_washi_kraft, R.drawable.sticker_plan_washi_kraft, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_washi_dots", R.string.sticker_plan_washi_dots, R.drawable.sticker_plan_washi_dots, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_washi_stripe", R.string.sticker_plan_washi_stripe, R.drawable.sticker_plan_washi_stripe, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_sticky_yellow", R.string.sticker_plan_sticky_yellow, R.drawable.sticker_plan_sticky_yellow, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_sticky_pink", R.string.sticker_plan_sticky_pink, R.drawable.sticker_plan_sticky_pink, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_paperclip", R.string.sticker_plan_paperclip, R.drawable.sticker_plan_paperclip, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_pushpin", R.string.sticker_plan_pushpin, R.drawable.sticker_plan_pushpin, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_flag_tab", R.string.sticker_plan_flag_tab, R.drawable.sticker_plan_flag_tab, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_label_frame", R.string.sticker_plan_label_frame, R.drawable.sticker_plan_label_frame, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_check_badge", R.string.sticker_plan_check_badge, R.drawable.sticker_plan_check_badge, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_priority_flag", R.string.sticker_plan_priority_flag, R.drawable.sticker_plan_priority_flag, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_alarm_clock", R.string.sticker_plan_alarm_clock, R.drawable.sticker_plan_alarm_clock, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_calendar_mini", R.string.sticker_plan_calendar_mini, R.drawable.sticker_plan_calendar_mini, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_pencil", R.string.sticker_plan_pencil, R.drawable.sticker_plan_pencil, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_trophy", R.string.sticker_plan_trophy, R.drawable.sticker_plan_trophy, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_water_bottle", R.string.sticker_plan_water_bottle, R.drawable.sticker_plan_water_bottle, packId = StickerPackId.PLANNER_WASHI),
+        StickerAsset("plan_piggy_bank", R.string.sticker_plan_piggy_bank, R.drawable.sticker_plan_piggy_bank, packId = StickerPackId.PLANNER_WASHI),
     )
 
     // Backwards-compatibility map so stickers placed before v0.5 or restored from older backups still render.

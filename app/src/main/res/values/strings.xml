@@ -84,6 +84,26 @@
     <string name="sticker_mood_ticket">Memory Ticket</string>
     <string name="sticker_mood_crystal_heart">Sparkling Hearts</string>
     <string name="sticker_mood_compass">Travel Compass</string>
+    <string name="sticker_plan_washi_sakura">Sakura Washi</string>
+    <string name="sticker_plan_washi_gingham">Gingham Washi</string>
+    <string name="sticker_plan_washi_stars">Starry Washi</string>
+    <string name="sticker_plan_washi_kraft">Kraft Heart Tape</string>
+    <string name="sticker_plan_washi_dots">Polka Washi</string>
+    <string name="sticker_plan_washi_stripe">Striped Washi</string>
+    <string name="sticker_plan_sticky_yellow">Sticky Note</string>
+    <string name="sticker_plan_sticky_pink">Checklist Memo</string>
+    <string name="sticker_plan_paperclip">Gold Paperclip</string>
+    <string name="sticker_plan_pushpin">Pushpin</string>
+    <string name="sticker_plan_flag_tab">Page Tabs</string>
+    <string name="sticker_plan_label_frame">Label Frame</string>
+    <string name="sticker_plan_check_badge">Done Seal</string>
+    <string name="sticker_plan_priority_flag">Priority Flag</string>
+    <string name="sticker_plan_alarm_clock">Alarm Clock</string>
+    <string name="sticker_plan_calendar_mini">Mini Calendar</string>
+    <string name="sticker_plan_pencil">Pastel Pencil</string>
+    <string name="sticker_plan_trophy">Goal Trophy</string>
+    <string name="sticker_plan_water_bottle">Water Tracker</string>
+    <string name="sticker_plan_piggy_bank">Savings Piggy</string>
 
     <string name="voice_note_record">Record Voice</string>
     <string name="voice_note_stop">Stop Recording</string>
@@ -446,6 +466,7 @@
     <string name="sticker_pack_all">All</string>
     <string name="sticker_pack_mewori_cats">Mewori Cats</string>
     <string name="sticker_pack_memories_mood">Memories &amp; Mood</string>
+    <string name="sticker_pack_planner_washi">Planner &amp; Washi</string>
     <string name="diary_add_sticker">Add sticker</string>
     <string name="diary_edit_stickers">Move stickers</string>
     <string name="diary_lock_stickers">Lock stickers</string>

@@ -84,6 +84,26 @@
     <string name="sticker_mood_ticket">Hatıra Bileti</string>
     <string name="sticker_mood_crystal_heart">Parıltılı Kalpler</string>
     <string name="sticker_mood_compass">Gezi Pusulası</string>
+    <string name="sticker_plan_washi_sakura">Sakura Washi</string>
+    <string name="sticker_plan_washi_gingham">Pötikare Washi</string>
+    <string name="sticker_plan_washi_stars">Yıldızlı Washi</string>
+    <string name="sticker_plan_washi_kraft">Kraft Kalpli Bant</string>
+    <string name="sticker_plan_washi_dots">Puantiye Washi</string>
+    <string name="sticker_plan_washi_stripe">Çizgili Washi</string>
+    <string name="sticker_plan_sticky_yellow">Yapışkan Not</string>
+    <string name="sticker_plan_sticky_pink">Liste Notu</string>
+    <string name="sticker_plan_paperclip">Altın Ataş</string>
+    <string name="sticker_plan_pushpin">Raptiye</string>
+    <string name="sticker_plan_flag_tab">Sayfa Ayracı</string>
+    <string name="sticker_plan_label_frame">Etiket Çerçeve</string>
+    <string name="sticker_plan_check_badge">Tamamlandı</string>
+    <string name="sticker_plan_priority_flag">Önemli Bayrak</string>
+    <string name="sticker_plan_alarm_clock">Çalar Saat</string>
+    <string name="sticker_plan_calendar_mini">Takvim Yaprağı</string>
+    <string name="sticker_plan_pencil">Pastel Kalem</string>
+    <string name="sticker_plan_trophy">Hedef Kupası</string>
+    <string name="sticker_plan_water_bottle">Su Takibi</string>
+    <string name="sticker_plan_piggy_bank">Birikim / Bütçe</string>
 
     <string name="voice_note_record">Ses Kaydet</string>
     <string name="voice_note_stop">Kaydı Durdur</string>
@@ -446,6 +466,7 @@
     <string name="sticker_pack_all">Tümü</string>
     <string name="sticker_pack_mewori_cats">Mewori Kedileri</string>
     <string name="sticker_pack_memories_mood">Anı &amp; Ruh Hali</string>
+    <string name="sticker_pack_planner_washi">Ajanda &amp; Washi</string>
     <string name="diary_add_sticker">Çıkartma ekle</string>
     <string name="diary_edit_stickers">Çıkartmaları düzenle</string>
     <string name="diary_lock_stickers">Çıkartmaları kilitle</string>
