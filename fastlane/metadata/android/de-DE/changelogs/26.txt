@@ -1,0 +1,5 @@
+- Flüssiges GPU-Sticker-Ziehen, Abwählen per Tippen und gesperrtes Scrollen im Bearbeitungsmodus
+- Eck-Katze blendet sich beim Tippen mit geöffneter Tastatur sanft aus
+- OpenGraph/Twitter-Linkvorschauen in Planer & Tagebuch mit Android Custom Tabs (ohne Warm-up)
+- Tagebuch-Referenzsuche über Tagebuch & Planer mit Datumsformaten und Kalender-Auswahl
+- Löschbestätigungen, Alarm-Neuerstellung nach .mewori-Restore sowie Such- und Stabilitäts-Fixes

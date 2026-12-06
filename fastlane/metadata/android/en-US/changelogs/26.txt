@@ -1,0 +1,5 @@
+- Smooth GPU sticker dragging, tap-to-deselect, and locked scroll while editing
+- Corner mascot smoothly hides while typing when the keyboard is open
+- Rich OpenGraph/Twitter link previews in Planner & Diary with Android Custom Tabs (no warm-up)
+- Diary reference search across Diary & Planner days with date formats and calendar picker
+- Delete confirmations, alarm rescheduling after .mewori restore, and search/stability polish

@@ -1,0 +1,5 @@
+- GPU hızlandırmalı akıcı çıkartma taşıma, boş alana dokunarak seçim kapatma ve kaydırma kilidi
+- Yazı yazarken klavye açıldığında köşe kedisi yumuşakça gizlenir
+- Ajanda ve Günlük'te zengin OpenGraph/Twitter link önizlemeleri ve warm-up'sız Android Custom Tabs
+- Günlük referanslarında Ajanda günleri, çoklu tarih araması ve takvimden tarih seçici
+- Silme onayları, .mewori geri yükleme sonrası alarm yenileme ve Türkçe/tarih arama iyileştirmeleri
