@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
@@ -73,6 +74,7 @@ import com.mewori.app.core.permission.BatteryOptimizationHelper
 import com.mewori.app.core.util.AppLocaleManager
 import com.mewori.app.core.util.AppLockHelper
 import com.mewori.app.core.util.AssetFontLoader
+import com.mewori.app.data.local.datastore.AppColorTheme
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.ThemeMode
@@ -220,22 +222,69 @@ fun SettingsScreen(
 
                 HorizontalDivider(color = colors.paperLine)
 
-                ToggleSettingRow(
-                    title = stringResource(id = R.string.settings_dynamic_color_title),
-                    description = stringResource(
-                        id = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            R.string.settings_dynamic_color_desc
-                        } else {
-                            R.string.settings_dynamic_color_unsupported
-                        },
-                    ),
-                    checked = prefs.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                    onCheckedChange = { enabled ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.settings_color_palette_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.inkPrimary,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.settings_color_palette_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                    val availablePalettes = remember {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            viewModel.onDynamicColorChange(enabled)
+                            AppColorTheme.entries
+                        } else {
+                            AppColorTheme.entries.filterNot { it == AppColorTheme.WALLPAPER }
                         }
-                    },
-                )
+                    }
+                    val activePalette = if (
+                        prefs.colorTheme == AppColorTheme.WALLPAPER &&
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                    ) {
+                        AppColorTheme.SAKURA
+                    } else {
+                        prefs.colorTheme
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        availablePalettes.forEach { palette ->
+                            val isSelected = activePalette == palette
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { viewModel.onColorThemeChange(palette) },
+                                leadingIcon = {
+                                    if (palette == AppColorTheme.WALLPAPER) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = if (isSelected) colors.sakuraDeep else colors.inkSecondary,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(palette.previewColorArgb))
+                                                .border(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) colors.inkPrimary else colors.paperLine,
+                                                    shape = CircleShape,
+                                                ),
+                                        )
+                                    }
+                                },
+                                label = { Text(text = stringResource(id = palette.labelRes)) },
+                                colors = chipColors,
+                            )
+                        }
+                    }
+                }
 
                 HorizontalDivider(color = colors.paperLine)
 

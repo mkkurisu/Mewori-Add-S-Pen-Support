@@ -1,6 +1,8 @@
 package com.mewori.app.feature.alarm
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -9,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,21 +41,36 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmExtras
 import com.mewori.app.core.alarm.AlarmReceiver
+import com.mewori.app.core.util.AppLocaleManager
+import com.mewori.app.core.util.ThemePrefsCache
+import com.mewori.app.data.local.datastore.ThemeMode
+import com.mewori.app.data.local.datastore.UserPreferences
+import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.ui.theme.MeworiTheme
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class AlarmAlertActivity : ComponentActivity() {
 
+    @Inject
+    lateinit var userPreferencesDataStore: UserPreferencesDataStore
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_ALARM
         configureLockScreenDisplay()
         enableEdgeToEdge()
 
@@ -63,9 +82,26 @@ class AlarmAlertActivity : ComponentActivity() {
         val notes = intent.getStringExtra(AlarmExtras.EXTRA_TASK_NOTES).orEmpty()
         val epochDay = intent.getLongExtra(AlarmExtras.EXTRA_EPOCH_DAY, 0L)
         val soundUri = intent.getStringExtra(AlarmExtras.EXTRA_SOUND_URI)
+        val cachedTheme = ThemePrefsCache.read(this)
+        val initialPrefs = UserPreferences(
+            themeMode = cachedTheme.themeMode,
+            colorTheme = cachedTheme.colorTheme,
+        )
 
         setContent {
-            MeworiTheme {
+            val prefs by userPreferencesDataStore.preferencesFlow
+                .collectAsStateWithLifecycle(initialValue = initialPrefs)
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (prefs.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            MeworiTheme(
+                darkTheme = darkTheme,
+                colorTheme = prefs.colorTheme,
+            ) {
                 AlarmAlertScreen(
                     title = title,
                     notes = notes,

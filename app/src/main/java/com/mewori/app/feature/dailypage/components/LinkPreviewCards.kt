@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.core.util.LinkPreviewData
 import com.mewori.app.core.util.LinkPreviewFetcher
@@ -46,6 +47,7 @@ fun LinkPreviewCards(
     noteText: String,
     allowNetworkFetch: Boolean,
     modifier: Modifier = Modifier,
+    startPadding: Dp = 52.dp,
 ) {
     val urls = remember(noteText) { LinkPreviewFetcher.extractUrls(noteText) }
     if (urls.isEmpty()) return
@@ -53,7 +55,7 @@ fun LinkPreviewCards(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 52.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
+            .padding(start = startPadding, end = 20.dp, top = 4.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         urls.forEach { url ->

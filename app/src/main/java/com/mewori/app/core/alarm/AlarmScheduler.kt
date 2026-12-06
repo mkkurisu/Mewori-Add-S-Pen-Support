@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import com.mewori.app.MainActivity
+import com.mewori.app.R
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.TaskItem
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -93,9 +94,20 @@ class AlarmScheduler @Inject constructor(
             if (triggerMillis <= nowMillis) continue
 
             val countdownNote = when (offset) {
-                0 -> "Bugün: ${specialDay.title} (${specialDay.categoryLabel})"
-                1 -> "Yarın: ${specialDay.title} — 1 gün kaldı!"
-                else -> "${specialDay.title} için $offset gün kaldı."
+                0 -> context.getString(
+                    R.string.alarm_special_day_today,
+                    specialDay.title,
+                    specialDay.categoryLabel,
+                )
+                1 -> context.getString(
+                    R.string.alarm_special_day_tomorrow,
+                    specialDay.title,
+                )
+                else -> context.getString(
+                    R.string.alarm_special_day_days_left,
+                    specialDay.title,
+                    offset,
+                )
             }
 
             scheduleExactClock(

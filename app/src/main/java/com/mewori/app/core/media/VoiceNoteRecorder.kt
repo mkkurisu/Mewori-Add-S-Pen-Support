@@ -1,6 +1,7 @@
 package com.mewori.app.core.media
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -96,6 +97,12 @@ class VoiceNotePlayer {
         stop()
         return runCatching {
             MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
                 setDataSource(filePath)
                 setOnCompletionListener {
                     stop()

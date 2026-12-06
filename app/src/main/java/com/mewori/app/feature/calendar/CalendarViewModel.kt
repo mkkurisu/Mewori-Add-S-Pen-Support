@@ -199,6 +199,10 @@ class CalendarViewModel @Inject constructor(
         displayedMonthFlow.value = displayedMonthFlow.value.plusMonths(1)
     }
 
+    fun onRefreshToday() {
+        todayFlow.value = LocalDate.now()
+    }
+
     fun onJumpToToday() {
         val now = LocalDate.now()
         todayFlow.value = now

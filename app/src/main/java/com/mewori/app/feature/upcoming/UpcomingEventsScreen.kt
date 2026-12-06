@@ -108,11 +108,7 @@ fun UpcomingEventsScreen(
     val colors = MeworiThemeTokens.colors
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val soundPlayer = remember(context) { PageTurnSoundPlayer(context) }
-
-    DisposableEffect(soundPlayer) {
-        onDispose { soundPlayer.release() }
-    }
+    val soundPlayer = remember(context) { PageTurnSoundPlayer.get(context) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->

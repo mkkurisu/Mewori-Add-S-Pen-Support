@@ -5,11 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mewori.app.domain.model.CalendarDay
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -66,9 +65,15 @@ fun CalendarDayCell(
         else -> Modifier
     }
 
+    val hasAnyIndicator = day.hasContent ||
+        day.hasSpecialDay ||
+        day.isPeriodDay ||
+        day.isPredictedPeriodDay ||
+        day.isFertileDay
+
     Box(
         modifier = modifier
-            .aspectRatio(0.92f)
+            .aspectRatio(1f)
             .padding(2.dp)
             .clip(shape)
             .background(backgroundColor)
@@ -76,29 +81,28 @@ fun CalendarDayCell(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = day.date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = if (day.isToday || day.isPeriodDay) FontWeight.Bold else FontWeight.Medium,
-                ),
-                color = textColor,
-            )
+        Text(
+            text = day.date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (day.isToday || day.isPeriodDay) FontWeight.Bold else FontWeight.Medium,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            ),
+            textAlign = TextAlign.Center,
+            color = textColor,
+        )
 
-            Spacer(modifier = Modifier.height(4.dp))
-
+        if (hasAnyIndicator) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.height(6.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 4.dp),
             ) {
                 if (day.hasContent) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
                             .background(
                                 if (day.isCurrentMonth) colors.sakuraDeep else colors.sakuraPink.copy(alpha = 0.5f),
@@ -108,7 +112,7 @@ fun CalendarDayCell(
                 if (day.hasSpecialDay) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
                             .background(colors.sparkleGold),
                     )
@@ -116,7 +120,7 @@ fun CalendarDayCell(
                 if (day.isPeriodDay || day.isPredictedPeriodDay) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
                             .background(
                                 if (day.isPeriodDay) activeCycleColor else activeCycleColor.copy(alpha = 0.55f),
@@ -125,7 +129,7 @@ fun CalendarDayCell(
                 } else if (day.isFertileDay) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
                             .background(activeFertileColor),
                     )

@@ -90,6 +90,7 @@ fun MediaAttachmentsSection(
     onUpdateCaption: (Long, String) -> Unit,
     onDeleteAttachment: (MediaAttachment) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(start = 52.dp, end = 16.dp, top = 12.dp),
 ) {
     val colors = MeworiThemeTokens.colors
     var showCameraMenu by remember { mutableStateOf(false) }
@@ -98,7 +99,7 @@ fun MediaAttachmentsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 52.dp, end = 16.dp, top = 12.dp),
+            .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(

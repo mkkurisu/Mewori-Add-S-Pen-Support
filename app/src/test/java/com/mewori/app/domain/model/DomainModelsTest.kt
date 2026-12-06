@@ -140,4 +140,17 @@ class DomainModelsTest {
         val pastMonthly = pastNonRepeat.copy(id = 13L, repeatRule = SpecialDayRepeat.MONTHLY)
         assertEquals(LocalDate.of(2027, 1, 1), pastMonthly.nextOccurrenceOnOrAfter(today))
     }
+
+    @Test
+    fun appColorTheme_parsesKnownAndRejectsUnknownNames() {
+        assertEquals(
+            com.mewori.app.data.local.datastore.AppColorTheme.CRIMSON,
+            com.mewori.app.data.local.datastore.AppColorTheme.fromName("CRIMSON"),
+        )
+        assertEquals(
+            com.mewori.app.data.local.datastore.AppColorTheme.WALLPAPER,
+            com.mewori.app.data.local.datastore.AppColorTheme.fromName("WALLPAPER"),
+        )
+        assertEquals(null, com.mewori.app.data.local.datastore.AppColorTheme.fromName("UNKNOWN"))
+    }
 }

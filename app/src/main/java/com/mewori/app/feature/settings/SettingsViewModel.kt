@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mewori.app.core.util.BackupManager
+import com.mewori.app.data.local.datastore.AppColorTheme
 import com.mewori.app.data.local.datastore.AppLanguage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.ThemeMode
@@ -51,6 +52,12 @@ class SettingsViewModel @Inject constructor(
     fun onThemeModeChange(mode: ThemeMode) {
         viewModelScope.launch {
             userPreferencesDataStore.setThemeMode(mode)
+        }
+    }
+
+    fun onColorThemeChange(colorTheme: AppColorTheme) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setColorTheme(colorTheme)
         }
     }
 

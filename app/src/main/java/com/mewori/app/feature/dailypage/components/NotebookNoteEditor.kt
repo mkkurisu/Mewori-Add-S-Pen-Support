@@ -3,6 +3,7 @@ package com.mewori.app.feature.dailypage.components
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -20,9 +21,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -30,6 +34,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -46,12 +51,15 @@ fun NotebookNoteEditor(
     linkPreviewsEnabled: Boolean,
     onPersistText: (String) -> Unit,
     modifier: Modifier = Modifier,
-    ruledLineSpacing: Dp = 36.dp,
+    template: PageTemplate = PageTemplate.CREAM_LINED,
+    minPaperHeight: Dp = 360.dp,
 ) {
     val colors = MeworiThemeTokens.colors
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val metrics = template.paperMetrics()
+    val topPadding = 8.dp
 
     var fieldValue by remember(pageKey) {
         mutableStateOf(TextFieldValue(text = persistedText, selection = TextRange(persistedText.length)))
@@ -96,7 +104,7 @@ fun NotebookNoteEditor(
         }
     }
 
-    val ruledLineHeightSp = with(density) { ruledLineSpacing.toSp() }
+    val ruledLineHeightSp = with(density) { metrics.lineSpacing.toSp() }
     val extraBottomPx = with(density) { 72.dp.toPx() }
     val alignedTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = activeFontFamily,
@@ -105,6 +113,7 @@ fun NotebookNoteEditor(
             alignment = LineHeightStyle.Alignment.Bottom,
             trim = LineHeightStyle.Trim.None,
         ),
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
 
     fun bringCursorIntoView(layout: TextLayoutResult, value: TextFieldValue) {
@@ -125,7 +134,119 @@ fun NotebookNoteEditor(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 52.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+                .defaultMinSize(minHeight = minPaperHeight)
+                .drawBehind {
+                    val stepPx = metrics.lineSpacing.toPx()
+                    val topPx = topPadding.toPx()
+                    val baselineGapPx = 3.dp.toPx()
+                    val strokePx = 1.dp.toPx()
+                    val layout = lastLayoutResult
+
+                    val lineYs = mutableListOf<Float>()
+                    if (layout != null && layout.lineCount > 0) {
+                        val firstY = topPx + layout.getLineBaseline(0) + baselineGapPx
+                        if (template == PageTemplate.PASTEL_GRID || template == PageTemplate.CREAM_DOTTED) {
+                            val aboveFirst = firstY - stepPx
+                            if (aboveFirst >= 2f) {
+                                lineYs += aboveFirst
+                            }
+                        }
+                        for (i in 0 until layout.lineCount) {
+                            lineYs += topPx + layout.getLineBaseline(i) + baselineGapPx
+                        }
+                        var nextY = lineYs.last() + stepPx
+                        while (nextY < size.height) {
+                            lineYs += nextY
+                            nextY += stepPx
+                        }
+                    } else {
+                        var y = topPx + stepPx
+                        while (y < size.height) {
+                            lineYs += y
+                            y += stepPx
+                        }
+                    }
+
+                    when (template) {
+                        PageTemplate.CREAM_LINED -> {
+                            lineYs.forEach { y ->
+                                drawLine(
+                                    color = colors.paperLine,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = strokePx,
+                                )
+                            }
+                        }
+
+                        PageTemplate.SAKURA_BLOSSOM -> {
+                            val petalLineColor = colors.sakuraPink.copy(alpha = 0.28f)
+                            lineYs.forEach { y ->
+                                drawLine(
+                                    color = petalLineColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = strokePx,
+                                )
+                            }
+                        }
+
+                        PageTemplate.LAVENDER_LINED -> {
+                            val lavenderLine = colors.softLavender
+                            lineYs.forEach { y ->
+                                drawLine(
+                                    color = lavenderLine,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = strokePx,
+                                )
+                            }
+                        }
+
+                        PageTemplate.CREAM_DOTTED -> {
+                            val dotRadius = 1.5.dp.toPx()
+                            lineYs.forEach { y ->
+                                var x = stepPx
+                                while (x < size.width) {
+                                    drawCircle(
+                                        color = colors.paperLine,
+                                        radius = dotRadius,
+                                        center = Offset(x, y),
+                                    )
+                                    x += stepPx
+                                }
+                            }
+                        }
+
+                        PageTemplate.PASTEL_GRID -> {
+                            val gridColor = colors.sakuraPink.copy(alpha = 0.24f)
+                            var x = stepPx
+                            while (x < size.width) {
+                                drawLine(
+                                    color = gridColor,
+                                    start = Offset(x, 0f),
+                                    end = Offset(x, size.height),
+                                    strokeWidth = strokePx,
+                                )
+                                x += stepPx
+                            }
+                            lineYs.forEach { y ->
+                                drawLine(
+                                    color = gridColor,
+                                    start = Offset(0f, y),
+                                    end = Offset(size.width, y),
+                                    strokeWidth = strokePx,
+                                )
+                            }
+                        }
+                    }
+                }
+                .padding(
+                    start = metrics.textStartPadding,
+                    end = 20.dp,
+                    top = topPadding,
+                    bottom = 24.dp,
+                ),
         ) {
             if (fieldValue.text.isEmpty()) {
                 Text(
@@ -156,6 +277,7 @@ fun NotebookNoteEditor(
                 cursorBrush = SolidColor(colors.sakuraDeep),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = minPaperHeight - 32.dp)
                     .bringIntoViewRequester(bringIntoViewRequester),
             )
         }
@@ -163,6 +285,7 @@ fun NotebookNoteEditor(
         LinkPreviewCards(
             noteText = debouncedPreviewText,
             allowNetworkFetch = linkPreviewsEnabled,
+            startPadding = metrics.textStartPadding,
         )
     }
 }

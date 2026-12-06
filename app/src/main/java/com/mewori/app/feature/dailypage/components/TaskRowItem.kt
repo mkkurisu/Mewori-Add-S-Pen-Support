@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
 import com.mewori.app.domain.model.TaskItem
@@ -49,6 +50,7 @@ fun TaskRowItem(
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    startPadding: Dp = 48.dp,
 ) {
     val colors = MeworiThemeTokens.colors
     val customAccent = task.colorArgb?.let { Color(it) }
@@ -59,7 +61,7 @@ fun TaskRowItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onEditClick)
-            .padding(start = 48.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = startPadding, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (customAccent != null) {

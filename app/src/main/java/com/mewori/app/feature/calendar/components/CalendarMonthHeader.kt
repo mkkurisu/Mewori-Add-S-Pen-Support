@@ -37,11 +37,11 @@ fun CalendarMonthHeader(
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
-    val monthTitle = remember(displayedMonth) {
-        val turkishLocale = Locale.getDefault()
-        val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", turkishLocale)
+    val currentLocale = Locale.getDefault()
+    val monthTitle = remember(displayedMonth, currentLocale) {
+        val formatter = DateTimeFormatter.ofPattern("MMMM yyyy", currentLocale)
         displayedMonth.format(formatter).replaceFirstChar { ch ->
-            if (ch.isLowerCase()) ch.titlecase(turkishLocale) else ch.toString()
+            if (ch.isLowerCase()) ch.titlecase(currentLocale) else ch.toString()
         }
     }
 

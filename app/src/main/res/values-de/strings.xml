@@ -334,4 +334,19 @@
     <string name="widget_cycle_disabled_title">Zyklus-Tracking ist aus</string>
     <string name="widget_cycle_disabled_desc">Tippen, um es in Mewori zu aktivieren.</string>
     <string name="widget_cycle_set_prompt">Tippen, um das Datum der letzten Periode festzulegen.</string>
+    <string name="settings_color_palette_title">Farbpalette</string>
+    <string name="settings_color_palette_desc">Wähle eine Material-Farbpalette für die gesamte App.</string>
+    <string name="palette_wallpaper">Hintergrund</string>
+    <string name="palette_sakura">Sakura</string>
+    <string name="palette_crimson">Rubinrot</string>
+    <string name="palette_coral">Koralle</string>
+    <string name="palette_amber">Bernstein</string>
+    <string name="palette_sage">Salbei</string>
+    <string name="palette_ocean">Ozean</string>
+    <string name="palette_lavender">Lavendel</string>
+    <string name="alarm_ringtone_picker_title">Weckton auswählen</string>
+    <string name="alarm_sound_custom">Eigener Ton</string>
+    <string name="alarm_special_day_today">Heute: %1$s (%2$s)</string>
+    <string name="alarm_special_day_tomorrow">Morgen: %1$s — noch 1 Tag!</string>
+    <string name="alarm_special_day_days_left">Noch %2$d Tage bis %1$s.</string>
 </resources>

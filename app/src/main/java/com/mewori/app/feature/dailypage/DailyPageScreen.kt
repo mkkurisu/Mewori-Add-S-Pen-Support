@@ -94,6 +94,7 @@ import com.mewori.app.feature.dailypage.components.MediaViewerDialog
 import com.mewori.app.feature.dailypage.components.NotebookNoteEditor
 import com.mewori.app.feature.dailypage.components.NotebookPaperSurface
 import com.mewori.app.feature.dailypage.components.PageStyleSheet
+import com.mewori.app.feature.dailypage.components.paperMetrics
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
 import com.mewori.app.feature.dailypage.components.SpecialDayEditorDialog
 import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
@@ -135,7 +136,7 @@ fun DailyPageScreen(
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
     val voicePlayer = remember { VoiceNotePlayer() }
-    val pageTurnSoundPlayer = remember { PageTurnSoundPlayer(context) }
+    val pageTurnSoundPlayer = remember(context) { PageTurnSoundPlayer.get(context) }
     var isRecording by remember { mutableStateOf(false) }
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
 
@@ -146,7 +147,6 @@ fun DailyPageScreen(
         onDispose {
             voiceRecorder.stopAndRelease()
             voicePlayer.stop()
-            pageTurnSoundPlayer.release()
         }
     }
 
@@ -607,6 +607,7 @@ fun DailyPageScreen(
                     NotebookPaperSurface(
                         template = uiState.pageTemplate,
                         backgroundImagePath = uiState.page.backgroundImageUri,
+                        drawPaperPattern = false,
                         modifier = pageModifier.fillMaxSize(),
                     ) {
                         if (pageSlot == 0) {
@@ -718,6 +719,7 @@ fun DailyPageScreen(
                             if (extraPage != null) {
                                 ExtraDailyPageContent(
                                     extraPage = extraPage,
+                                    pageTemplate = uiState.pageTemplate,
                                     pageMedia = pageMedia,
                                     linkPreviewsEnabled = uiState.linkPreviewsEnabled,
                                     activeFontFamily = activeFontFamily,
@@ -898,7 +900,7 @@ fun DailyPageScreen(
         onAlarmTimeChange = viewModel::onEditorAlarmTimeChange,
         onPickSystemRingtone = {
             ringtonePickerLauncher.launch(
-                AlarmSoundPickerHelper.buildRingtonePickerIntent(uiState.editorState.soundUri),
+                AlarmSoundPickerHelper.buildRingtonePickerIntent(context, uiState.editorState.soundUri),
             )
         },
         onPickDeviceAudio = {
@@ -998,6 +1000,7 @@ private fun MainDailyPageContent(
     onNoteTextChange: (String) -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
+    val metrics = uiState.pageTemplate.paperMetrics()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1013,7 +1016,7 @@ private fun MainDailyPageContent(
                 today = uiState.today,
                 onEditClick = { onEditSpecialDay(specialDay) },
                 onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
-                modifier = Modifier.padding(start = 48.dp, end = 16.dp, top = 10.dp),
+                modifier = Modifier.padding(start = metrics.contentStartPadding, end = 16.dp, top = 10.dp),
             )
         }
 
@@ -1021,6 +1024,7 @@ private fun MainDailyPageContent(
             TodoNotebookHeader(
                 completedCount = uiState.completedTaskCount,
                 totalCount = uiState.tasks.size,
+                startPadding = metrics.contentStartPadding,
             )
         }
 
@@ -1029,7 +1033,7 @@ private fun MainDailyPageContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 52.dp, end = 24.dp, top = 16.dp),
+                        .padding(start = metrics.textStartPadding, end = 24.dp, top = 12.dp),
                 ) {
                     Text(
                         text = stringResource(id = R.string.daily_page_tasks_empty),
@@ -1050,6 +1054,7 @@ private fun MainDailyPageContent(
                     onToggleCompleted = { onToggleTaskCompleted(task) },
                     onEditClick = { onEditTask(task) },
                     onDeleteClick = { onDeleteTask(task.id) },
+                    startPadding = metrics.contentStartPadding,
                 )
             }
         }
@@ -1063,6 +1068,7 @@ private fun MainDailyPageContent(
                 onAttachAudioFile = onAttachAudioFile,
                 onTogglePlay = onTogglePlay,
                 onDeleteVoiceNote = onDeleteVoiceNote,
+                contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
             )
         }
 
@@ -1075,7 +1081,8 @@ private fun MainDailyPageContent(
                 onCaptureVideo = onCaptureNoteVideo,
                 onOpenAttachment = onOpenMedia,
                 onUpdateCaption = onUpdateMediaCaption,
-            onDeleteAttachment = onDeleteMedia,
+                onDeleteAttachment = onDeleteMedia,
+                contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
             )
         }
 
@@ -1088,6 +1095,8 @@ private fun MainDailyPageContent(
                 activeFontFamily = activeFontFamily,
                 enabled = !isDrawMode,
                 linkPreviewsEnabled = uiState.linkPreviewsEnabled,
+                template = uiState.pageTemplate,
+                minPaperHeight = 360.dp,
                 onPersistText = onNoteTextChange,
             )
         }
@@ -1097,6 +1106,7 @@ private fun MainDailyPageContent(
 @Composable
 private fun ExtraDailyPageContent(
     extraPage: ExtraPage,
+    pageTemplate: com.mewori.app.domain.model.PageTemplate,
     pageMedia: List<MediaAttachment>,
     linkPreviewsEnabled: Boolean,
     activeFontFamily: FontFamily,
@@ -1110,7 +1120,7 @@ private fun ExtraDailyPageContent(
     onDeleteMedia: (MediaAttachment) -> Unit,
     onNoteTextChange: (String) -> Unit,
 ) {
-    val colors = MeworiThemeTokens.colors
+    val metrics = pageTemplate.paperMetrics()
     val scrollState = rememberScrollState()
 
     Column(
@@ -1128,6 +1138,7 @@ private fun ExtraDailyPageContent(
             onOpenAttachment = onOpenMedia,
             onUpdateCaption = onUpdateMediaCaption,
             onDeleteAttachment = onDeleteMedia,
+            contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
         )
 
         NotebookNoteEditor(
@@ -1138,6 +1149,8 @@ private fun ExtraDailyPageContent(
             activeFontFamily = activeFontFamily,
             enabled = !isDrawMode,
             linkPreviewsEnabled = linkPreviewsEnabled,
+            template = pageTemplate,
+            minPaperHeight = 520.dp,
             onPersistText = onNoteTextChange,
         )
     }

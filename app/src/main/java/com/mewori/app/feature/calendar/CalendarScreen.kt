@@ -64,6 +64,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
 import com.mewori.app.core.media.PageTurnSoundPlayer
@@ -88,9 +91,16 @@ fun CalendarScreen(
     val cycleColor = Color(uiState.cycleColorArgb)
     val fertileColor = Color(uiState.fertileColorArgb)
 
-    val pageTurnSoundPlayer = remember { PageTurnSoundPlayer(context) }
-    DisposableEffect(Unit) {
-        onDispose { pageTurnSoundPlayer.release() }
+    val pageTurnSoundPlayer = remember(context) { PageTurnSoundPlayer.get(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onRefreshToday()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun switchMonthPrevious() {
@@ -454,7 +464,7 @@ fun CalendarScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Star,
                                         contentDescription = null,
-                                        tint = colors.sparkleGold,
+                                        tint = special.colorArgb?.let { Color(it) } ?: colors.sparkleGold,
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Text(

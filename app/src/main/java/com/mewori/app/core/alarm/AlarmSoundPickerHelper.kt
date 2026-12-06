@@ -6,10 +6,11 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.IntentCompat
+import com.mewori.app.R
 
 object AlarmSoundPickerHelper {
 
-    fun buildRingtonePickerIntent(currentUriString: String?): Intent {
+    fun buildRingtonePickerIntent(context: Context, currentUriString: String?): Intent {
         val existingUri = currentUriString?.let { Uri.parse(it) }
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
 
@@ -18,7 +19,10 @@ object AlarmSoundPickerHelper {
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
             putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Alarm Zil Sesi Seç")
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_TITLE,
+                context.getString(R.string.alarm_ringtone_picker_title),
+            )
         }
     }
 
@@ -77,6 +81,7 @@ object AlarmSoundPickerHelper {
             RingtoneManager.getRingtone(context, uri)?.getTitle(context)
         }.getOrNull()
 
-        return ringtoneTitle?.takeIf { it.isNotBlank() } ?: "Özel Ses"
+        return ringtoneTitle?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.alarm_sound_custom)
     }
 }

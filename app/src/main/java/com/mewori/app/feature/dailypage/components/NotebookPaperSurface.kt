@@ -19,22 +19,55 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
+
+data class PaperTemplateMetrics(
+    val lineSpacing: Dp,
+    val hasVerticalMargin: Boolean,
+    val marginOffset: Dp,
+    val contentStartPadding: Dp,
+    val textStartPadding: Dp,
+)
+
+fun PageTemplate.paperMetrics(): PaperTemplateMetrics = when (this) {
+    PageTemplate.CREAM_LINED,
+    PageTemplate.LAVENDER_LINED,
+    -> PaperTemplateMetrics(
+        lineSpacing = 36.dp,
+        hasVerticalMargin = true,
+        marginOffset = 38.dp,
+        contentStartPadding = 48.dp,
+        textStartPadding = 50.dp,
+    )
+    PageTemplate.SAKURA_BLOSSOM -> PaperTemplateMetrics(
+        lineSpacing = 36.dp,
+        hasVerticalMargin = false,
+        marginOffset = 0.dp,
+        contentStartPadding = 16.dp,
+        textStartPadding = 20.dp,
+    )
+    PageTemplate.CREAM_DOTTED,
+    PageTemplate.PASTEL_GRID,
+    -> PaperTemplateMetrics(
+        lineSpacing = 28.dp,
+        hasVerticalMargin = false,
+        marginOffset = 0.dp,
+        contentStartPadding = 16.dp,
+        textStartPadding = 28.dp,
+    )
+}
 
 @Composable
 fun NotebookPaperSurface(
     modifier: Modifier = Modifier,
     template: PageTemplate = PageTemplate.CREAM_LINED,
     backgroundImagePath: String? = null,
-    lineSpacing: Dp = 36.dp,
-    marginOffset: Dp = 38.dp,
+    drawPaperPattern: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
+    val metrics = template.paperMetrics()
 
     val baseBackground = when (template) {
         PageTemplate.CREAM_LINED,
@@ -79,21 +112,23 @@ fun NotebookPaperSurface(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    val lineSpacingPx = lineSpacing.toPx()
-                    val marginX = marginOffset.toPx()
+                    val lineSpacingPx = metrics.lineSpacing.toPx()
+                    val marginX = metrics.marginOffset.toPx()
                     val strokePx = 1.dp.toPx()
 
                     when (template) {
                         PageTemplate.CREAM_LINED -> {
-                            var y = lineSpacingPx
-                            while (y < size.height) {
-                                drawLine(
-                                    color = colors.paperLine,
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = strokePx,
-                                )
-                                y += lineSpacingPx
+                            if (drawPaperPattern) {
+                                var y = lineSpacingPx
+                                while (y < size.height) {
+                                    drawLine(
+                                        color = colors.paperLine,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = strokePx,
+                                    )
+                                    y += lineSpacingPx
+                                }
                             }
                             drawLine(
                                 color = colors.paperMarginPink,
@@ -104,59 +139,65 @@ fun NotebookPaperSurface(
                         }
 
                         PageTemplate.CREAM_DOTTED -> {
-                            val dotStep = 24.dp.toPx()
-                            val dotRadius = 1.5.dp.toPx()
-                            var y = dotStep
-                            while (y < size.height) {
-                                var x = dotStep
-                                while (x < size.width) {
-                                    drawCircle(
-                                        color = colors.paperLine,
-                                        radius = dotRadius,
-                                        center = Offset(x, y),
-                                    )
-                                    x += dotStep
+                            if (drawPaperPattern) {
+                                val dotStep = lineSpacingPx
+                                val dotRadius = 1.5.dp.toPx()
+                                var y = dotStep
+                                while (y < size.height) {
+                                    var x = dotStep
+                                    while (x < size.width) {
+                                        drawCircle(
+                                            color = colors.paperLine,
+                                            radius = dotRadius,
+                                            center = Offset(x, y),
+                                        )
+                                        x += dotStep
+                                    }
+                                    y += dotStep
                                 }
-                                y += dotStep
                             }
                         }
 
                         PageTemplate.PASTEL_GRID -> {
-                            val gridStep = 26.dp.toPx()
-                            val gridColor = colors.sakuraPink.copy(alpha = 0.24f)
-                            var x = gridStep
-                            while (x < size.width) {
-                                drawLine(
-                                    color = gridColor,
-                                    start = Offset(x, 0f),
-                                    end = Offset(x, size.height),
-                                    strokeWidth = strokePx,
-                                )
-                                x += gridStep
-                            }
-                            var y = gridStep
-                            while (y < size.height) {
-                                drawLine(
-                                    color = gridColor,
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = strokePx,
-                                )
-                                y += gridStep
+                            if (drawPaperPattern) {
+                                val gridStep = lineSpacingPx
+                                val gridColor = colors.sakuraPink.copy(alpha = 0.24f)
+                                var x = gridStep
+                                while (x < size.width) {
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(x, 0f),
+                                        end = Offset(x, size.height),
+                                        strokeWidth = strokePx,
+                                    )
+                                    x += gridStep
+                                }
+                                var y = gridStep
+                                while (y < size.height) {
+                                    drawLine(
+                                        color = gridColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = strokePx,
+                                    )
+                                    y += gridStep
+                                }
                             }
                         }
 
                         PageTemplate.SAKURA_BLOSSOM -> {
-                            val petalLineColor = colors.sakuraPink.copy(alpha = 0.28f)
-                            var y = lineSpacingPx
-                            while (y < size.height) {
-                                drawLine(
-                                    color = petalLineColor,
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = strokePx,
-                                )
-                                y += lineSpacingPx
+                            if (drawPaperPattern) {
+                                val petalLineColor = colors.sakuraPink.copy(alpha = 0.28f)
+                                var y = lineSpacingPx
+                                while (y < size.height) {
+                                    drawLine(
+                                        color = petalLineColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = strokePx,
+                                    )
+                                    y += lineSpacingPx
+                                }
                             }
                             val blossomCenters = listOf(
                                 Offset(size.width - 42.dp.toPx(), 48.dp.toPx()) to 16.dp.toPx(),
@@ -185,16 +226,18 @@ fun NotebookPaperSurface(
                         }
 
                         PageTemplate.LAVENDER_LINED -> {
-                            val lavenderLine = colors.softLavender
-                            var y = lineSpacingPx
-                            while (y < size.height) {
-                                drawLine(
-                                    color = lavenderLine,
-                                    start = Offset(0f, y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = strokePx,
-                                )
-                                y += lineSpacingPx
+                            if (drawPaperPattern) {
+                                val lavenderLine = colors.softLavender
+                                var y = lineSpacingPx
+                                while (y < size.height) {
+                                    drawLine(
+                                        color = lavenderLine,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = strokePx,
+                                    )
+                                    y += lineSpacingPx
+                                }
                             }
                             drawLine(
                                 color = colors.templateLavenderMargin,

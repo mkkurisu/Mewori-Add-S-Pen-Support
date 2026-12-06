@@ -334,4 +334,19 @@
     <string name="widget_cycle_disabled_title">Cycle tracking is off</string>
     <string name="widget_cycle_disabled_desc">Tap to enable it in Mewori.</string>
     <string name="widget_cycle_set_prompt">Tap to set your last period start date.</string>
+    <string name="settings_color_palette_title">Color Palette</string>
+    <string name="settings_color_palette_desc">Choose a Material color palette for the entire app.</string>
+    <string name="palette_wallpaper">Wallpaper</string>
+    <string name="palette_sakura">Sakura</string>
+    <string name="palette_crimson">Ruby Red</string>
+    <string name="palette_coral">Coral</string>
+    <string name="palette_amber">Amber</string>
+    <string name="palette_sage">Sage</string>
+    <string name="palette_ocean">Ocean</string>
+    <string name="palette_lavender">Lavender</string>
+    <string name="alarm_ringtone_picker_title">Choose Alarm Ringtone</string>
+    <string name="alarm_sound_custom">Custom Sound</string>
+    <string name="alarm_special_day_today">Today: %1$s (%2$s)</string>
+    <string name="alarm_special_day_tomorrow">Tomorrow: %1$s — 1 day left!</string>
+    <string name="alarm_special_day_days_left">%2$d days left until %1$s.</string>
 </resources>

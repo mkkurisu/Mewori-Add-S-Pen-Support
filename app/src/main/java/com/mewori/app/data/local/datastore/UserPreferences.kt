@@ -1,5 +1,7 @@
 package com.mewori.app.data.local.datastore
 
+import androidx.annotation.StringRes
+import com.mewori.app.R
 import com.mewori.app.data.local.db.entity.DailyPageEntity
 
 enum class PageTurnStyle {
@@ -11,6 +13,27 @@ enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+}
+
+enum class AppColorTheme(
+    @StringRes val labelRes: Int,
+    val previewColorArgb: Long,
+) {
+    WALLPAPER(R.string.palette_wallpaper, 0xFFD67A95L),
+    SAKURA(R.string.palette_sakura, 0xFFD67A95L),
+    CRIMSON(R.string.palette_crimson, 0xFFC94A5AL),
+    CORAL(R.string.palette_coral, 0xFFD86F5CL),
+    AMBER(R.string.palette_amber, 0xFFC58A2BL),
+    SAGE(R.string.palette_sage, 0xFF4E8A72L),
+    OCEAN(R.string.palette_ocean, 0xFF4A7FA8L),
+    LAVENDER(R.string.palette_lavender, 0xFF7D63B5L);
+
+    companion object {
+        fun fromName(raw: String?): AppColorTheme? {
+            if (raw.isNullOrBlank()) return null
+            return entries.firstOrNull { it.name == raw }
+        }
+    }
 }
 
 enum class AppLanguage(val tag: String?) {
@@ -34,6 +57,7 @@ data class UserPreferences(
     val pageTurnStyle: PageTurnStyle = PageTurnStyle.HORIZONTAL_FLIP,
     val pageTurnSoundEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val colorTheme: AppColorTheme = AppColorTheme.SAKURA,
     val dynamicColorEnabled: Boolean = false,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val showCornerCat: Boolean = true,

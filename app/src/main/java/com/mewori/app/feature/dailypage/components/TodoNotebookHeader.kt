@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
 import com.mewori.app.ui.theme.MeworiThemeTokens
@@ -31,13 +32,14 @@ fun TodoNotebookHeader(
     completedCount: Int,
     totalCount: Int,
     modifier: Modifier = Modifier,
+    startPadding: Dp = 48.dp,
 ) {
     val colors = MeworiThemeTokens.colors
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 48.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+            .padding(start = startPadding, end = 16.dp, top = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {

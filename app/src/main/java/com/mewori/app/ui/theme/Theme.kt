@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mewori.app.data.local.datastore.AppColorTheme
 
 @Immutable
 data class MeworiExtendedColors(
@@ -238,6 +239,140 @@ object MeworiThemeTokens {
         get() = LocalMeworiIsDarkTheme.current
 }
 
+private data class MaterialPaletteSeed(
+    val primaryLight: Color,
+    val primaryDark: Color,
+    val secondaryLight: Color,
+    val secondaryDark: Color,
+    val tertiaryLight: Color,
+    val tertiaryDark: Color,
+)
+
+private fun buildMaterialColorScheme(
+    seed: MaterialPaletteSeed,
+    darkTheme: Boolean,
+): ColorScheme {
+    return if (darkTheme) {
+        val bg = lerp(Color(0xFF161416), seed.primaryDark, 0.06f)
+        val surf = lerp(Color(0xFF211D20), seed.primaryDark, 0.08f)
+        val surfVar = lerp(Color(0xFF2B262A), seed.primaryDark, 0.10f)
+        val outline = lerp(Color(0xFF3E373B), seed.primaryDark, 0.14f)
+        val outlineVar = lerp(Color(0xFF332D31), seed.primaryDark, 0.10f)
+        val onSurf = Color(0xFFF5EFEA)
+        val onSurfVar = Color(0xFFCBBDB8)
+        darkColorScheme(
+            primary = seed.primaryDark,
+            onPrimary = Color(0xFF221518),
+            primaryContainer = lerp(Color(0xFF241E22), seed.primaryDark, 0.28f),
+            onPrimaryContainer = onSurf,
+            secondary = seed.secondaryDark,
+            onSecondary = Color(0xFF221518),
+            secondaryContainer = lerp(Color(0xFF252024), seed.secondaryDark, 0.24f),
+            onSecondaryContainer = onSurf,
+            tertiary = seed.tertiaryDark,
+            onTertiary = Color(0xFF221518),
+            tertiaryContainer = lerp(Color(0xFF252028), seed.tertiaryDark, 0.24f),
+            onTertiaryContainer = onSurf,
+            background = bg,
+            onBackground = onSurf,
+            surface = surf,
+            onSurface = onSurf,
+            surfaceVariant = surfVar,
+            onSurfaceVariant = onSurfVar,
+            outline = outline,
+            outlineVariant = outlineVar,
+            error = MeworiDarkPalette.alarmCoral,
+            onError = Color(0xFF26181C),
+        )
+    } else {
+        val bg = lerp(Color(0xFFFFFAF5), seed.primaryLight, 0.055f)
+        val surf = lerp(Color(0xFFFFFDFE), seed.primaryLight, 0.03f)
+        val surfVar = lerp(Color(0xFFF6EFEA), seed.primaryLight, 0.07f)
+        val outline = lerp(Color(0xFFE4D8CE), seed.primaryLight, 0.12f)
+        val outlineVar = lerp(Color(0xFFEDE2D9), seed.primaryLight, 0.08f)
+        val onSurf = Color(0xFF2E2626)
+        val onSurfVar = Color(0xFF665857)
+        lightColorScheme(
+            primary = seed.primaryLight,
+            onPrimary = Color.White,
+            primaryContainer = lerp(Color.White, seed.primaryLight, 0.18f),
+            onPrimaryContainer = onSurf,
+            secondary = seed.secondaryLight,
+            onSecondary = onSurf,
+            secondaryContainer = lerp(Color.White, seed.secondaryLight, 0.20f),
+            onSecondaryContainer = onSurf,
+            tertiary = seed.tertiaryLight,
+            onTertiary = onSurf,
+            tertiaryContainer = lerp(Color.White, seed.tertiaryLight, 0.22f),
+            onTertiaryContainer = onSurf,
+            background = bg,
+            onBackground = onSurf,
+            surface = surf,
+            onSurface = onSurf,
+            surfaceVariant = surfVar,
+            onSurfaceVariant = onSurfVar,
+            outline = outline,
+            outlineVariant = outlineVar,
+            error = MeworiPalette.alarmCoral,
+            onError = Color.White,
+        )
+    }
+}
+
+private fun presetSeedFor(colorTheme: AppColorTheme): MaterialPaletteSeed? = when (colorTheme) {
+    AppColorTheme.CRIMSON -> MaterialPaletteSeed(
+        primaryLight = Color(0xFFC44354),
+        primaryDark = Color(0xFFF28B99),
+        secondaryLight = Color(0xFFE07A86),
+        secondaryDark = Color(0xFFE8A0AA),
+        tertiaryLight = Color(0xFFD98B6C),
+        tertiaryDark = Color(0xFFEFB198),
+    )
+    AppColorTheme.CORAL -> MaterialPaletteSeed(
+        primaryLight = Color(0xFFD46854),
+        primaryDark = Color(0xFFF59F8E),
+        secondaryLight = Color(0xFFE89B82),
+        secondaryDark = Color(0xFFF0B7A4),
+        tertiaryLight = Color(0xFFD9A86C),
+        tertiaryDark = Color(0xFFEEC592),
+    )
+    AppColorTheme.AMBER -> MaterialPaletteSeed(
+        primaryLight = Color(0xFFBA7F24),
+        primaryDark = Color(0xFFF0C06B),
+        secondaryLight = Color(0xFFD9A95B),
+        secondaryDark = Color(0xFFE8C688),
+        tertiaryLight = Color(0xFF7CA37D),
+        tertiaryDark = Color(0xFFA6C9A7),
+    )
+    AppColorTheme.SAGE -> MaterialPaletteSeed(
+        primaryLight = Color(0xFF4B876F),
+        primaryDark = Color(0xFF8CD0B4),
+        secondaryLight = Color(0xFF7AB099),
+        secondaryDark = Color(0xFFA3D2BE),
+        tertiaryLight = Color(0xFF6B92B3),
+        tertiaryDark = Color(0xFF9EC2E0),
+    )
+    AppColorTheme.OCEAN -> MaterialPaletteSeed(
+        primaryLight = Color(0xFF457BA6),
+        primaryDark = Color(0xFF8CC2EC),
+        secondaryLight = Color(0xFF78A7CC),
+        secondaryDark = Color(0xFFA4CBE8),
+        tertiaryLight = Color(0xFF8C7BB8),
+        tertiaryDark = Color(0xFFBEB0E6),
+    )
+    AppColorTheme.LAVENDER -> MaterialPaletteSeed(
+        primaryLight = Color(0xFF7A61B3),
+        primaryDark = Color(0xFFC4B0F5),
+        secondaryLight = Color(0xFFA38ED4),
+        secondaryDark = Color(0xFFD0C2F2),
+        tertiaryLight = Color(0xFFD17FA4),
+        tertiaryDark = Color(0xFFEDA6C5),
+    )
+    AppColorTheme.SAKURA,
+    AppColorTheme.WALLPAPER,
+    -> null
+}
+
 private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtendedColors {
     val base = if (darkTheme) MeworiDarkPalette else MeworiPalette
     val bg = background
@@ -268,19 +403,23 @@ private fun ColorScheme.toMeworiExtendedColors(darkTheme: Boolean): MeworiExtend
 @Composable
 fun MeworiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
+    colorTheme: AppColorTheme = AppColorTheme.SAKURA,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val useDynamicWallpaper = colorTheme == AppColorTheme.WALLPAPER &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val presetSeed = presetSeedFor(colorTheme)
+
     val colorScheme = when {
-        useDynamic && darkTheme -> dynamicDarkColorScheme(context)
-        useDynamic && !darkTheme -> dynamicLightColorScheme(context)
+        useDynamicWallpaper && darkTheme -> dynamicDarkColorScheme(context)
+        useDynamicWallpaper && !darkTheme -> dynamicLightColorScheme(context)
+        presetSeed != null -> buildMaterialColorScheme(presetSeed, darkTheme)
         darkTheme -> MeworiDarkColorScheme
         else -> MeworiLightColorScheme
     }
     val extendedColors = when {
-        useDynamic -> colorScheme.toMeworiExtendedColors(darkTheme)
+        useDynamicWallpaper || presetSeed != null -> colorScheme.toMeworiExtendedColors(darkTheme)
         darkTheme -> MeworiDarkPalette
         else -> MeworiPalette
     }

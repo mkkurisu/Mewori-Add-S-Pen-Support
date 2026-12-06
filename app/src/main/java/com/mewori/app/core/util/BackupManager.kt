@@ -110,6 +110,7 @@ object BackupManager {
                     val targetPrefs = File(context.filesDir, "datastore/mewori_preferences.preferences_pb")
                     targetPrefs.parentFile?.mkdirs()
                     restoredPrefs.copyTo(targetPrefs, overwrite = true)
+                    ThemePrefsCache.clear(context)
                 }
 
                 MEDIA_FOLDERS.forEach { folderName ->

@@ -3,6 +3,7 @@ package com.mewori.app
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -36,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.core.navigation.MeworiNavHost
 import com.mewori.app.core.util.AppLocaleManager
 import com.mewori.app.core.util.AppLockHelper
+import com.mewori.app.core.util.ThemePrefsCache
 import com.mewori.app.data.local.datastore.ThemeMode
 import com.mewori.app.data.local.datastore.UserPreferences
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
@@ -74,11 +76,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         pendingWidgetDestination = intent?.getStringExtra(MeworiWidgetRouter.EXTRA_WIDGET_DESTINATION)
+        val cachedTheme = ThemePrefsCache.read(this)
+        val initialPrefs = UserPreferences(
+            themeMode = cachedTheme.themeMode,
+            colorTheme = cachedTheme.colorTheme,
+        )
         enableEdgeToEdge()
         setContent {
             val prefs by userPreferencesDataStore.preferencesFlow
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
+                .collectAsStateWithLifecycle(initialValue = initialPrefs)
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (prefs.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -112,7 +120,7 @@ class MainActivity : ComponentActivity() {
 
             MeworiTheme(
                 darkTheme = darkTheme,
-                dynamicColor = prefs.dynamicColorEnabled,
+                colorTheme = prefs.colorTheme,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     MeworiNavHost(

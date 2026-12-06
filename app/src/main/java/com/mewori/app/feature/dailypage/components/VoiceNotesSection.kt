@@ -3,6 +3,7 @@ package com.mewori.app.feature.dailypage.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,13 +43,14 @@ fun VoiceNotesSection(
     onTogglePlay: (VoiceNoteItem) -> Unit,
     onDeleteVoiceNote: (VoiceNoteItem) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(start = 48.dp, end = 16.dp, top = 8.dp),
 ) {
     val colors = MeworiThemeTokens.colors
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 48.dp, end = 16.dp, top = 8.dp),
+            .padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(

@@ -140,9 +140,9 @@ private fun NotificationHistoryCard(
     onDelete: () -> Unit,
 ) {
     val colors = MeworiThemeTokens.colors
-    val formattedTimestamp = remember(item.triggeredAtMillis) {
-        val turkishLocale = Locale.getDefault()
-        val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", turkishLocale)
+    val currentLocale = Locale.getDefault()
+    val formattedTimestamp = remember(item.triggeredAtMillis, currentLocale) {
+        val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", currentLocale)
         Instant.ofEpochMilli(item.triggeredAtMillis)
             .atZone(ZoneId.systemDefault())
             .format(formatter)

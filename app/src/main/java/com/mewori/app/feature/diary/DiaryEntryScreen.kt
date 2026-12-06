@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,7 +105,7 @@ fun DiaryEntryScreen(
     val scope = rememberCoroutineScope()
 
     val voiceRecorder = remember { VoiceNoteRecorder(context) }
-    val soundPlayer = remember(context) { PageTurnSoundPlayer(context) }
+    val soundPlayer = remember(context) { PageTurnSoundPlayer.get(context) }
     val voicePlayer = remember { VoiceNotePlayer() }
     var isRecording by remember { mutableStateOf(false) }
     var playingVoiceNoteId by remember { mutableStateOf<Long?>(null) }
@@ -115,7 +116,6 @@ fun DiaryEntryScreen(
     DisposableEffect(Unit) {
         onDispose {
             voiceRecorder.stopAndRelease()
-            soundPlayer.release()
             voicePlayer.stop()
         }
     }
@@ -582,13 +582,14 @@ fun DiaryEntryScreen(
                         onOpenAttachment = { viewingMedia = it },
                         onUpdateCaption = viewModel::onUpdateMediaCaption,
                         onDeleteAttachment = viewModel::onDeleteMedia,
-                        modifier = Modifier.padding(start = 0.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     )
 
                     VoiceNotesSection(
                         voiceNotes = uiState.voiceNotes,
                         isRecording = isRecording,
                         playingVoiceNoteId = playingVoiceNoteId,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         onToggleRecord = {
                             if (isRecording) {
                                 val result = voiceRecorder.stopRecording()

@@ -334,4 +334,19 @@
     <string name="widget_cycle_disabled_title">Döngü takibi kapalı</string>
     <string name="widget_cycle_disabled_desc">Mewori\'de açmak için dokun.</string>
     <string name="widget_cycle_set_prompt">Son regl başlangıç tarihini seçmek için dokun.</string>
+    <string name="settings_color_palette_title">Renk Paleti</string>
+    <string name="settings_color_palette_desc">Uygulamanın tamamı için bir Material renk paleti seç.</string>
+    <string name="palette_wallpaper">Duvar Kağıdı</string>
+    <string name="palette_sakura">Sakura</string>
+    <string name="palette_crimson">Yakut Kırmızı</string>
+    <string name="palette_coral">Mercan</string>
+    <string name="palette_amber">Kehribar</string>
+    <string name="palette_sage">Adaçayı</string>
+    <string name="palette_ocean">Okyanus</string>
+    <string name="palette_lavender">Lavanta</string>
+    <string name="alarm_ringtone_picker_title">Alarm Zil Sesi Seç</string>
+    <string name="alarm_sound_custom">Özel Ses</string>
+    <string name="alarm_special_day_today">Bugün: %1$s (%2$s)</string>
+    <string name="alarm_special_day_tomorrow">Yarın: %1$s — 1 gün kaldı!</string>
+    <string name="alarm_special_day_days_left">%1$s için %2$d gün kaldı.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.mewori.app.data.local.datastore
 
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -8,7 +9,9 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.mewori.app.core.util.ThemePrefsCache
 import com.mewori.app.data.local.db.entity.DailyPageEntity
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -18,6 +21,7 @@ import javax.inject.Singleton
 
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val dataStore: DataStore<Preferences>,
 ) {
     private object Keys {
@@ -28,6 +32,7 @@ class UserPreferencesDataStore @Inject constructor(
         val PAGE_TURN_STYLE = stringPreferencesKey("page_turn_style")
         val PAGE_TURN_SOUND_ENABLED = booleanPreferencesKey("page_turn_sound_enabled")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val APP_COLOR_THEME = stringPreferencesKey("app_color_theme")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val SHOW_CORNER_CAT = booleanPreferencesKey("show_corner_cat")
@@ -59,6 +64,12 @@ class UserPreferencesDataStore @Inject constructor(
                 runCatching { ThemeMode.valueOf(raw) }.getOrNull()
             } ?: ThemeMode.SYSTEM
 
+            val legacyDynamic = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false
+            val colorTheme = AppColorTheme.fromName(prefs[Keys.APP_COLOR_THEME])
+                ?: if (legacyDynamic) AppColorTheme.WALLPAPER else AppColorTheme.SAKURA
+
+            ThemePrefsCache.save(appContext, themeMode, colorTheme)
+
             val appLanguage = AppLanguage.fromTag(prefs[Keys.APP_LANGUAGE])
 
             UserPreferences(
@@ -70,7 +81,8 @@ class UserPreferencesDataStore @Inject constructor(
                 pageTurnStyle = style,
                 pageTurnSoundEnabled = prefs[Keys.PAGE_TURN_SOUND_ENABLED] ?: true,
                 themeMode = themeMode,
-                dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false,
+                colorTheme = colorTheme,
+                dynamicColorEnabled = colorTheme == AppColorTheme.WALLPAPER,
                 appLanguage = appLanguage,
                 showCornerCat = prefs[Keys.SHOW_CORNER_CAT] ?: true,
                 linkPreviewsEnabled = prefs[Keys.LINK_PREVIEWS_ENABLED] ?: true,
@@ -116,11 +128,20 @@ class UserPreferencesDataStore @Inject constructor(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        ThemePrefsCache.saveThemeMode(appContext, mode)
         dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
+    suspend fun setColorTheme(colorTheme: AppColorTheme) {
+        ThemePrefsCache.saveColorTheme(appContext, colorTheme)
+        dataStore.edit { prefs ->
+            prefs[Keys.APP_COLOR_THEME] = colorTheme.name
+            prefs[Keys.DYNAMIC_COLOR_ENABLED] = (colorTheme == AppColorTheme.WALLPAPER)
+        }
+    }
+
     suspend fun setDynamicColorEnabled(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[Keys.DYNAMIC_COLOR_ENABLED] = enabled }
+        setColorTheme(if (enabled) AppColorTheme.WALLPAPER else AppColorTheme.SAKURA)
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {
