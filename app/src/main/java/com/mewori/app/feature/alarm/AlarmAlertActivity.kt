@@ -2,11 +2,14 @@ package com.mewori.app.feature.alarm
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
@@ -33,6 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -72,7 +77,27 @@ class AlarmAlertActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_ALARM
         configureLockScreenDisplay()
-        enableEdgeToEdge()
+        val cachedTheme = ThemePrefsCache.read(this)
+        val initialPrefs = UserPreferences(
+            themeMode = cachedTheme.themeMode,
+            colorTheme = cachedTheme.colorTheme,
+        )
+        val systemDarkNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val initialDark = when (cachedTheme.themeMode) {
+            ThemeMode.SYSTEM -> systemDarkNow
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+        val initialBarStyle = if (initialDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = initialBarStyle,
+            navigationBarStyle = initialBarStyle,
+        )
 
         val taskId = intent.getLongExtra(AlarmExtras.EXTRA_TASK_ID, -1L)
         val historyId = intent.getLongExtra(AlarmExtras.EXTRA_HISTORY_ID, -1L)
@@ -82,11 +107,6 @@ class AlarmAlertActivity : ComponentActivity() {
         val notes = intent.getStringExtra(AlarmExtras.EXTRA_TASK_NOTES).orEmpty()
         val epochDay = intent.getLongExtra(AlarmExtras.EXTRA_EPOCH_DAY, 0L)
         val soundUri = intent.getStringExtra(AlarmExtras.EXTRA_SOUND_URI)
-        val cachedTheme = ThemePrefsCache.read(this)
-        val initialPrefs = UserPreferences(
-            themeMode = cachedTheme.themeMode,
-            colorTheme = cachedTheme.colorTheme,
-        )
 
         setContent {
             val prefs by userPreferencesDataStore.preferencesFlow
@@ -96,6 +116,18 @@ class AlarmAlertActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> systemDark
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(darkTheme) {
+                val barStyle = if (darkTheme) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle,
+                )
             }
 
             MeworiTheme(
@@ -180,6 +212,7 @@ private fun AlarmAlertScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.paperCream)
+            .systemBarsPadding()
             .padding(24.dp),
     ) {
         Column(

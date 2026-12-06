@@ -2,6 +2,7 @@ package com.mewori.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
@@ -83,7 +84,22 @@ class MainActivity : ComponentActivity() {
             themeMode = cachedTheme.themeMode,
             colorTheme = cachedTheme.colorTheme,
         )
-        enableEdgeToEdge()
+        val systemDarkNow = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val initialDark = when (cachedTheme.themeMode) {
+            ThemeMode.SYSTEM -> systemDarkNow
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+        val initialBarStyle = if (initialDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(
+            statusBarStyle = initialBarStyle,
+            navigationBarStyle = initialBarStyle,
+        )
         setContent {
             val prefs by userPreferencesDataStore.preferencesFlow
                 .collectAsStateWithLifecycle(initialValue = initialPrefs)
