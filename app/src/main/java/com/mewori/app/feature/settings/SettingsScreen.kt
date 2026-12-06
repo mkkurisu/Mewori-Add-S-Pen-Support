@@ -114,7 +114,7 @@ fun SettingsScreen(
     }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/zip"),
+        contract = ActivityResultContracts.CreateDocument(com.mewori.app.core.util.BackupManager.BACKUP_MIME_TYPE),
     ) { uri ->
         if (uri != null) {
             viewModel.onExportBackup(context, uri)
@@ -749,7 +749,7 @@ fun SettingsScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                val fileName = "mewori_backup_${LocalDate.now()}.zip"
+                                val fileName = "mewori_backup_${LocalDate.now()}.${com.mewori.app.core.util.BackupManager.BACKUP_EXTENSION}"
                                 exportBackupLauncher.launch(fileName)
                             },
                             enabled = backupStatus != BackupUiStatus.BUSY,

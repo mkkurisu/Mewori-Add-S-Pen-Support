@@ -3,23 +3,66 @@ package com.mewori.app.core.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.mewori.app.BuildConfig
 import com.mewori.app.data.local.db.MeworiDatabase
+import com.mewori.app.feature.widget.MeworiWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.PushbackInputStream
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+@Serializable
+data class MeworiBackupManifest(
+    val formatVersion: Int = 1,
+    val appVersionName: String = "",
+    val appVersionCode: Int = 0,
+    val dbSchemaVersion: Int = 14,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val dbSha256: String = "",
+    val mediaCount: Int = 0,
+)
+
 object BackupManager {
 
-    private const val DB_ENTRY = "db/mewori.db"
-    private const val PREFS_ENTRY = "datastore/mewori_preferences.preferences_pb"
-    private val MEDIA_FOLDERS = listOf("page_images", "note_media", "voice_notes")
+    const val BACKUP_EXTENSION = "mewori"
+    const val BACKUP_MIME_TYPE = "application/octet-stream"
+
+    internal val MAGIC_HEADER = byteArrayOf(
+        'M'.code.toByte(),
+        'E'.code.toByte(),
+        'W'.code.toByte(),
+        'O'.code.toByte(),
+        'R'.code.toByte(),
+        'I'.code.toByte(),
+        0x00,
+        0x01,
+    )
+
+    private val SQLITE_MAGIC = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+
+    internal const val MANIFEST_ENTRY = "manifest.json"
+    internal const val DB_ENTRY = "db/mewori.db"
+    internal const val PREFS_ENTRY = "datastore/mewori_preferences.preferences_pb"
+    internal val MEDIA_FOLDERS = listOf("page_images", "note_media", "voice_notes")
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = true
+    }
 
     suspend fun exportBackup(
         context: Context,
@@ -34,28 +77,28 @@ object BackupManager {
             val outStream = context.contentResolver.openOutputStream(destinationUri)
                 ?: return@withContext false
 
-            ZipOutputStream(BufferedOutputStream(outStream)).use { zip ->
-                val dbFile = context.getDatabasePath(MeworiDatabase.DATABASE_NAME)
-                if (dbFile.exists()) {
-                    addFileToZip(zip, dbFile, DB_ENTRY)
-                }
+            val dbFile = context.getDatabasePath(MeworiDatabase.DATABASE_NAME)
+            val prefsFile = File(context.filesDir, PREFS_ENTRY)
+            val mediaFiles = collectMediaFiles(context.filesDir)
+            val dbHash = if (dbFile.exists()) sha256Hex(dbFile) else ""
 
-                val prefsFile = File(context.filesDir, "datastore/mewori_preferences.preferences_pb")
-                if (prefsFile.exists()) {
-                    addFileToZip(zip, prefsFile, PREFS_ENTRY)
-                }
+            val manifest = MeworiBackupManifest(
+                formatVersion = 1,
+                appVersionName = BuildConfig.VERSION_NAME,
+                appVersionCode = BuildConfig.VERSION_CODE,
+                dbSchemaVersion = 14,
+                createdAtMillis = System.currentTimeMillis(),
+                dbSha256 = dbHash,
+                mediaCount = mediaFiles.size,
+            )
 
-                MEDIA_FOLDERS.forEach { folderName ->
-                    val folder = File(context.filesDir, folderName)
-                    if (folder.exists() && folder.isDirectory) {
-                        folder.listFiles()?.forEach { child ->
-                            if (child.isFile) {
-                                addFileToZip(zip, child, "media/$folderName/${child.name}")
-                            }
-                        }
-                    }
-                }
-            }
+            writeMeworiArchive(
+                outputStream = outStream,
+                manifest = manifest,
+                dbFile = dbFile.takeIf { it.exists() },
+                prefsFile = prefsFile.takeIf { it.exists() },
+                mediaEntries = mediaFiles,
+            )
             true
         }.getOrDefault(false)
     }
@@ -72,31 +115,12 @@ object BackupManager {
             try {
                 val inStream = context.contentResolver.openInputStream(sourceUri)
                     ?: return@withContext false
-                val canonicalStaging = stagingDir.canonicalPath
 
-                ZipInputStream(BufferedInputStream(inStream)).use { zip ->
-                    var entry = zip.nextEntry
-                    while (entry != null) {
-                        if (!entry.isDirectory) {
-                            val outFile = File(stagingDir, entry.name)
-                            if (!outFile.canonicalPath.startsWith(canonicalStaging + File.separator)) {
-                                throw SecurityException("Invalid zip entry path")
-                            }
-                            outFile.parentFile?.mkdirs()
-                            FileOutputStream(outFile).use { fos ->
-                                zip.copyTo(fos)
-                            }
-                        }
-                        zip.closeEntry()
-                        entry = zip.nextEntry
-                    }
-                }
-
-                val restoredDb = File(stagingDir, DB_ENTRY)
-                if (!restoredDb.exists() || restoredDb.length() == 0L) {
+                if (!extractAndVerifyArchive(inStream, stagingDir)) {
                     return@withContext false
                 }
 
+                val restoredDb = File(stagingDir, DB_ENTRY)
                 database.close()
 
                 val targetDb = context.getDatabasePath(MeworiDatabase.DATABASE_NAME)
@@ -107,7 +131,7 @@ object BackupManager {
 
                 val restoredPrefs = File(stagingDir, PREFS_ENTRY)
                 if (restoredPrefs.exists()) {
-                    val targetPrefs = File(context.filesDir, "datastore/mewori_preferences.preferences_pb")
+                    val targetPrefs = File(context.filesDir, PREFS_ENTRY)
                     targetPrefs.parentFile?.mkdirs()
                     restoredPrefs.copyTo(targetPrefs, overwrite = true)
                     ThemePrefsCache.clear(context)
@@ -128,11 +152,105 @@ object BackupManager {
                         }
                     }
                 }
+                MeworiWidgetProvider.requestUpdate(context)
                 true
             } finally {
                 stagingDir.deleteRecursively()
             }
         }.getOrDefault(false)
+    }
+
+    internal fun writeMeworiArchive(
+        outputStream: OutputStream,
+        manifest: MeworiBackupManifest,
+        dbFile: File?,
+        prefsFile: File?,
+        mediaEntries: List<Pair<String, File>>,
+    ) {
+        BufferedOutputStream(outputStream).use { buffered ->
+            buffered.write(MAGIC_HEADER)
+            ZipOutputStream(buffered).use { zip ->
+                val manifestBytes = json.encodeToString(manifest).toByteArray(Charsets.UTF_8)
+                zip.putNextEntry(ZipEntry(MANIFEST_ENTRY))
+                zip.write(manifestBytes)
+                zip.closeEntry()
+
+                if (dbFile != null && dbFile.exists()) {
+                    addFileToZip(zip, dbFile, DB_ENTRY)
+                }
+                if (prefsFile != null && prefsFile.exists()) {
+                    addFileToZip(zip, prefsFile, PREFS_ENTRY)
+                }
+                mediaEntries.forEach { (entryName, file) ->
+                    if (file.isFile) {
+                        addFileToZip(zip, file, entryName)
+                    }
+                }
+            }
+        }
+    }
+
+    internal fun extractAndVerifyArchive(
+        inputStream: InputStream,
+        stagingDir: File,
+    ): Boolean {
+        val canonicalStaging = stagingDir.canonicalPath
+        PushbackInputStream(BufferedInputStream(inputStream), MAGIC_HEADER.size).use { pushback ->
+            val header = ByteArray(MAGIC_HEADER.size)
+            val readCount = readFully(pushback, header)
+            if (readCount < 4) return false
+
+            val isMeworiFormat = readCount == MAGIC_HEADER.size && header.contentEquals(MAGIC_HEADER)
+            val isLegacyZip = header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()
+
+            if (!isMeworiFormat) {
+                if (!isLegacyZip) return false
+                pushback.unread(header, 0, readCount)
+            }
+
+            ZipInputStream(pushback).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory) {
+                        val outFile = File(stagingDir, entry.name)
+                        if (!outFile.canonicalPath.startsWith(canonicalStaging + File.separator)) {
+                            throw SecurityException("Invalid archive entry path")
+                        }
+                        outFile.parentFile?.mkdirs()
+                        FileOutputStream(outFile).use { fos ->
+                            zip.copyTo(fos)
+                        }
+                    }
+                    zip.closeEntry()
+                    entry = zip.nextEntry
+                }
+            }
+        }
+
+        val restoredDb = File(stagingDir, DB_ENTRY)
+        if (!restoredDb.exists() || restoredDb.length() < SQLITE_MAGIC.size) {
+            return false
+        }
+        val dbHeader = ByteArray(SQLITE_MAGIC.size)
+        FileInputStream(restoredDb).use { fis ->
+            if (readFully(fis, dbHeader) < SQLITE_MAGIC.size || !dbHeader.contentEquals(SQLITE_MAGIC)) {
+                return false
+            }
+        }
+
+        val manifestFile = File(stagingDir, MANIFEST_ENTRY)
+        if (manifestFile.exists()) {
+            val manifest = runCatching {
+                json.decodeFromString<MeworiBackupManifest>(manifestFile.readText(Charsets.UTF_8))
+            }.getOrNull() ?: return false
+            if (manifest.dbSha256.isNotBlank()) {
+                val actualHash = sha256Hex(restoredDb)
+                if (!actualHash.equals(manifest.dbSha256, ignoreCase = true)) {
+                    return false
+                }
+            }
+        }
+        return true
     }
 
     fun restartApp(context: Context) {
@@ -141,6 +259,44 @@ object BackupManager {
         val restartIntent = Intent.makeRestartActivityTask(launchIntent.component)
         context.startActivity(restartIntent)
         Runtime.getRuntime().exit(0)
+    }
+
+    private fun collectMediaFiles(filesDir: File): List<Pair<String, File>> {
+        val result = mutableListOf<Pair<String, File>>()
+        MEDIA_FOLDERS.forEach { folderName ->
+            val folder = File(filesDir, folderName)
+            if (folder.exists() && folder.isDirectory) {
+                folder.listFiles()?.forEach { child ->
+                    if (child.isFile) {
+                        result += "media/$folderName/${child.name}" to child
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    internal fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count <= 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readFully(stream: InputStream, target: ByteArray): Int {
+        var total = 0
+        while (total < target.size) {
+            val read = stream.read(target, total, target.size - total)
+            if (read == -1) break
+            total += read
+        }
+        return total
     }
 
     private fun addFileToZip(zip: ZipOutputStream, file: File, entryName: String) {

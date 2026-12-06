@@ -256,7 +256,7 @@
     <string name="settings_app_lock_desc">Require fingerprint, face, or device PIN when opening Mewori.</string>
     <string name="settings_app_lock_unavailable">Set up a screen lock in Android settings first.</string>
     <string name="settings_backup_title">Local Backup &amp; Restore</string>
-    <string name="settings_backup_desc">Export all notes, drawings, photos, voice memos, and settings into one ZIP file.</string>
+    <string name="settings_backup_desc">Export all notes, drawings, photos, voice memos, and settings into one .mewori backup file (legacy .zip backups can also be restored).</string>
     <string name="settings_backup_export">Export Backup</string>
     <string name="settings_backup_import">Restore Backup</string>
     <string name="settings_backup_busy">Working…</string>

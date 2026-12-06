@@ -6,6 +6,7 @@
 -keep class com.mewori.app.data.local.db.entity.** { *; }
 -keep class com.mewori.app.data.local.datastore.** { *; }
 -keep class com.mewori.app.feature.widget.** { *; }
+-keep class com.mewori.app.core.util.MeworiBackupManifest** { *; }
 
 -keep,includedescriptorclasses class com.mewori.app.**$$serializer { *; }
 -keepclassmembers class com.mewori.app.** {

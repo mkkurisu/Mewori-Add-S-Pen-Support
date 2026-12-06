@@ -256,7 +256,7 @@
     <string name="settings_app_lock_desc">Verlangt beim Öffnen von Mewori Fingerabdruck, Gesicht oder Geräte-PIN.</string>
     <string name="settings_app_lock_unavailable">Richte zuerst eine Displaysperre in den Android-Einstellungen ein.</string>
     <string name="settings_backup_title">Lokale Sicherung &amp; Wiederherstellung</string>
-    <string name="settings_backup_desc">Exportiere alle Notizen, Zeichnungen, Fotos, Sprachmemos und Einstellungen in eine ZIP-Datei.</string>
+    <string name="settings_backup_desc">Exportiere alle Notizen, Zeichnungen, Fotos, Sprachmemos und Einstellungen in eine .mewori-Sicherungsdatei (ältere .zip-Sicherungen werden ebenfalls unterstützt).</string>
     <string name="settings_backup_export">Sicherung exportieren</string>
     <string name="settings_backup_import">Wiederherstellen</string>
     <string name="settings_backup_busy">Wird ausgeführt…</string>

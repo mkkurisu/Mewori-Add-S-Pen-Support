@@ -256,7 +256,7 @@
     <string name="settings_app_lock_desc">Mewori açılırken parmak izi, yüz tanıma veya cihaz PIN\'i ister.</string>
     <string name="settings_app_lock_unavailable">Önce Android ayarlarından bir ekran kilidi belirlemelisin.</string>
     <string name="settings_backup_title">Yerel Yedekleme ve Geri Yükleme</string>
-    <string name="settings_backup_desc">Tüm notlarını, çizimlerini, fotoğraflarını, ses kayıtlarını ve ayarlarını tek bir ZIP dosyasına aktar.</string>
+    <string name="settings_backup_desc">Tüm notlarını, çizimlerini, fotoğraflarını, ses kayıtlarını ve ayarlarını tek bir .mewori yedek dosyasına aktar (eski .zip yedekleri de geri yüklenebilir).</string>
     <string name="settings_backup_export">Yedeği Dışa Aktar</string>
     <string name="settings_backup_import">Yedekten Geri Yükle</string>
     <string name="settings_backup_busy">İşleniyor…</string>
