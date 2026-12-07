@@ -481,18 +481,20 @@ object MeworiInkRecognizer {
     }
 
     private fun groupIntoLines(strokes: List<InkStroke>): List<List<InkStroke>> {
-        val significant = strokes.filter { it.diag > 0.015f }
+        val maxH = strokes.maxOf { it.height }.coerceAtLeast(0.03f)
+        val significant = strokes.filter { it.height >= maxH * 0.3f }
         val medianH = if (significant.isNotEmpty()) {
             significant.map { it.height }.sorted().let { it[it.size / 2] }
         } else {
-            0.08f
+            maxH
         }.coerceAtLeast(0.03f)
 
-        val sorted = strokes.sortedBy { it.cy }
+        val bodyStrokes = strokes.filter { it.diag >= medianH * 0.35f }.sortedBy { it.cy }
+        val smallMarks = strokes.filter { it.diag < medianH * 0.35f }
         val lines = ArrayList<MutableList<InkStroke>>()
         val lineBounds = ArrayList<Pair<Float, Float>>() // minY..maxY
 
-        for (s in sorted) {
+        for (s in bodyStrokes) {
             var targetIdx = -1
             var bestDist = Float.POSITIVE_INFINITY
             for (i in lines.indices) {
@@ -513,11 +515,44 @@ object MeworiInkRecognizer {
                 lineBounds += s.minY to s.maxY
             }
         }
+
+        val horizPad = medianH * 0.35f
+        for (m in smallMarks) {
+            var targetIdx = -1
+            var bestDist = Float.POSITIVE_INFINITY
+            for (i in lines.indices) {
+                val (lMinY, lMaxY) = lineBounds[i]
+                val hasHorizCompanion = lines[i].any { b ->
+                    m.cx in (b.minX - horizPad)..(b.maxX + horizPad)
+                }
+                val fitsVertical = if (hasHorizCompanion) {
+                    m.cy >= lMinY - medianH * 0.85f && m.cy <= lMaxY + medianH * 0.65f
+                } else {
+                    m.cy >= lMinY - medianH * 0.25f && m.cy <= lMaxY + medianH * 0.25f
+                }
+                if (fitsVertical) {
+                    val dist = abs(m.cy - ((lMinY + lMaxY) * 0.5f))
+                    if (dist < bestDist) {
+                        bestDist = dist
+                        targetIdx = i
+                    }
+                }
+            }
+            if (targetIdx >= 0) {
+                lines[targetIdx].add(m)
+            } else {
+                lines += mutableListOf(m)
+                lineBounds += m.minY to m.maxY
+            }
+        }
+
         return lines.sortedBy { group -> group.minOf { it.minY } }
     }
 
     private fun clusterGlyphs(lineStrokes: List<InkStroke>): List<GlyphCluster> {
-        val sorted = lineStrokes.sortedWith(compareBy<InkStroke> { it.minX }.thenBy { it.minY })
+        val sorted = lineStrokes.sortedWith(
+            compareBy<InkStroke> { it.minX }.thenByDescending { it.height },
+        )
         val rawGroups = ArrayList<MutableList<InkStroke>>()
         val groupXBounds = ArrayList<Pair<Float, Float>>()
 
@@ -527,13 +562,15 @@ object MeworiInkRecognizer {
                 val (gMinX, gMaxX) = groupXBounds[i]
                 val gW = (gMaxX - gMinX).coerceAtLeast(1e-4f)
                 val sW = s.width.coerceAtLeast(1e-4f)
+                val groupMaxH = rawGroups[i].maxOf { it.height }
                 val overlap = min(gMaxX, s.maxX) - max(gMinX, s.minX)
                 val minW = min(gW, sW)
-                val pad = min(gW, sW) * 0.18f
-                val isSmallDotAbove = s.diag < max(gW, gMaxX - gMinX) * 0.65f &&
-                    s.cx in (gMinX - pad)..(gMaxX + pad) &&
-                    overlap > -pad
-                if (overlap >= minW * 0.25f || isSmallDotAbove) {
+                val pad = max(min(gW, sW) * 0.2f, max(groupMaxH, s.height) * 0.22f)
+                val isSmallMarkForGroup = s.diag < max(gW, groupMaxH) * 0.55f &&
+                    s.cx in (gMinX - pad)..(gMaxX + pad)
+                val groupIsSmallMarkForS = rawGroups[i].all { it.diag < max(sW, s.height) * 0.55f } &&
+                    rawGroups[i].all { it.cx in (s.minX - pad)..(s.maxX + pad) }
+                if (overlap >= minW * 0.25f || isSmallMarkForGroup || groupIsSmallMarkForS) {
                     matchIdx = i
                     break
                 }
@@ -550,32 +587,45 @@ object MeworiInkRecognizer {
 
         // Convert each group to GlyphCluster and detect diacritics (dots / umlaut / cedilla)
         return rawGroups.map { group ->
-            val sortedByHeight = group.sortedByDescending { it.height }
-            val primary = sortedByHeight.first()
-            val topMarks = group.filter { s ->
+            val primary = group.maxBy { it.diag }
+            val enclosedCount = group.count { s ->
                 s !== primary &&
-                    s.maxY <= primary.minY + primary.height * 0.35f &&
-                    s.diag < primary.diag * 0.55f
+                    s.minX >= primary.minX && s.maxX <= primary.maxX &&
+                    s.minY >= primary.minY && s.maxY <= primary.maxY
             }
-            val bottomMarks = group.filter { s ->
-                s !== primary &&
-                    s.minY >= primary.maxY - primary.height * 0.32f &&
-                    s.diag < primary.diag * 0.52f &&
-                    s.height < primary.height * 0.45f
-            }
-            // Strip only clear diacritics for shape recognition, EXCEPT when strokes form i/!/j/?/ş/ç/ü/ö/ğ
-            val hasTopDot = topMarks.size == 1 && topMarks.first().width < primary.width * 0.6f
-            val hasDoubleTop = topMarks.size >= 2 ||
-                (topMarks.size == 1 && topMarks.first().width >= primary.width * 0.45f && primary.height > topMarks.first().height * 2.2f)
-            val hasBottomCedilla = bottomMarks.isNotEmpty()
-
-            val baseStrokes = if (topMarks.isNotEmpty() || bottomMarks.isNotEmpty()) {
-                val excluded = (topMarks + bottomMarks).toSet()
-                val kept = group.filterNot { it in excluded }
-                if (kept.isNotEmpty()) kept else group
+            val topMarks: List<InkStroke>
+            val bottomMarks: List<InkStroke>
+            val baseStrokes: List<InkStroke>
+            if (enclosedCount >= 2) {
+                topMarks = emptyList()
+                bottomMarks = emptyList()
+                baseStrokes = group
             } else {
-                group
+                topMarks = group.filter { s ->
+                    s !== primary &&
+                        s.cy < primary.minY + primary.height * 0.12f &&
+                        s.diag < primary.diag * 0.55f
+                }
+                bottomMarks = group.filter { s ->
+                    s !== primary &&
+                        s.cy > primary.maxY - primary.height * 0.12f &&
+                        s.diag < primary.diag * 0.52f &&
+                        s.height < primary.height * 0.45f
+                }
+                baseStrokes = if (topMarks.isNotEmpty() || bottomMarks.isNotEmpty()) {
+                    val excluded = (topMarks + bottomMarks).toSet()
+                    val kept = group.filterNot { it in excluded }
+                    if (kept.isNotEmpty()) kept else group
+                } else {
+                    group
+                }
             }
+
+            val refW = max(primary.width, primary.height * 0.45f)
+            val hasTopDot = topMarks.size == 1 && topMarks.first().width < refW * 0.65f
+            val hasDoubleTop = topMarks.size >= 2 ||
+                (topMarks.size == 1 && topMarks.first().width >= refW * 0.65f && primary.height > topMarks.first().height * 2.2f)
+            val hasBottomCedilla = bottomMarks.isNotEmpty()
 
             GlyphCluster(
                 strokes = baseStrokes,
