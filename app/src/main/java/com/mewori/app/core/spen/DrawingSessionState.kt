@@ -18,6 +18,7 @@ data class DrawingUiState(
     val activeColorArgb: Long = MeworiPenPalette.DEFAULT_PEN_COLOR,
     val previousColorArgb: Long? = null,
     val activeWidthDp: Float = PenToolType.PEN.defaultWidthDp,
+    val toolWidths: Map<PenToolType, Float> = emptyMap(),
     val eraseWholeStroke: Boolean = false,
     val writingModeOverride: SPenWritingMode? = null,
     val palmRejectionOverride: Boolean? = null,
@@ -28,6 +29,10 @@ data class DrawingUiState(
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
+
+    fun widthForTool(tool: PenToolType): Float {
+        return toolWidths[tool] ?: if (tool == activeTool) activeWidthDp else tool.defaultWidthDp
+    }
 
     fun effectiveWritingMode(global: SPenSettings): SPenWritingMode {
         return writingModeOverride ?: global.defaultWritingMode
@@ -69,9 +74,16 @@ object DrawingSessionReducer {
         return current.copy(
             activeTool = tool,
             previousNonEraserTool = prevNonEraser,
-            activeWidthDp = tool.defaultWidthDp,
+            activeWidthDp = current.widthForTool(tool),
             activeColorArgb = nextColor,
             previousColorArgb = if (nextColor != current.activeColorArgb) current.activeColorArgb else current.previousColorArgb,
+        )
+    }
+
+    fun setActiveWidth(current: DrawingUiState, widthDp: Float): DrawingUiState {
+        return current.copy(
+            activeWidthDp = widthDp,
+            toolWidths = current.toolWidths + (current.activeTool to widthDp),
         )
     }
 

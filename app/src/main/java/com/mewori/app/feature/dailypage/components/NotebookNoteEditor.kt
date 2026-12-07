@@ -34,7 +34,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mewori.app.core.spen.StylusEditableTextField
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.Job
@@ -55,9 +54,8 @@ fun NotebookNoteEditor(
     modifier: Modifier = Modifier,
     template: PageTemplate = PageTemplate.CREAM_LINED,
     minPaperHeight: Dp = 360.dp,
-    fontAssetName: String? = null,
-    useNativeStylusToText: Boolean = false,
     hasHandwritingStrokes: Boolean = false,
+    appendedTextEvent: Pair<Long, String>? = null,
 ) {
     val colors = MeworiThemeTokens.colors
     val density = LocalDensity.current
@@ -87,6 +85,29 @@ fun NotebookNoteEditor(
     val latestOnPersist by rememberUpdatedState(onPersistText)
     val latestLocalText by rememberUpdatedState(fieldValue.text)
     val latestSavedText by rememberUpdatedState(lastSavedText)
+
+    LaunchedEffect(appendedTextEvent?.first) {
+        val appended = appendedTextEvent?.second
+        if (!appended.isNullOrEmpty()) {
+            val base = fieldValue.text
+            val sep = if (
+                base.isNotEmpty() &&
+                !base.endsWith('\n') &&
+                !base.endsWith(' ') &&
+                !appended.startsWith('\n')
+            ) {
+                " "
+            } else {
+                ""
+            }
+            val updated = base + sep + appended
+            hasLocalEdits = true
+            fieldValue = TextFieldValue(text = updated, selection = TextRange(updated.length))
+            lastSavedText = updated
+            debouncedPreviewText = updated
+            latestOnPersist(updated)
+        }
+    }
 
     LaunchedEffect(pageKey, fieldValue.text) {
         if (!hasLocalEdits) return@LaunchedEffect
@@ -269,98 +290,73 @@ fun NotebookNoteEditor(
                     bottom = 24.dp,
                 ),
         ) {
-            if (useNativeStylusToText && enabled) {
-                StylusEditableTextField(
-                    value = fieldValue.text,
-                    onValueChange = { updatedText ->
-                        if (updatedText != fieldValue.text) {
-                            hasLocalEdits = true
-                            fieldValue = TextFieldValue(
-                                text = updatedText,
-                                selection = TextRange(updatedText.length),
-                            )
-                        }
-                    },
-                    hint = if (hasHandwritingStrokes) "" else hintText,
-                    textColor = colors.inkPrimary,
-                    hintColor = colors.inkMuted,
-                    textSizeSp = 16f,
-                    lineHeightDp = metrics.lineSpacing,
-                    fontAssetName = fontAssetName,
-                    singleLine = false,
-                    enabled = enabled,
-                    minHeight = minPaperHeight - 32.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                if (fieldValue.text.isEmpty() && !hasHandwritingStrokes) {
-                    Text(
-                        text = hintText,
-                        style = alignedTextStyle,
-                        color = colors.inkMuted,
-                    )
-                }
-                BasicTextField(
-                    value = fieldValue,
-                    onValueChange = { updated ->
-                        val previousText = fieldValue.text
-                        val previousSelection = fieldValue.selection
-                        val textChanged = updated.text != previousText
-                        if (textChanged) {
-                            hasLocalEdits = true
-                        }
-                        fieldValue = updated
-
-                        if (textChanged && updated.selection.collapsed) {
-                            pendingTextEditScroll = true
-                            lastLayoutResult?.let { layout ->
-                                if (updated.text.length <= layout.layoutInput.text.length) {
-                                    bringOffsetIntoView(
-                                        layout = layout,
-                                        offset = updated.selection.end,
-                                        topMarginPx = 0f,
-                                        bottomMarginPx = extraBottomPx,
-                                    )
-                                    pendingTextEditScroll = false
-                                }
-                            }
-                        } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
-                            lastLayoutResult?.let { layout ->
-                                val activeOffset = if (updated.selection.start != previousSelection.start) {
-                                    updated.selection.start
-                                } else {
-                                    updated.selection.end
-                                }
-                                bringOffsetIntoView(
-                                    layout = layout,
-                                    offset = activeOffset,
-                                    topMarginPx = selectionEdgeMarginPx,
-                                    bottomMarginPx = selectionEdgeMarginPx,
-                                )
-                            }
-                        }
-                    },
-                    onTextLayout = { layout ->
-                        lastLayoutResult = layout
-                        if (pendingTextEditScroll && fieldValue.selection.collapsed) {
-                            pendingTextEditScroll = false
-                            bringOffsetIntoView(
-                                layout = layout,
-                                offset = fieldValue.selection.end,
-                                topMarginPx = 0f,
-                                bottomMarginPx = extraBottomPx,
-                            )
-                        }
-                    },
-                    enabled = enabled,
-                    textStyle = alignedTextStyle.copy(color = colors.inkPrimary),
-                    cursorBrush = SolidColor(colors.sakuraDeep),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = minPaperHeight - 32.dp)
-                        .bringIntoViewRequester(bringIntoViewRequester),
+            if (fieldValue.text.isEmpty() && !hasHandwritingStrokes) {
+                Text(
+                    text = hintText,
+                    style = alignedTextStyle,
+                    color = colors.inkMuted,
                 )
             }
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { updated ->
+                    val previousText = fieldValue.text
+                    val previousSelection = fieldValue.selection
+                    val textChanged = updated.text != previousText
+                    if (textChanged) {
+                        hasLocalEdits = true
+                    }
+                    fieldValue = updated
+
+                    if (textChanged && updated.selection.collapsed) {
+                        pendingTextEditScroll = true
+                        lastLayoutResult?.let { layout ->
+                            if (updated.text.length <= layout.layoutInput.text.length) {
+                                bringOffsetIntoView(
+                                    layout = layout,
+                                    offset = updated.selection.end,
+                                    topMarginPx = 0f,
+                                    bottomMarginPx = extraBottomPx,
+                                )
+                                pendingTextEditScroll = false
+                            }
+                        }
+                    } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
+                        lastLayoutResult?.let { layout ->
+                            val activeOffset = if (updated.selection.start != previousSelection.start) {
+                                updated.selection.start
+                            } else {
+                                updated.selection.end
+                            }
+                            bringOffsetIntoView(
+                                layout = layout,
+                                offset = activeOffset,
+                                topMarginPx = selectionEdgeMarginPx,
+                                bottomMarginPx = selectionEdgeMarginPx,
+                            )
+                        }
+                    }
+                },
+                onTextLayout = { layout ->
+                    lastLayoutResult = layout
+                    if (pendingTextEditScroll && fieldValue.selection.collapsed) {
+                        pendingTextEditScroll = false
+                        bringOffsetIntoView(
+                            layout = layout,
+                            offset = fieldValue.selection.end,
+                            topMarginPx = 0f,
+                            bottomMarginPx = extraBottomPx,
+                        )
+                    }
+                },
+                enabled = enabled,
+                textStyle = alignedTextStyle.copy(color = colors.inkPrimary),
+                cursorBrush = SolidColor(colors.sakuraDeep),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = minPaperHeight - 32.dp)
+                    .bringIntoViewRequester(bringIntoViewRequester),
+            )
         }
 
         LinkPreviewCards(

@@ -642,4 +642,11 @@
     <string name="color_family_blue">Mavi</string>
     <string name="color_family_purple">Mor</string>
     <string name="color_family_pink">Pembe</string>
+    <string name="spen_pad_toggle">S-Pen ile yaz</string>
+    <string name="spen_pad_hint">S-Pen ile harf, rakam veya şekil yazın…</string>
+    <string name="spen_pad_recognizing">Tanınıyor…</string>
+    <string name="spen_pad_space">Boşluk</string>
+    <string name="spen_pad_backspace">Sil</string>
+    <string name="spen_pad_commit">Metni ekle</string>
+    <string name="spen_pad_clear">Yazıyı temizle</string>
 </resources>

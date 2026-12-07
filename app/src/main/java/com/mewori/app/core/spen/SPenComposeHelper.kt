@@ -1,5 +1,6 @@
 package com.mewori.app.core.spen
 
+import android.os.Build
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalView
 
 @Composable
 fun rememberSPenButtonGestureDetector(
@@ -31,6 +33,8 @@ fun rememberSPenButtonGestureDetector(
     val detector = remember(scope) {
         SPenButtonGestureDetector(
             scope = scope,
+            holdTimeoutMs = 200L,
+            doublePressWindowMs = 280L,
             onHoldStart = { if (currentEnabled) currentHoldStart() },
             onHoldEnd = { currentHoldEnd() },
             onSinglePress = { if (currentEnabled) currentSinglePress() },
@@ -58,6 +62,44 @@ fun rememberSPenButtonGestureDetector(
     }
 
     return detector
+}
+
+/**
+ * Registers the current composition as an active S-Pen writing screen so stylus button
+ * presses are intercepted inside Mewori instead of opening Samsung Air Command.
+ */
+@Composable
+fun SPenWritingScreenScope(enabled: Boolean) {
+    DisposableEffect(enabled) {
+        if (enabled) {
+            SPenHardwareEventBus.enterWritingScreen()
+        }
+        onDispose {
+            if (enabled) {
+                SPenHardwareEventBus.exitWritingScreen()
+            }
+        }
+    }
+}
+
+/**
+ * Controls Android 14+ View-level auto-handwriting on the root ComposeView.
+ * Disabling it when in-app S-Pen support is active prevents Samsung One UI from drawing a false
+ * blue handwriting-to-text cursor line over custom ink canvases and text inputs.
+ */
+@Composable
+fun ConfigureAutoHandwriting(enabled: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, enabled) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            view.isAutoHandwritingEnabled = enabled
+        }
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                view.isAutoHandwritingEnabled = true
+            }
+        }
+    }
 }
 
 fun Modifier.sPenKeyEventHandler(

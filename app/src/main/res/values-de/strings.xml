@@ -642,4 +642,11 @@
     <string name="color_family_blue">Blau</string>
     <string name="color_family_purple">Lila</string>
     <string name="color_family_pink">Rosa</string>
+    <string name="spen_pad_toggle">Mit S-Pen schreiben</string>
+    <string name="spen_pad_hint">Buchstaben, Zahlen oder Formen mit dem S-Pen schreiben…</string>
+    <string name="spen_pad_recognizing">Erkennung läuft…</string>
+    <string name="spen_pad_space">Leerzeichen</string>
+    <string name="spen_pad_backspace">Löschen</string>
+    <string name="spen_pad_commit">Text einfügen</string>
+    <string name="spen_pad_clear">Tinte löschen</string>
 </resources>

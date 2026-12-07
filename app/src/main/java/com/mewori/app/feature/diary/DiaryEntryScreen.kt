@@ -8,7 +8,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import android.view.inputmethod.EditorInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,6 +60,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +76,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -96,8 +98,10 @@ import com.mewori.app.core.media.VoiceNotePlayer
 import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.spen.ConfigureAutoHandwriting
+import com.mewori.app.core.spen.MeworiInkRecognizer
 import com.mewori.app.core.spen.SPenHoverTooltip
-import com.mewori.app.core.spen.StylusEditableTextField
+import com.mewori.app.core.spen.SPenInlineRecognitionBar
+import com.mewori.app.core.spen.SPenWritingScreenScope
 import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
 import com.mewori.app.core.spen.sPenKeyEventHandler
 import com.mewori.app.core.util.AssetFontLoader
@@ -403,9 +407,8 @@ fun DiaryEntryScreen(
     val drawingController = rememberDrawingCanvasController()
     val allowFingerScroll = (!isDrawMode || (sPenEnabled && uiState.effectivePalmRejection)) && !isEditingStickers
 
-    ConfigureAutoHandwriting(
-        enabled = !isDrawMode && (!sPenEnabled || uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT),
-    )
+    SPenWritingScreenScope(enabled = sPenEnabled)
+    ConfigureAutoHandwriting(enabled = !sPenEnabled)
 
     LaunchedEffect(isDrawMode) {
         if (isDrawMode) {
@@ -708,13 +711,64 @@ fun DiaryEntryScreen(
                 val diaryStrokeRefHeightPx = with(diaryDensity) { 360.dp.toPx() }
                 val directStylusDraw = sPenEnabled &&
                     uiState.effectiveSPenWritingMode == SPenWritingMode.DIRECT_HANDWRITING
-                val useNativeStylusToText = sPenEnabled && !isDrawMode &&
+                val stylusToTextCapture = sPenEnabled && !isDrawMode &&
                     uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT
-                val maxDiaryStrokeNormY = remember(
-                    uiState.drawingState.strokes,
-                    drawingController.activePoints.size,
-                    drawingController.activeStrokeTool,
-                ) {
+                var lastDiaryRecTime by remember { mutableLongStateOf(0L) }
+                var lastRecStrokeY by remember { mutableFloatStateOf(0.5f) }
+                var diaryPaperAspect by remember { mutableFloatStateOf(0.85f) }
+                var diaryRecognized by remember { mutableStateOf(MeworiInkRecognizer.RecognitionResult("")) }
+
+                fun commitDiaryRecognizedText(text: String) {
+                    if (text.isEmpty()) return
+                    hasLocalEdits = true
+                    if (lastRecStrokeY < 0.16f && localTitle.isEmpty()) {
+                        localTitle = text
+                    } else {
+                        val base = localContentValue.text
+                        val sep = if (
+                            base.isNotEmpty() &&
+                            !base.endsWith('\n') &&
+                            !base.endsWith(' ') &&
+                            !text.startsWith('\n')
+                        ) {
+                            " "
+                        } else {
+                            ""
+                        }
+                        val updated = base + sep + text
+                        localContentValue = TextFieldValue(
+                            text = updated,
+                            selection = TextRange(updated.length),
+                        )
+                    }
+                    drawingController.clearRecognitionStrokes()
+                    diaryRecognized = MeworiInkRecognizer.RecognitionResult("")
+                    lastDiaryRecTime = 0L
+                }
+
+                LaunchedEffect(lastDiaryRecTime, stylusToTextCapture) {
+                    if (!stylusToTextCapture) {
+                        drawingController.clearRecognitionStrokes()
+                        diaryRecognized = MeworiInkRecognizer.RecognitionResult("")
+                        lastDiaryRecTime = 0L
+                        return@LaunchedEffect
+                    }
+                    if (lastDiaryRecTime == 0L || drawingController.recognitionStrokes.isEmpty()) {
+                        diaryRecognized = MeworiInkRecognizer.RecognitionResult("")
+                        return@LaunchedEffect
+                    }
+                    delay(180L)
+                    diaryRecognized = MeworiInkRecognizer.recognize(
+                        strokes = drawingController.recognitionStrokes.toList(),
+                        aspectRatio = diaryPaperAspect,
+                    )
+                    delay(850L)
+                    if (diaryRecognized.text.isNotEmpty()) {
+                        commitDiaryRecognizedText(diaryRecognized.text)
+                    }
+                }
+
+                val maxDiaryStrokeNormY = remember(uiState.drawingState.strokes) {
                     var maxY = 0f
                     for (stroke in uiState.drawingState.strokes) {
                         if (stroke.tool == PenToolType.ERASER) continue
@@ -722,20 +776,28 @@ fun DiaryEntryScreen(
                             if (pt.y > maxY) maxY = pt.y
                         }
                     }
-                    if (drawingController.activeStrokeTool != PenToolType.ERASER) {
-                        for (pt in drawingController.activePoints) {
-                            if (pt.y > maxY) maxY = pt.y
-                        }
-                    }
                     maxY
+                }
+                val hasDiaryTitleHandwriting = remember(
+                    uiState.drawingState.strokes,
+                    drawingController.hasActiveInk,
+                    drawingController.activeStrokeTool,
+                ) {
+                    uiState.drawingState.strokes.any { s ->
+                        s.tool != PenToolType.ERASER && s.points.any { it.y < 0.22f }
+                    } || (
+                        drawingController.hasActiveInk &&
+                            drawingController.activeStrokeTool != PenToolType.ERASER &&
+                            drawingController.activePoints.any { it.y < 0.22f }
+                        )
                 }
                 val hasDiaryHandwriting = remember(
                     uiState.drawingState.strokes,
-                    drawingController.activePoints.size,
+                    drawingController.hasActiveInk,
                     drawingController.activeStrokeTool,
                 ) {
                     uiState.drawingState.strokes.any { it.tool != PenToolType.ERASER && it.points.isNotEmpty() } ||
-                        (drawingController.activePoints.isNotEmpty() && drawingController.activeStrokeTool != PenToolType.ERASER)
+                        (drawingController.hasActiveInk && drawingController.activeStrokeTool != PenToolType.ERASER)
                 }
                 val diaryContentMinHeight = maxOf(
                     238.dp,
@@ -748,6 +810,11 @@ fun DiaryEntryScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onSizeChanged { sz ->
+                            if (sz.width > 0 && diaryStrokeRefHeightPx > 0f) {
+                                diaryPaperAspect = (sz.width.toFloat() / diaryStrokeRefHeightPx).coerceIn(0.2f, 5f)
+                            }
+                        }
                         .drawingStylusInput(
                             controller = drawingController,
                             strokes = uiState.drawingState.strokes,
@@ -771,9 +838,16 @@ fun DiaryEntryScreen(
                             sPenEnabled = sPenEnabled,
                             palmRejectionEnabled = uiState.effectivePalmRejection,
                             directStylusDrawEnabled = directStylusDraw,
+                            stylusToTextCaptureEnabled = stylusToTextCapture,
+                            onRecognitionStrokeCompleted = { rec ->
+                                lastRecStrokeY = rec.points.firstOrNull()?.y ?: 0.5f
+                                lastDiaryRecTime = System.currentTimeMillis()
+                            },
                             pressureSensitivityEnabled = uiState.effectivePressureEnabled,
                             pressureSensitivity = sPenSettings.pressureSensitivity,
                             temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                            holdAction = sPenSettings.holdAction,
+                            toolWidths = uiState.drawingState.toolWidths,
                             onStylusButtonStateChanged = sPenButtonDetector::onButtonStateChanged,
                             onStylusTouchStarted = sPenButtonDetector::onStylusTouchStarted,
                         ),
@@ -812,53 +886,31 @@ fun DiaryEntryScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
-                                if (useNativeStylusToText) {
-                                    StylusEditableTextField(
-                                        value = localTitle,
-                                        onValueChange = {
-                                            if (it != localTitle) {
-                                                hasLocalEdits = true
-                                                localTitle = it
-                                            }
-                                        },
-                                        hint = stringResource(id = R.string.diary_title_hint),
-                                        textColor = colors.inkPrimary,
-                                        hintColor = colors.inkMuted,
-                                        textSizeSp = 16f,
-                                        fontAssetName = uiState.defaultFontAssetName,
-                                        bold = true,
-                                        singleLine = true,
-                                        imeAction = EditorInfo.IME_ACTION_DONE,
-                                        enabled = !isDrawMode,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                } else {
-                                    if (localTitle.isEmpty()) {
-                                        Text(
-                                            text = stringResource(id = R.string.diary_title_hint),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontFamily = activeFontFamily,
-                                            ),
-                                            color = colors.inkMuted,
-                                        )
-                                    }
-                                    BasicTextField(
-                                        value = localTitle,
-                                        onValueChange = {
-                                            hasLocalEdits = true
-                                            localTitle = it
-                                        },
-                                        enabled = !isDrawMode,
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                                if (localTitle.isEmpty() && !hasDiaryTitleHandwriting) {
+                                    Text(
+                                        text = stringResource(id = R.string.diary_title_hint),
+                                        style = MaterialTheme.typography.titleMedium.copy(
                                             fontFamily = activeFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.inkPrimary,
                                         ),
-                                        cursorBrush = SolidColor(colors.sakuraDeep),
-                                        modifier = Modifier.fillMaxWidth(),
+                                        color = colors.inkMuted,
                                     )
                                 }
+                                BasicTextField(
+                                    value = localTitle,
+                                    onValueChange = {
+                                        hasLocalEdits = true
+                                        localTitle = it
+                                    },
+                                    enabled = !isDrawMode,
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = activeFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                    ),
+                                    cursorBrush = SolidColor(colors.sakuraDeep),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
 
                             Surface(
@@ -964,97 +1016,72 @@ fun DiaryEntryScreen(
                                 }
                             }
 
-                            if (useNativeStylusToText) {
-                                StylusEditableTextField(
-                                    value = localContent,
-                                    onValueChange = { updatedText ->
-                                        if (updatedText != localContent) {
-                                            hasLocalEdits = true
-                                            localContentValue = TextFieldValue(
-                                                text = updatedText,
-                                                selection = TextRange(updatedText.length),
-                                            )
-                                        }
-                                    },
-                                    hint = if (hasDiaryHandwriting) "" else stringResource(id = R.string.diary_content_hint),
-                                    textColor = colors.inkPrimary,
-                                    hintColor = colors.inkMuted,
-                                    textSizeSp = 16f,
-                                    lineHeightDp = diaryStepDp,
-                                    fontAssetName = uiState.defaultFontAssetName,
-                                    singleLine = false,
-                                    enabled = !isDrawMode,
-                                    minHeight = diaryContentMinHeight,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            } else {
-                                if (localContent.isEmpty() && !hasDiaryHandwriting) {
-                                    Text(
-                                        text = stringResource(id = R.string.diary_content_hint),
-                                        style = diaryAlignedStyle.copy(color = colors.inkMuted),
-                                    )
-                                }
-                                BasicTextField(
-                                    value = localContentValue,
-                                    onValueChange = { updated ->
-                                        val previousText = localContentValue.text
-                                        val previousSelection = localContentValue.selection
-                                        val textChanged = updated.text != previousText
-                                        if (textChanged) {
-                                            hasLocalEdits = true
-                                        }
-                                        localContentValue = updated
-
-                                        if (textChanged && updated.selection.collapsed) {
-                                            diaryPendingEditScroll = true
-                                            diaryTextLayout?.let { layout ->
-                                                if (updated.text.length <= layout.layoutInput.text.length) {
-                                                    bringDiaryOffsetIntoView(
-                                                        layout = layout,
-                                                        offset = updated.selection.end,
-                                                        topMarginPx = 0f,
-                                                        bottomMarginPx = extraBottomPx,
-                                                    )
-                                                    diaryPendingEditScroll = false
-                                                }
-                                            }
-                                        } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
-                                            diaryTextLayout?.let { layout ->
-                                                val activeOffset = if (updated.selection.start != previousSelection.start) {
-                                                    updated.selection.start
-                                                } else {
-                                                    updated.selection.end
-                                                }
-                                                bringDiaryOffsetIntoView(
-                                                    layout = layout,
-                                                    offset = activeOffset,
-                                                    topMarginPx = selectionEdgeMarginPx,
-                                                    bottomMarginPx = selectionEdgeMarginPx,
-                                                )
-                                            }
-                                        }
-                                    },
-                                    textStyle = diaryAlignedStyle,
-                                    cursorBrush = SolidColor(colors.sakuraDeep),
-                                    enabled = !isDrawMode,
-                                    onTextLayout = { layout ->
-                                        diaryTextLayout = layout
-                                        if (diaryPendingEditScroll && localContentValue.selection.collapsed) {
-                                            diaryPendingEditScroll = false
-                                            bringDiaryOffsetIntoView(
-                                                layout = layout,
-                                                offset = localContentValue.selection.end,
-                                                topMarginPx = 0f,
-                                                bottomMarginPx = extraBottomPx,
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = diaryContentMinHeight)
-                                        .bringIntoViewRequester(diaryBringIntoViewRequester),
+                            if (localContent.isEmpty() && !hasDiaryHandwriting) {
+                                Text(
+                                    text = stringResource(id = R.string.diary_content_hint),
+                                    style = diaryAlignedStyle.copy(color = colors.inkMuted),
                                 )
                             }
+                            BasicTextField(
+                                value = localContentValue,
+                                onValueChange = { updated ->
+                                    val previousText = localContentValue.text
+                                    val previousSelection = localContentValue.selection
+                                    val textChanged = updated.text != previousText
+                                    if (textChanged) {
+                                        hasLocalEdits = true
+                                    }
+                                    localContentValue = updated
+
+                                    if (textChanged && updated.selection.collapsed) {
+                                        diaryPendingEditScroll = true
+                                        diaryTextLayout?.let { layout ->
+                                            if (updated.text.length <= layout.layoutInput.text.length) {
+                                                bringDiaryOffsetIntoView(
+                                                    layout = layout,
+                                                    offset = updated.selection.end,
+                                                    topMarginPx = 0f,
+                                                    bottomMarginPx = extraBottomPx,
+                                                )
+                                                diaryPendingEditScroll = false
+                                            }
+                                        }
+                                    } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
+                                        diaryTextLayout?.let { layout ->
+                                            val activeOffset = if (updated.selection.start != previousSelection.start) {
+                                                updated.selection.start
+                                            } else {
+                                                updated.selection.end
+                                            }
+                                            bringDiaryOffsetIntoView(
+                                                layout = layout,
+                                                offset = activeOffset,
+                                                topMarginPx = selectionEdgeMarginPx,
+                                                bottomMarginPx = selectionEdgeMarginPx,
+                                            )
+                                        }
+                                    }
+                                },
+                                textStyle = diaryAlignedStyle,
+                                cursorBrush = SolidColor(colors.sakuraDeep),
+                                enabled = !isDrawMode,
+                                onTextLayout = { layout ->
+                                    diaryTextLayout = layout
+                                    if (diaryPendingEditScroll && localContentValue.selection.collapsed) {
+                                        diaryPendingEditScroll = false
+                                        bringDiaryOffsetIntoView(
+                                            layout = layout,
+                                            offset = localContentValue.selection.end,
+                                            topMarginPx = 0f,
+                                            bottomMarginPx = extraBottomPx,
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = diaryContentMinHeight)
+                                    .bringIntoViewRequester(diaryBringIntoViewRequester),
+                            )
                         }
 
                         Row(
@@ -1141,8 +1168,37 @@ fun DiaryEntryScreen(
                         sPenEnabled = sPenEnabled,
                         hoverPreviewEnabled = sPenSettings.hoverPreviewEnabled,
                         temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                        holdAction = sPenSettings.holdAction,
+                        toolWidths = uiState.drawingState.toolWidths,
                         modifier = Modifier.matchParentSize(),
                     )
+
+                    if (stylusToTextCapture &&
+                        (drawingController.recognitionStrokes.isNotEmpty() || diaryRecognized.text.isNotEmpty())
+                    ) {
+                        SPenInlineRecognitionBar(
+                            recognizedText = diaryRecognized.text,
+                            candidates = diaryRecognized.candidates,
+                            onSelectCandidate = { cand -> commitDiaryRecognizedText(cand) },
+                            onCommit = {
+                                if (diaryRecognized.text.isNotEmpty()) {
+                                    commitDiaryRecognizedText(diaryRecognized.text)
+                                } else {
+                                    drawingController.clearRecognitionStrokes()
+                                    diaryRecognized = MeworiInkRecognizer.RecognitionResult("")
+                                    lastDiaryRecTime = 0L
+                                }
+                            },
+                            onClear = {
+                                drawingController.clearRecognitionStrokes()
+                                diaryRecognized = MeworiInkRecognizer.RecognitionResult("")
+                                lastDiaryRecTime = 0L
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(12.dp),
+                        )
+                    }
                 }
             }
 

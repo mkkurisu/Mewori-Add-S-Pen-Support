@@ -293,7 +293,7 @@ class DiaryEntryViewModel @Inject constructor(
     }
 
     fun onPenWidthChange(widthDp: Float) {
-        drawingControlsFlow.update { it.copy(activeWidthDp = widthDp) }
+        drawingControlsFlow.update { DrawingSessionReducer.setActiveWidth(it, widthDp) }
     }
 
     fun onToggleEraseWholeStroke(enabled: Boolean) {

@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -88,7 +90,10 @@ import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
 import com.mewori.app.core.spen.ConfigureAutoHandwriting
+import com.mewori.app.core.spen.MeworiInkRecognizer
 import com.mewori.app.core.spen.SPenHoverTooltip
+import com.mewori.app.core.spen.SPenInlineRecognitionBar
+import com.mewori.app.core.spen.SPenWritingScreenScope
 import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
 import com.mewori.app.core.spen.sPenKeyEventHandler
 import com.mewori.app.core.util.AssetFontLoader
@@ -124,6 +129,7 @@ import com.mewori.app.feature.dailypage.components.TaskRowItem
 import com.mewori.app.feature.dailypage.components.TodoNotebookHeader
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -451,9 +457,8 @@ fun DailyPageScreen(
     val sPenEnabled = sPenSettings.enabled
     val allowFingerNavigation = (!isDrawMode || (sPenEnabled && uiState.effectivePalmRejection)) && !hasSelectedSticker
 
-    ConfigureAutoHandwriting(
-        enabled = !isDrawMode && (!sPenEnabled || uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT),
-    )
+    SPenWritingScreenScope(enabled = sPenEnabled)
+    ConfigureAutoHandwriting(enabled = !sPenEnabled)
 
     val sPenButtonDetector = rememberSPenButtonGestureDetector(
         enabled = sPenEnabled,
@@ -1189,6 +1194,7 @@ private fun ScrollablePageCanvasBox(
     onStrokeSound: (PenToolType, Boolean) -> Unit,
     onStylusButtonStateChanged: (Boolean, Boolean) -> Unit,
     onStylusTouchStarted: () -> Unit,
+    onCommitRecognizedText: (String) -> Unit,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.(hasHandwritingStrokes: Boolean, handwritingMinPaperHeight: Dp) -> Unit,
 ) {
     val scrollState = rememberScrollState()
@@ -1197,15 +1203,41 @@ private fun ScrollablePageCanvasBox(
     val sPen = uiState.sPenSettings
     val allowFingerScroll = (!isDrawMode || (sPen.enabled && uiState.effectivePalmRejection)) && !hasSelectedSticker
     val directStylusDraw = sPen.enabled && uiState.effectiveSPenWritingMode == SPenWritingMode.DIRECT_HANDWRITING
+    val stylusToTextCapture = sPen.enabled && !isDrawMode && uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT
+
+    var lastRecInkTime by remember { mutableLongStateOf(0L) }
+    var canvasAspectRatio by remember { mutableFloatStateOf(0.75f) }
+    var recognizedResult by remember { mutableStateOf(MeworiInkRecognizer.RecognitionResult("")) }
+
+    LaunchedEffect(lastRecInkTime, stylusToTextCapture) {
+        if (!stylusToTextCapture) {
+            drawingController.clearRecognitionStrokes()
+            recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+            lastRecInkTime = 0L
+            return@LaunchedEffect
+        }
+        if (lastRecInkTime == 0L || drawingController.recognitionStrokes.isEmpty()) {
+            recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+            return@LaunchedEffect
+        }
+        delay(180L)
+        recognizedResult = MeworiInkRecognizer.recognize(
+            strokes = drawingController.recognitionStrokes.toList(),
+            aspectRatio = canvasAspectRatio,
+        )
+        delay(850L)
+        if (recognizedResult.text.isNotEmpty()) {
+            onCommitRecognizedText(recognizedResult.text)
+            drawingController.clearRecognitionStrokes()
+            recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+            lastRecInkTime = 0L
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val viewportMinHeight = maxHeight
         val refHeightPx = with(density) { viewportMinHeight.toPx() }
-        val maxStrokeNormY = remember(
-            pageStrokes,
-            drawingController.activePoints.size,
-            drawingController.activeStrokeTool,
-        ) {
+        val maxStrokeNormY = remember(pageStrokes) {
             var maxY = 0f
             for (stroke in pageStrokes) {
                 if (stroke.tool == PenToolType.ERASER) continue
@@ -1213,20 +1245,15 @@ private fun ScrollablePageCanvasBox(
                     if (pt.y > maxY) maxY = pt.y
                 }
             }
-            if (drawingController.activeStrokeTool != PenToolType.ERASER) {
-                for (pt in drawingController.activePoints) {
-                    if (pt.y > maxY) maxY = pt.y
-                }
-            }
             maxY
         }
         val hasHandwritingStrokes = remember(
             pageStrokes,
-            drawingController.activePoints.size,
+            drawingController.hasActiveInk,
             drawingController.activeStrokeTool,
         ) {
             pageStrokes.any { it.tool != PenToolType.ERASER && it.points.isNotEmpty() } ||
-                (drawingController.activePoints.isNotEmpty() && drawingController.activeStrokeTool != PenToolType.ERASER)
+                (drawingController.hasActiveInk && drawingController.activeStrokeTool != PenToolType.ERASER)
         }
         val handwritingMinPaperHeight = if (maxStrokeNormY > 0f && refHeightPx > 0f) {
             with(density) { (maxStrokeNormY * refHeightPx).toDp() } + 220.dp
@@ -1243,6 +1270,11 @@ private fun ScrollablePageCanvasBox(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = viewportMinHeight)
+                    .onSizeChanged { sz ->
+                        if (sz.width > 0 && refHeightPx > 0f) {
+                            canvasAspectRatio = (sz.width.toFloat() / refHeightPx).coerceIn(0.2f, 5f)
+                        }
+                    }
                     .then(
                         if (isCurrentSlot) {
                             Modifier.drawingStylusInput(
@@ -1260,9 +1292,15 @@ private fun ScrollablePageCanvasBox(
                                 sPenEnabled = sPen.enabled,
                                 palmRejectionEnabled = uiState.effectivePalmRejection,
                                 directStylusDrawEnabled = directStylusDraw,
+                                stylusToTextCaptureEnabled = stylusToTextCapture,
+                                onRecognitionStrokeCompleted = {
+                                    lastRecInkTime = System.currentTimeMillis()
+                                },
                                 pressureSensitivityEnabled = uiState.effectivePressureEnabled,
                                 pressureSensitivity = sPen.pressureSensitivity,
                                 temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                                holdAction = sPen.holdAction,
+                                toolWidths = uiState.drawingState.toolWidths,
                                 onStylusButtonStateChanged = onStylusButtonStateChanged,
                                 onStylusTouchStarted = onStylusTouchStarted,
                             )
@@ -1309,9 +1347,42 @@ private fun ScrollablePageCanvasBox(
                     sPenEnabled = sPen.enabled && isCurrentSlot,
                     hoverPreviewEnabled = sPen.hoverPreviewEnabled,
                     temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                    holdAction = sPen.holdAction,
+                    toolWidths = uiState.drawingState.toolWidths,
                     modifier = Modifier.matchParentSize(),
                 )
             }
+        }
+
+        if (stylusToTextCapture && isCurrentSlot &&
+            (drawingController.recognitionStrokes.isNotEmpty() || recognizedResult.text.isNotEmpty())
+        ) {
+            SPenInlineRecognitionBar(
+                recognizedText = recognizedResult.text,
+                candidates = recognizedResult.candidates,
+                onSelectCandidate = { selected ->
+                    onCommitRecognizedText(selected)
+                    drawingController.clearRecognitionStrokes()
+                    recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+                    lastRecInkTime = 0L
+                },
+                onCommit = {
+                    if (recognizedResult.text.isNotEmpty()) {
+                        onCommitRecognizedText(recognizedResult.text)
+                    }
+                    drawingController.clearRecognitionStrokes()
+                    recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+                    lastRecInkTime = 0L
+                },
+                onClear = {
+                    drawingController.clearRecognitionStrokes()
+                    recognizedResult = MeworiInkRecognizer.RecognitionResult("")
+                    lastRecInkTime = 0L
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
         }
     }
 }
@@ -1361,6 +1432,9 @@ private fun MainDailyPageContent(
 ) {
     val colors = MeworiThemeTokens.colors
     val metrics = uiState.pageTemplate.paperMetrics()
+    var pendingAppendEvent by remember("main_append_${uiState.epochDay}") {
+        mutableStateOf<Pair<Long, String>?>(null)
+    }
 
     ScrollablePageCanvasBox(
         uiState = uiState,
@@ -1379,6 +1453,7 @@ private fun MainDailyPageContent(
         onStrokeSound = onStrokeSound,
         onStylusButtonStateChanged = onStylusButtonStateChanged,
         onStylusTouchStarted = onStylusTouchStarted,
+        onCommitRecognizedText = { txt -> pendingAppendEvent = System.nanoTime() to txt },
     ) { hasHandwritingStrokes, handwritingMinPaperHeight ->
         uiState.specialDays.forEach { specialDay ->
             SpecialDayCountdownCard(
@@ -1459,10 +1534,8 @@ private fun MainDailyPageContent(
             linkPreviewsEnabled = uiState.linkPreviewsEnabled,
             template = uiState.pageTemplate,
             minPaperHeight = maxOf(360.dp, handwritingMinPaperHeight),
-            fontAssetName = uiState.page.fontAssetName,
-            useNativeStylusToText = uiState.sPenSettings.enabled &&
-                uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT,
             hasHandwritingStrokes = hasHandwritingStrokes,
+            appendedTextEvent = pendingAppendEvent,
             onPersistText = onNoteTextChange,
         )
     }
@@ -1503,6 +1576,9 @@ private fun ExtraDailyPageContent(
     onNoteTextChange: (String) -> Unit,
 ) {
     val metrics = pageTemplate.paperMetrics()
+    var pendingAppendEvent by remember("extra_append_${extraPage.epochDay}_${extraPage.pageIndex}") {
+        mutableStateOf<Pair<Long, String>?>(null)
+    }
 
     ScrollablePageCanvasBox(
         uiState = uiState,
@@ -1521,6 +1597,7 @@ private fun ExtraDailyPageContent(
         onStrokeSound = onStrokeSound,
         onStylusButtonStateChanged = onStylusButtonStateChanged,
         onStylusTouchStarted = onStylusTouchStarted,
+        onCommitRecognizedText = { txt -> pendingAppendEvent = System.nanoTime() to txt },
     ) { hasHandwritingStrokes, handwritingMinPaperHeight ->
         MediaAttachmentsSection(
             attachments = pageMedia,
@@ -1546,10 +1623,8 @@ private fun ExtraDailyPageContent(
             linkPreviewsEnabled = linkPreviewsEnabled,
             template = pageTemplate,
             minPaperHeight = maxOf(520.dp, handwritingMinPaperHeight),
-            fontAssetName = uiState.page.fontAssetName,
-            useNativeStylusToText = uiState.sPenSettings.enabled &&
-                uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT,
             hasHandwritingStrokes = hasHandwritingStrokes,
+            appendedTextEvent = pendingAppendEvent,
             onPersistText = onNoteTextChange,
         )
     }

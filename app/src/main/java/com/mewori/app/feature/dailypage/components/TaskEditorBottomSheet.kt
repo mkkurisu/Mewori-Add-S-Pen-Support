@@ -1,6 +1,5 @@
 package com.mewori.app.feature.dailypage.components
 
-import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.CheckBox
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -31,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -55,8 +56,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
+import com.mewori.app.core.spen.ConfigureAutoHandwriting
 import com.mewori.app.core.spen.LocalSPenEnabled
-import com.mewori.app.core.spen.StylusEditableTextField
+import com.mewori.app.core.spen.SPenCompactHandwritingPad
+import com.mewori.app.core.spen.SPenWritingScreenScope
 import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.feature.dailypage.TaskEditorState
@@ -207,6 +210,12 @@ fun TaskEditorBottomSheet(
                 }
             }
 
+            val sPenEnabled = LocalSPenEnabled.current
+            var padTarget by remember { mutableStateOf<String?>(null) }
+
+            SPenWritingScreenScope(enabled = sPenEnabled)
+            ConfigureAutoHandwriting(enabled = !sPenEnabled)
+
             val titleLabel = stringResource(
                 id = if (state.itemType == PlanItemType.REMINDER) {
                     R.string.plan_type_reminder
@@ -214,110 +223,110 @@ fun TaskEditorBottomSheet(
                     R.string.task_editor_title_label
                 },
             )
-            if (LocalSPenEnabled.current) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = titleLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (state.titleError) colors.alarmCoral else colors.inkSecondary,
-                    )
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.paperElevated,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = if (state.titleError) colors.alarmCoral else colors.paperLine,
-                        ),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        StylusEditableTextField(
-                            value = state.title,
-                            onValueChange = onTitleChange,
-                            hint = stringResource(id = R.string.task_editor_title_hint),
-                            textColor = colors.inkPrimary,
-                            hintColor = colors.inkMuted,
-                            textSizeSp = 15f,
-                            singleLine = true,
-                            imeAction = EditorInfo.IME_ACTION_DONE,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                        )
+            OutlinedTextField(
+                value = state.title,
+                onValueChange = onTitleChange,
+                label = { Text(text = titleLabel) },
+                placeholder = { Text(text = stringResource(id = R.string.task_editor_title_hint)) },
+                isError = state.titleError,
+                supportingText = if (state.titleError) {
+                    { Text(text = stringResource(id = R.string.task_editor_title_error)) }
+                } else {
+                    null
+                },
+                trailingIcon = if (sPenEnabled) {
+                    {
+                        IconButton(onClick = { padTarget = if (padTarget == "title") null else "title" }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Draw,
+                                contentDescription = stringResource(id = R.string.spen_pad_toggle),
+                                tint = if (padTarget == "title") colors.sakuraDeep else colors.inkMuted,
+                            )
+                        }
                     }
-                    if (state.titleError) {
-                        Text(
-                            text = stringResource(id = R.string.task_editor_title_error),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.alarmCoral,
-                        )
-                    }
-                }
+                } else {
+                    null
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.sakuraDeep,
+                    unfocusedBorderColor = colors.paperLine,
+                    focusedContainerColor = colors.paperElevated,
+                    unfocusedContainerColor = colors.paperElevated,
+                ),
+            )
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = stringResource(id = R.string.task_editor_notes_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.inkSecondary,
-                    )
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = colors.paperElevated,
-                        border = BorderStroke(1.dp, colors.paperLine),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        StylusEditableTextField(
-                            value = state.notes,
-                            onValueChange = onNotesChange,
-                            hint = stringResource(id = R.string.task_editor_notes_hint),
-                            textColor = colors.inkPrimary,
-                            hintColor = colors.inkMuted,
-                            textSizeSp = 15f,
-                            singleLine = false,
-                            minHeight = 64.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                        )
-                    }
-                }
-            } else {
-                OutlinedTextField(
-                    value = state.title,
-                    onValueChange = onTitleChange,
-                    label = { Text(text = titleLabel) },
-                    placeholder = { Text(text = stringResource(id = R.string.task_editor_title_hint)) },
-                    isError = state.titleError,
-                    supportingText = if (state.titleError) {
-                        { Text(text = stringResource(id = R.string.task_editor_title_error)) }
-                    } else {
-                        null
+            if (sPenEnabled && padTarget == "title") {
+                SPenCompactHandwritingPad(
+                    onCommitText = { committed ->
+                        val next = if (committed == " ") {
+                            if (state.title.endsWith(" ")) state.title else state.title + " "
+                        } else if (state.title.isEmpty() || state.title.endsWith(" ")) {
+                            state.title + committed
+                        } else {
+                            state.title + " " + committed
+                        }
+                        onTitleChange(next)
                     },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.sakuraDeep,
-                        unfocusedBorderColor = colors.paperLine,
-                        focusedContainerColor = colors.paperElevated,
-                        unfocusedContainerColor = colors.paperElevated,
-                    ),
+                    onBackspace = {
+                        if (state.title.isNotEmpty()) {
+                            onTitleChange(state.title.dropLast(1))
+                        }
+                    },
+                    onDismiss = { padTarget = null },
                 )
+            }
 
-                OutlinedTextField(
-                    value = state.notes,
-                    onValueChange = onNotesChange,
-                    label = { Text(text = stringResource(id = R.string.task_editor_notes_label)) },
-                    placeholder = { Text(text = stringResource(id = R.string.task_editor_notes_hint)) },
-                    minLines = 2,
-                    maxLines = 4,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.sakuraDeep,
-                        unfocusedBorderColor = colors.paperLine,
-                        focusedContainerColor = colors.paperElevated,
-                        unfocusedContainerColor = colors.paperElevated,
-                    ),
+            OutlinedTextField(
+                value = state.notes,
+                onValueChange = onNotesChange,
+                label = { Text(text = stringResource(id = R.string.task_editor_notes_label)) },
+                placeholder = { Text(text = stringResource(id = R.string.task_editor_notes_hint)) },
+                trailingIcon = if (sPenEnabled) {
+                    {
+                        IconButton(onClick = { padTarget = if (padTarget == "notes") null else "notes" }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Draw,
+                                contentDescription = stringResource(id = R.string.spen_pad_toggle),
+                                tint = if (padTarget == "notes") colors.sakuraDeep else colors.inkMuted,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                minLines = 2,
+                maxLines = 4,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.sakuraDeep,
+                    unfocusedBorderColor = colors.paperLine,
+                    focusedContainerColor = colors.paperElevated,
+                    unfocusedContainerColor = colors.paperElevated,
+                ),
+            )
+
+            if (sPenEnabled && padTarget == "notes") {
+                SPenCompactHandwritingPad(
+                    onCommitText = { committed ->
+                        val next = if (committed == " ") {
+                            if (state.notes.endsWith(" ")) state.notes else state.notes + " "
+                        } else if (state.notes.isEmpty() || state.notes.endsWith(" ") || state.notes.endsWith("\n")) {
+                            state.notes + committed
+                        } else {
+                            state.notes + " " + committed
+                        }
+                        onNotesChange(next)
+                    },
+                    onBackspace = {
+                        if (state.notes.isNotEmpty()) {
+                            onNotesChange(state.notes.dropLast(1))
+                        }
+                    },
+                    onDismiss = { padTarget = null },
                 )
             }
 

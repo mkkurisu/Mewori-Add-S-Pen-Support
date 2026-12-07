@@ -1,7 +1,6 @@
 package com.mewori.app.feature.search
 
 import android.graphics.Bitmap
-import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,6 +25,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Search
@@ -48,8 +48,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,8 +64,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.spen.ConfigureAutoHandwriting
 import com.mewori.app.core.spen.LocalSPenEnabled
-import com.mewori.app.core.spen.StylusEditableTextField
+import com.mewori.app.core.spen.SPenCompactHandwritingPad
+import com.mewori.app.core.spen.SPenWritingScreenScope
 import com.mewori.app.core.util.LocalBitmapCache
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.LocalDate
@@ -85,6 +89,12 @@ fun SearchScreen(
     val dateFormatter = remember(currentLocale) {
         DateTimeFormatter.ofPattern("d MMM yyyy, EEE", currentLocale)
     }
+
+    val sPenEnabled = LocalSPenEnabled.current
+    var showHandwritingPad by remember { mutableStateOf(false) }
+
+    SPenWritingScreenScope(enabled = sPenEnabled)
+    ConfigureAutoHandwriting(enabled = !sPenEnabled)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -120,84 +130,72 @@ fun SearchScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (LocalSPenEnabled.current) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = colors.paperSurface,
-                    border = BorderStroke(1.dp, colors.paperLine),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = colors.sakuraDeep,
-                        )
-                        StylusEditableTextField(
-                            value = uiState.query,
-                            onValueChange = viewModel::onQueryChange,
-                            hint = stringResource(id = R.string.search_hint),
-                            textColor = colors.inkPrimary,
-                            hintColor = colors.inkMuted,
-                            textSizeSp = 15f,
-                            singleLine = true,
-                            imeAction = EditorInfo.IME_ACTION_SEARCH,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (uiState.query.isNotEmpty()) {
-                            IconButton(
-                                onClick = { viewModel.onQueryChange("") },
-                                modifier = Modifier.size(28.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(id = R.string.action_close),
-                                    tint = colors.inkMuted,
-                                )
+            OutlinedTextField(
+                value = uiState.query,
+                onValueChange = viewModel::onQueryChange,
+                placeholder = { Text(text = stringResource(id = R.string.search_hint)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.Search,
+                        contentDescription = null,
+                        tint = colors.sakuraDeep,
+                    )
+                },
+                trailingIcon = if (uiState.query.isNotEmpty() || sPenEnabled) {
+                    {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (sPenEnabled) {
+                                IconButton(onClick = { showHandwritingPad = !showHandwritingPad }) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Draw,
+                                        contentDescription = stringResource(id = R.string.spen_pad_toggle),
+                                        tint = if (showHandwritingPad) colors.sakuraDeep else colors.inkMuted,
+                                    )
+                                }
+                            }
+                            if (uiState.query.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(id = R.string.action_close),
+                                        tint = colors.inkMuted,
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            } else {
-                OutlinedTextField(
-                    value = uiState.query,
-                    onValueChange = viewModel::onQueryChange,
-                    placeholder = { Text(text = stringResource(id = R.string.search_hint)) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Outlined.Search,
-                            contentDescription = null,
-                            tint = colors.sakuraDeep,
-                        )
-                    },
-                    trailingIcon = if (uiState.query.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(id = R.string.action_close),
-                                    tint = colors.inkMuted,
-                                )
-                            }
+                } else {
+                    null
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.sakuraDeep,
+                    unfocusedBorderColor = colors.paperLine,
+                    focusedContainerColor = colors.paperSurface,
+                    unfocusedContainerColor = colors.paperSurface,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (sPenEnabled && showHandwritingPad) {
+                SPenCompactHandwritingPad(
+                    onCommitText = { committed ->
+                        val nextQuery = if (committed == " ") {
+                            if (uiState.query.endsWith(" ")) uiState.query else uiState.query + " "
+                        } else if (uiState.query.isEmpty() || uiState.query.endsWith(" ")) {
+                            uiState.query + committed
+                        } else {
+                            uiState.query + " " + committed
                         }
-                    } else {
-                        null
+                        viewModel.onQueryChange(nextQuery)
                     },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.large,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = colors.sakuraDeep,
-                        unfocusedBorderColor = colors.paperLine,
-                        focusedContainerColor = colors.paperSurface,
-                        unfocusedContainerColor = colors.paperSurface,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                    onBackspace = {
+                        if (uiState.query.isNotEmpty()) {
+                            viewModel.onQueryChange(uiState.query.dropLast(1))
+                        }
+                    },
+                    onDismiss = { showHandwritingPad = false },
                 )
             }
 

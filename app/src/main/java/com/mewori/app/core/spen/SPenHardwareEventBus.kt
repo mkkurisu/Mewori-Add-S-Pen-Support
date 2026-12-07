@@ -4,6 +4,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.runtime.compositionLocalOf
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,13 +47,34 @@ object SPenHardwareEventBus {
 
     private var lastButtonPressed = false
     private var lastTouching = false
+    private val activeWritingScreens = AtomicInteger(0)
+
+    @Volatile
+    var isButtonCurrentlyPressed: Boolean = false
+        private set
+
+    val isWritingScreenActive: Boolean
+        get() = activeWritingScreens.get() > 0
+
+    fun enterWritingScreen() {
+        activeWritingScreens.incrementAndGet()
+    }
+
+    fun exitWritingScreen() {
+        activeWritingScreens.updateAndGet { cur -> if (cur > 0) cur - 1 else 0 }
+    }
 
     private const val STYLUS_BUTTON_MASK =
         MotionEvent.BUTTON_STYLUS_PRIMARY or
             MotionEvent.BUTTON_STYLUS_SECONDARY or
             MotionEvent.BUTTON_SECONDARY
 
-    fun onMotionEvent(ev: MotionEvent) {
+    /**
+     * Processes a raw [MotionEvent] for S-Pen telemetry and button signals.
+     * @return true if a stylus side-button press/release event should be consumed so system
+     * shortcuts (such as Samsung Air Command) do not intercept while inside a writing screen.
+     */
+    fun onMotionEvent(ev: MotionEvent): Boolean {
         val pointerCount = ev.pointerCount
         val hasStylusTool = (0 until pointerCount).any { i ->
             val t = ev.getToolType(i)
@@ -60,7 +82,7 @@ object SPenHardwareEventBus {
         }
         val fromStylusSource = ev.isFromSource(InputDevice.SOURCE_STYLUS)
         val hasStylusActionButton = (ev.actionButton and STYLUS_BUTTON_MASK) != 0
-        if (!hasStylusTool && !fromStylusSource && !hasStylusActionButton) return
+        if (!hasStylusTool && !fromStylusSource && !hasStylusActionButton) return false
 
         val action = ev.actionMasked
         val btnState = ev.buttonState
@@ -89,6 +111,8 @@ object SPenHardwareEventBus {
             else -> hasEraser || (btnState and STYLUS_BUTTON_MASK) != 0
         }
 
+        isButtonCurrentlyPressed = isPressed
+
         _telemetry.value = SPenTelemetry(
             stylusNear = stylusNear,
             stylusTouching = isTouching,
@@ -110,18 +134,27 @@ object SPenHardwareEventBus {
         } else {
             lastTouching = isTouching
         }
+
+        val isButtonPressOrRelease = action == MotionEvent.ACTION_BUTTON_PRESS ||
+            action == MotionEvent.ACTION_BUTTON_RELEASE
+        return isWritingScreenActive && isButtonPressOrRelease && hasStylusActionButton
     }
 
-    fun onKeyEvent(event: KeyEvent) {
+    /**
+     * Processes a raw stylus [KeyEvent].
+     * @return true when inside a writing screen so the system does not trigger Air Command.
+     */
+    fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         val isStylusKey = code == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY ||
             code == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY ||
             code == KeyEvent.KEYCODE_STYLUS_BUTTON_TERTIARY ||
             code == KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL
-        if (!isStylusKey) return
+        if (!isStylusKey) return false
 
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             lastButtonPressed = true
+            isButtonCurrentlyPressed = true
             _telemetry.value = _telemetry.value.copy(
                 buttonPressed = true,
                 lastRawEvent = "key DOWN code=$code",
@@ -135,6 +168,7 @@ object SPenHardwareEventBus {
             )
         } else if (event.action == KeyEvent.ACTION_UP) {
             lastButtonPressed = false
+            isButtonCurrentlyPressed = false
             _telemetry.value = _telemetry.value.copy(
                 buttonPressed = false,
                 lastRawEvent = "key UP code=$code",
@@ -147,5 +181,6 @@ object SPenHardwareEventBus {
                 ),
             )
         }
+        return isWritingScreenActive
     }
 }

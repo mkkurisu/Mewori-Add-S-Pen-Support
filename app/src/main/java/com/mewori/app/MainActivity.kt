@@ -73,7 +73,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        SPenHardwareEventBus.onMotionEvent(ev)
+        if (SPenHardwareEventBus.onMotionEvent(ev)) {
+            return true
+        }
         return super.dispatchGenericMotionEvent(ev)
     }
 
@@ -83,7 +85,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        SPenHardwareEventBus.onKeyEvent(event)
+        if (SPenHardwareEventBus.onKeyEvent(event)) {
+            return true
+        }
         return super.dispatchKeyEvent(event)
     }
 

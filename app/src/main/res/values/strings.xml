@@ -642,4 +642,11 @@
     <string name="color_family_blue">Blue</string>
     <string name="color_family_purple">Purple</string>
     <string name="color_family_pink">Pink</string>
+    <string name="spen_pad_toggle">Write with S-Pen</string>
+    <string name="spen_pad_hint">Write letters, numbers, or shapes with S-Pen…</string>
+    <string name="spen_pad_recognizing">Recognizing…</string>
+    <string name="spen_pad_space">Space</string>
+    <string name="spen_pad_backspace">Backspace</string>
+    <string name="spen_pad_commit">Insert text</string>
+    <string name="spen_pad_clear">Clear ink</string>
 </resources>

@@ -29,9 +29,11 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.mewori.app.core.spen.SPenHardwareEventBus
 import com.mewori.app.core.util.StrokeHitTest
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.SPenHoldAction
 import com.mewori.app.domain.model.StrokePoint
 import kotlin.math.abs
 
@@ -44,9 +46,13 @@ private data class CachedStrokePath(
     val hasVariablePressure: Boolean,
 )
 
+private const val MIN_POINT_DIST_SQ_PX = 6.25f
+
 @Stable
 class DrawingCanvasController internal constructor() {
     internal val activePoints = mutableStateListOf<StrokePoint>()
+    internal var hasActiveInk by mutableStateOf(false)
+    internal val recognitionStrokes = mutableStateListOf<DrawingStroke>()
     internal var activeStrokeTool by mutableStateOf(PenToolType.PEN)
     internal var pendingErasedIds by mutableStateOf<Set<Long>>(emptySet())
     internal var optimisticAddedStrokes by mutableStateOf<List<DrawingStroke>>(emptyList())
@@ -57,6 +63,10 @@ class DrawingCanvasController internal constructor() {
     internal var isStylusHovering by mutableStateOf(false)
     internal var isStylusTouching by mutableStateOf(false)
 
+    fun clearRecognitionStrokes() {
+        recognitionStrokes.clear()
+    }
+
     internal fun reconcilePersisted(strokes: List<DrawingStroke>) {
         val persistedIds = strokes.map { it.id }.toSet()
         if (optimisticAddedStrokes.isNotEmpty()) {
@@ -66,7 +76,9 @@ class DrawingCanvasController internal constructor() {
             optimisticErasedIds = optimisticErasedIds.filter { it in persistedIds }.toSet()
         }
         if (pathCache.size > 120) {
-            val activeIds = persistedIds + optimisticAddedStrokes.map { it.id }
+            val activeIds = persistedIds +
+                optimisticAddedStrokes.map { it.id } +
+                recognitionStrokes.map { it.id }
             pathCache.keys.retainAll(activeIds)
         }
     }
@@ -106,6 +118,13 @@ fun rememberDrawingCanvasController(): DrawingCanvasController {
     return remember { DrawingCanvasController() }
 }
 
+private fun resolveHoldOverrideTool(holdAction: SPenHoldAction): PenToolType? = when (holdAction) {
+    SPenHoldAction.NONE -> null
+    SPenHoldAction.TEMPORARY_ERASER -> PenToolType.ERASER
+    SPenHoldAction.TEMPORARY_HIGHLIGHTER -> PenToolType.HIGHLIGHTER
+    SPenHoldAction.TEMPORARY_PEN -> PenToolType.PEN
+}
+
 /**
  * Intercepts stylus and/or touch drawing gestures in [PointerEventPass.Initial] on a container
  * without blocking sibling scrolling, text editing, or sticker interactions when a pointer should
@@ -127,9 +146,13 @@ fun Modifier.drawingStylusInput(
     sPenEnabled: Boolean = false,
     palmRejectionEnabled: Boolean = false,
     directStylusDrawEnabled: Boolean = false,
+    stylusToTextCaptureEnabled: Boolean = false,
+    onRecognitionStrokeCompleted: ((DrawingStroke) -> Unit)? = null,
     pressureSensitivityEnabled: Boolean = true,
     pressureSensitivity: Float = 1.0f,
     temporaryToolOverride: PenToolType? = null,
+    holdAction: SPenHoldAction = SPenHoldAction.TEMPORARY_ERASER,
+    toolWidths: Map<PenToolType, Float> = emptyMap(),
     onStylusButtonStateChanged: ((isPressed: Boolean, isTouching: Boolean) -> Unit)? = null,
     onStylusTouchStarted: (() -> Unit)? = null,
 ): Modifier = composed {
@@ -137,6 +160,8 @@ fun Modifier.drawingStylusInput(
     val currentIsInteractive by rememberUpdatedState(isInteractive)
     val currentTool by rememberUpdatedState(activeTool)
     val currentTempTool by rememberUpdatedState(temporaryToolOverride)
+    val currentHoldAction by rememberUpdatedState(holdAction)
+    val currentToolWidths by rememberUpdatedState(toolWidths)
     val currentColor by rememberUpdatedState(activeColorArgb)
     val currentWidth by rememberUpdatedState(activeStrokeWidthDp)
     val currentEraseWhole by rememberUpdatedState(eraseWholeStroke)
@@ -144,12 +169,13 @@ fun Modifier.drawingStylusInput(
     val currentSPenEnabled by rememberUpdatedState(sPenEnabled)
     val currentPalmRejection by rememberUpdatedState(palmRejectionEnabled)
     val currentDirectStylusDraw by rememberUpdatedState(directStylusDrawEnabled)
+    val currentStylusToTextCapture by rememberUpdatedState(stylusToTextCaptureEnabled)
+    val currentOnRecognitionStroke by rememberUpdatedState(onRecognitionStrokeCompleted)
     val currentPressureEnabled by rememberUpdatedState(pressureSensitivityEnabled)
     val currentPressureSensitivity by rememberUpdatedState(pressureSensitivity)
     val currentOnComplete by rememberUpdatedState(onStrokeCompleted)
     val currentOnEraseWhole by rememberUpdatedState(onEraseWholeStrokes)
     val currentOnStrokeSound by rememberUpdatedState(onStrokeSound)
-    val currentOnButtonStateChanged by rememberUpdatedState(onStylusButtonStateChanged)
     val currentOnStylusTouchStarted by rememberUpdatedState(onStylusTouchStarted)
 
     LaunchedEffect(sPenEnabled) {
@@ -203,10 +229,11 @@ fun Modifier.drawingStylusInput(
     }
 
     val canDrawStylusDirect = !isInteractive && sPenEnabled && directStylusDrawEnabled
-    val gestureActive = isInteractive || canDrawStylusDirect
+    val canCaptureStylusToText = !isInteractive && sPenEnabled && stylusToTextCaptureEnabled
+    val gestureActive = isInteractive || canDrawStylusDirect || canCaptureStylusToText
 
     val gestureModifier = if (gestureActive) {
-        Modifier.pointerInput(controller, isInteractive, canDrawStylusDirect) {
+        Modifier.pointerInput(controller, isInteractive, canDrawStylusDirect, canCaptureStylusToText) {
             awaitPointerEventScope {
                 while (true) {
                     val initialEvent = awaitPointerEvent(PointerEventPass.Initial)
@@ -217,8 +244,10 @@ fun Modifier.drawingStylusInput(
                         it.type == PointerType.Stylus || it.type == PointerType.Eraser
                     }
                     val allowTouchDraw = currentIsInteractive && !(currentSPenEnabled && currentPalmRejection)
+                    val stylusCanAct = stylusDown != null &&
+                        (currentIsInteractive || (currentSPenEnabled && (currentDirectStylusDraw || currentStylusToTextCapture)))
                     val down = when {
-                        stylusDown != null && (currentIsInteractive || (currentSPenEnabled && currentDirectStylusDraw)) -> stylusDown
+                        stylusCanAct -> stylusDown
                         allowTouchDraw -> newlyPressed.firstOrNull()
                         else -> null
                     } ?: continue
@@ -233,141 +262,196 @@ fun Modifier.drawingStylusInput(
                     val refH = (currentRefHeightPx ?: canvasH).coerceAtLeast(1f)
                     val maxNormY = (canvasH / refH).coerceAtLeast(1f)
 
+                    val holdOverride = if (isStylus && currentSPenEnabled && SPenHardwareEventBus.isButtonCurrentlyPressed) {
+                        resolveHoldOverrideTool(currentHoldAction)
+                    } else {
+                        null
+                    }
                     val strokeTool = when {
                         down.type == PointerType.Eraser -> PenToolType.ERASER
-                        else -> currentTempTool ?: currentTool
+                        else -> holdOverride ?: currentTempTool ?: currentTool
                     }
-                    val strokeWidth = if (strokeTool != currentTool) {
-                        strokeTool.defaultWidthDp
-                    } else {
-                        currentWidth
+                    val isRecognitionCapture = isStylus &&
+                        !currentIsInteractive &&
+                        currentSPenEnabled &&
+                        currentStylusToTextCapture &&
+                        strokeTool != PenToolType.ERASER
+
+                    val strokeWidth = when {
+                        isRecognitionCapture -> 2.4f
+                        strokeTool == currentTool -> currentWidth
+                        else -> currentToolWidths[strokeTool] ?: strokeTool.defaultWidthDp
                     }
-                    val hitRadiusNorm = ((strokeWidth.dp.toPx() * 0.65f) / minOf(canvasW, refH))
-                        .coerceIn(0.02f, 0.08f)
+                    val hitRadiusNorm = ((strokeWidth.dp.toPx() * 0.5f) / minOf(canvasW, refH))
+                        .coerceIn(0.01f, 0.08f)
 
                     fun mapPressure(raw: Float, stylus: Boolean): Float {
-                        if (!stylus || !currentPressureEnabled) return 1f
+                        if (!stylus || !currentPressureEnabled || isRecognitionCapture) return 1f
                         val scaled = 0.35f + raw.coerceIn(0f, 1.5f) * 1.05f * currentPressureSensitivity
                         return scaled.coerceIn(0.3f, 1.8f)
                     }
 
-                    controller.activeStrokeTool = strokeTool
-                    controller.activePoints.clear()
-                    controller.pendingErasedIds = emptySet()
-                    if (isStylus) {
-                        controller.isStylusTouching = true
-                        controller.isStylusHovering = false
-                        controller.hoverPosition = down.position
-                    }
+                    var collectedPoints: List<StrokePoint> = emptyList()
+                    var erasedIds: Set<Long> = emptySet()
 
-                    val firstPoint = StrokePoint(
-                        x = (down.position.x / canvasW).coerceIn(0f, 1f),
-                        y = (down.position.y / refH).coerceIn(0f, maxNormY),
-                        pressure = mapPressure(down.pressure, isStylus),
-                    )
-                    controller.activePoints.add(firstPoint)
-                    var lastSoundX = down.position.x
-                    var lastSoundY = down.position.y
-                    if (strokeTool != PenToolType.ERASER) {
-                        currentOnStrokeSound?.invoke(strokeTool, true)
-                    }
-
-                    if (strokeTool == PenToolType.ERASER && currentEraseWhole) {
-                        controller.pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
-                            eraserPoints = listOf(firstPoint),
-                            strokes = currentStrokes,
-                            hitRadiusNorm = hitRadiusNorm,
-                        )
-                        if (controller.pendingErasedIds.isNotEmpty()) {
-                            currentOnStrokeSound?.invoke(PenToolType.ERASER, true)
+                    try {
+                        controller.activeStrokeTool = if (isRecognitionCapture) PenToolType.PEN else strokeTool
+                        controller.activePoints.clear()
+                        controller.pendingErasedIds = emptySet()
+                        controller.hasActiveInk = strokeTool != PenToolType.ERASER
+                        if (isStylus) {
+                            controller.isStylusTouching = true
+                            controller.isStylusHovering = false
+                            controller.hoverPosition = down.position
                         }
-                    }
-                    down.consume()
-                    if (isStylus) {
-                        initialEvent.changes.forEach { other ->
-                            if (other.id != down.id && other.type == PointerType.Touch) {
-                                other.consume()
+
+                        var lastAddedPxX = down.position.x
+                        var lastAddedPxY = down.position.y
+                        val firstPoint = StrokePoint(
+                            x = (down.position.x / canvasW).coerceIn(0f, 1f),
+                            y = (down.position.y / refH).coerceIn(0f, maxNormY),
+                            pressure = mapPressure(down.pressure, isStylus),
+                        )
+                        controller.activePoints.add(firstPoint)
+                        var lastSoundX = down.position.x
+                        var lastSoundY = down.position.y
+                        if (strokeTool != PenToolType.ERASER && !isRecognitionCapture) {
+                            currentOnStrokeSound?.invoke(strokeTool, true)
+                        }
+
+                        if (strokeTool == PenToolType.ERASER && currentEraseWhole) {
+                            controller.pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
+                                eraserPoints = listOf(firstPoint),
+                                strokes = currentStrokes,
+                                hitRadiusNorm = hitRadiusNorm,
+                            )
+                            if (controller.pendingErasedIds.isNotEmpty()) {
+                                currentOnStrokeSound?.invoke(PenToolType.ERASER, true)
                             }
                         }
-                    }
-
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        down.consume()
                         if (isStylus) {
-                            event.changes.forEach { other ->
+                            initialEvent.changes.forEach { other ->
                                 if (other.id != down.id && other.type == PointerType.Touch) {
                                     other.consume()
                                 }
                             }
                         }
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) {
-                            change.consume()
-                            break
-                        }
 
-                        val changeIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
-                        if (changeIsStylus) {
-                            controller.isStylusTouching = true
-                            controller.hoverPosition = change.position
-                        }
-                        val pressure = mapPressure(change.pressure, changeIsStylus)
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (isStylus) {
+                                event.changes.forEach { other ->
+                                    if (other.id != down.id && other.type == PointerType.Touch) {
+                                        other.consume()
+                                    }
+                                }
+                            }
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (event.type == PointerEventType.Exit) {
+                                    controller.isStylusHovering = false
+                                    controller.hoverPosition = null
+                                }
+                                change.consume()
+                                break
+                            }
 
-                        val historicalPoints = change.historical
-                        if (historicalPoints.isNotEmpty()) {
-                            historicalPoints.forEach { hist ->
-                                controller.activePoints.add(
+                            val changeIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+                            if (changeIsStylus) {
+                                controller.isStylusTouching = true
+                                controller.hoverPosition = change.position
+                            }
+                            val pressure = mapPressure(change.pressure, changeIsStylus)
+
+                            val batch = ArrayList<StrokePoint>(8)
+                            val historicalPoints = change.historical
+                            if (historicalPoints.isNotEmpty()) {
+                                historicalPoints.forEach { hist ->
+                                    val hdx = hist.position.x - lastAddedPxX
+                                    val hdy = hist.position.y - lastAddedPxY
+                                    if (hdx * hdx + hdy * hdy >= MIN_POINT_DIST_SQ_PX) {
+                                        lastAddedPxX = hist.position.x
+                                        lastAddedPxY = hist.position.y
+                                        batch.add(
+                                            StrokePoint(
+                                                x = (hist.position.x / canvasW).coerceIn(0f, 1f),
+                                                y = (hist.position.y / refH).coerceIn(0f, maxNormY),
+                                                pressure = pressure,
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+
+                            val pdx = change.position.x - lastAddedPxX
+                            val pdy = change.position.y - lastAddedPxY
+                            if (pdx * pdx + pdy * pdy >= MIN_POINT_DIST_SQ_PX || batch.isEmpty()) {
+                                lastAddedPxX = change.position.x
+                                lastAddedPxY = change.position.y
+                                batch.add(
                                     StrokePoint(
-                                        x = (hist.position.x / canvasW).coerceIn(0f, 1f),
-                                        y = (hist.position.y / refH).coerceIn(0f, maxNormY),
+                                        x = (change.position.x / canvasW).coerceIn(0f, 1f),
+                                        y = (change.position.y / refH).coerceIn(0f, maxNormY),
                                         pressure = pressure,
                                     ),
                                 )
                             }
-                        }
 
-                        val nextPoint = StrokePoint(
-                            x = (change.position.x / canvasW).coerceIn(0f, 1f),
-                            y = (change.position.y / refH).coerceIn(0f, maxNormY),
-                            pressure = pressure,
-                        )
-                        controller.activePoints.add(nextPoint)
+                            if (batch.isNotEmpty()) {
+                                controller.activePoints.addAll(batch)
+                            }
 
-                        val dx = change.position.x - lastSoundX
-                        val dy = change.position.y - lastSoundY
-                        val movedEnough = (dx * dx + dy * dy) > 196f
+                            val dx = change.position.x - lastSoundX
+                            val dy = change.position.y - lastSoundY
+                            val movedEnough = (dx * dx + dy * dy) > 196f
 
-                        if (strokeTool == PenToolType.ERASER && currentEraseWhole) {
-                            val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
-                                eraserPoints = listOf(nextPoint),
-                                strokes = currentStrokes,
-                                hitRadiusNorm = hitRadiusNorm,
-                            )
-                            if (newlyTouched.isNotEmpty()) {
-                                controller.pendingErasedIds = controller.pendingErasedIds + newlyTouched
+                            if (strokeTool == PenToolType.ERASER && currentEraseWhole && batch.isNotEmpty()) {
+                                val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
+                                    eraserPoints = batch,
+                                    strokes = currentStrokes,
+                                    hitRadiusNorm = hitRadiusNorm,
+                                )
+                                if (newlyTouched.isNotEmpty()) {
+                                    controller.pendingErasedIds = controller.pendingErasedIds + newlyTouched
+                                    lastSoundX = change.position.x
+                                    lastSoundY = change.position.y
+                                    currentOnStrokeSound?.invoke(PenToolType.ERASER, false)
+                                }
+                            } else if (movedEnough && !isRecognitionCapture) {
                                 lastSoundX = change.position.x
                                 lastSoundY = change.position.y
-                                currentOnStrokeSound?.invoke(PenToolType.ERASER, false)
+                                currentOnStrokeSound?.invoke(strokeTool, false)
                             }
-                        } else if (movedEnough) {
-                            lastSoundX = change.position.x
-                            lastSoundY = change.position.y
-                            currentOnStrokeSound?.invoke(strokeTool, false)
+                            change.consume()
                         }
-                        change.consume()
-                    }
 
-                    val collectedPoints = controller.activePoints.toList()
-                    val erasedIds = controller.pendingErasedIds
-                    controller.activePoints.clear()
-                    controller.pendingErasedIds = emptySet()
-                    if (isStylus) {
-                        controller.isStylusTouching = false
+                        collectedPoints = controller.activePoints.toList()
+                        erasedIds = controller.pendingErasedIds
+                    } finally {
+                        controller.hasActiveInk = false
+                        controller.activePoints.clear()
+                        controller.pendingErasedIds = emptySet()
+                        if (isStylus) {
+                            controller.isStylusTouching = false
+                        }
                     }
 
                     if (collectedPoints.isEmpty()) continue
 
                     when {
+                        isRecognitionCapture -> {
+                            val recStroke = DrawingStroke(
+                                id = System.nanoTime(),
+                                tool = PenToolType.PEN,
+                                colorArgb = 0xFF3949ABL,
+                                strokeWidthDp = 2.4f,
+                                alpha = 0.9f,
+                                points = collectedPoints,
+                            )
+                            controller.recognitionStrokes.add(recStroke)
+                            currentOnRecognitionStroke?.invoke(recStroke)
+                        }
                         strokeTool == PenToolType.ERASER && currentEraseWhole -> {
                             if (erasedIds.isNotEmpty()) {
                                 controller.optimisticErasedIds = controller.optimisticErasedIds + erasedIds
@@ -430,6 +514,8 @@ fun DrawingCanvasLayer(
     sPenEnabled: Boolean = false,
     hoverPreviewEnabled: Boolean = true,
     temporaryToolOverride: PenToolType? = null,
+    holdAction: SPenHoldAction = SPenHoldAction.TEMPORARY_ERASER,
+    toolWidths: Map<PenToolType, Float> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(strokes) {
@@ -438,16 +524,6 @@ fun DrawingCanvasLayer(
 
     val hiddenIds = controller.pendingErasedIds + controller.optimisticErasedIds
     val persistedIds = remember(strokes) { strokes.map { it.id }.toSet() }
-    val effectivePreviewTool = if (controller.isStylusTouching) {
-        controller.activeStrokeTool
-    } else {
-        temporaryToolOverride ?: activeTool
-    }
-    val effectivePreviewWidthDp = if (effectivePreviewTool == activeTool) {
-        activeStrokeWidthDp
-    } else {
-        effectivePreviewTool.defaultWidthDp
-    }
 
     Canvas(
         modifier = modifier
@@ -470,9 +546,13 @@ fun DrawingCanvasLayer(
             }
         }
 
+        controller.recognitionStrokes.forEach { recStroke ->
+            drawCachedStroke(recStroke, refH, controller)
+        }
+
         if (controller.activePoints.isNotEmpty() && !(controller.activeStrokeTool == PenToolType.ERASER && eraseWholeStroke)) {
             val liveWidth = if (controller.activeStrokeTool != activeTool) {
-                controller.activeStrokeTool.defaultWidthDp
+                toolWidths[controller.activeStrokeTool] ?: controller.activeStrokeTool.defaultWidthDp
             } else {
                 activeStrokeWidthDp
             }
@@ -491,12 +571,28 @@ fun DrawingCanvasLayer(
 
         val pointer = controller.hoverPosition
         if (sPenEnabled && pointer != null) {
+            val instantHoldTool = if (SPenHardwareEventBus.isButtonCurrentlyPressed) {
+                resolveHoldOverrideTool(holdAction)
+            } else {
+                null
+            }
+            val effectivePreviewTool = if (controller.isStylusTouching) {
+                controller.activeStrokeTool
+            } else {
+                instantHoldTool ?: temporaryToolOverride ?: activeTool
+            }
+            val effectivePreviewWidthDp = if (effectivePreviewTool == activeTool) {
+                activeStrokeWidthDp
+            } else {
+                toolWidths[effectivePreviewTool] ?: effectivePreviewTool.defaultWidthDp
+            }
+
             if (effectivePreviewTool == PenToolType.ERASER) {
                 val showEraserRing = controller.isStylusTouching ||
                     (hoverPreviewEnabled && controller.isStylusHovering)
                 if (showEraserRing) {
-                    val radiusPx = (effectivePreviewWidthDp.dp.toPx() * if (eraseWholeStroke) 0.65f else 0.5f)
-                        .coerceAtLeast(6.dp.toPx())
+                    val radiusPx = (effectivePreviewWidthDp.dp.toPx() * 0.5f)
+                        .coerceAtLeast(3.dp.toPx())
                     drawCircle(
                         color = Color.Gray.copy(alpha = 0.14f),
                         radius = radiusPx,
