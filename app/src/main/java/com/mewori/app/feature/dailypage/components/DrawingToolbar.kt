@@ -43,9 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
+import com.mewori.app.core.spen.SPenHoverTooltip
+import com.mewori.app.core.spen.describePenColor
 import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PenToolType
 import com.mewori.app.domain.model.SPenWritingMode
@@ -78,6 +81,7 @@ fun DrawingToolbar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
+    val context = LocalContext.current
     var editingColorSlotIndex by remember { mutableStateOf<Int?>(null) }
 
     val chipColors = FilterChipDefaults.filterChipColors(
@@ -131,19 +135,23 @@ fun DrawingToolbar(
                 }
 
                 Row {
-                    IconButton(onClick = onUndo, enabled = canUndo) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Undo,
-                            contentDescription = stringResource(id = R.string.cd_undo),
-                            tint = if (canUndo) colors.inkPrimary else colors.inkMuted.copy(alpha = 0.4f),
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_undo)) {
+                        IconButton(onClick = onUndo, enabled = canUndo) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Undo,
+                                contentDescription = stringResource(id = R.string.cd_undo),
+                                tint = if (canUndo) colors.inkPrimary else colors.inkMuted.copy(alpha = 0.4f),
+                            )
+                        }
                     }
-                    IconButton(onClick = onRedo, enabled = canRedo) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.Redo,
-                            contentDescription = stringResource(id = R.string.cd_redo),
-                            tint = if (canRedo) colors.inkPrimary else colors.inkMuted.copy(alpha = 0.4f),
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_redo)) {
+                        IconButton(onClick = onRedo, enabled = canRedo) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Redo,
+                                contentDescription = stringResource(id = R.string.cd_redo),
+                                tint = if (canRedo) colors.inkPrimary else colors.inkMuted.copy(alpha = 0.4f),
+                            )
+                        }
                     }
                 }
             }
@@ -181,32 +189,39 @@ fun DrawingToolbar(
                 ) {
                     paletteColors.forEachIndexed { index, argb ->
                         val isSelected = activeColorArgb == argb
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(if (isSelected) 30.dp else 26.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb))
-                                .border(
-                                    width = if (isSelected) 2.5.dp else 1.dp,
-                                    color = if (isSelected) colors.inkPrimary else colors.paperLine,
-                                    shape = CircleShape,
-                                )
-                                .clickable {
-                                    if (isSelected && onCustomizeColor != null) {
-                                        editingColorSlotIndex = index
-                                    } else {
-                                        onSelectColor(argb)
-                                    }
-                                },
-                        ) {
-                            if (isSelected && onCustomizeColor != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.85f)),
-                                )
+                        val colorTooltip = describePenColor(
+                            context = context,
+                            argb = argb,
+                            isSelectedForCustomize = isSelected && onCustomizeColor != null,
+                        )
+                        SPenHoverTooltip(tooltipText = colorTooltip) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(if (isSelected) 30.dp else 26.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(argb))
+                                    .border(
+                                        width = if (isSelected) 2.5.dp else 1.dp,
+                                        color = if (isSelected) colors.inkPrimary else colors.paperLine,
+                                        shape = CircleShape,
+                                    )
+                                    .clickable {
+                                        if (isSelected && onCustomizeColor != null) {
+                                            editingColorSlotIndex = index
+                                        } else {
+                                            onSelectColor(argb)
+                                        }
+                                    },
+                            ) {
+                                if (isSelected && onCustomizeColor != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.85f)),
+                                    )
+                                }
                             }
                         }
                     }

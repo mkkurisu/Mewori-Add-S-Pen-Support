@@ -1,6 +1,7 @@
 package com.mewori.app.feature.search
 
 import android.graphics.Bitmap
+import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.spen.LocalSPenEnabled
+import com.mewori.app.core.spen.StylusEditableTextField
 import com.mewori.app.core.util.LocalBitmapCache
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import java.time.LocalDate
@@ -117,40 +120,86 @@ fun SearchScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedTextField(
-                value = uiState.query,
-                onValueChange = viewModel::onQueryChange,
-                placeholder = { Text(text = stringResource(id = R.string.search_hint)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null,
-                        tint = colors.sakuraDeep,
-                    )
-                },
-                trailingIcon = if (uiState.query.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(id = R.string.action_close),
-                                tint = colors.inkMuted,
-                            )
+            if (LocalSPenEnabled.current) {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = colors.paperSurface,
+                    border = BorderStroke(1.dp, colors.paperLine),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = colors.sakuraDeep,
+                        )
+                        StylusEditableTextField(
+                            value = uiState.query,
+                            onValueChange = viewModel::onQueryChange,
+                            hint = stringResource(id = R.string.search_hint),
+                            textColor = colors.inkPrimary,
+                            hintColor = colors.inkMuted,
+                            textSizeSp = 15f,
+                            singleLine = true,
+                            imeAction = EditorInfo.IME_ACTION_SEARCH,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (uiState.query.isNotEmpty()) {
+                            IconButton(
+                                onClick = { viewModel.onQueryChange("") },
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(id = R.string.action_close),
+                                    tint = colors.inkMuted,
+                                )
+                            }
                         }
                     }
-                } else {
-                    null
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.sakuraDeep,
-                    unfocusedBorderColor = colors.paperLine,
-                    focusedContainerColor = colors.paperSurface,
-                    unfocusedContainerColor = colors.paperSurface,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                }
+            } else {
+                OutlinedTextField(
+                    value = uiState.query,
+                    onValueChange = viewModel::onQueryChange,
+                    placeholder = { Text(text = stringResource(id = R.string.search_hint)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = null,
+                            tint = colors.sakuraDeep,
+                        )
+                    },
+                    trailingIcon = if (uiState.query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(id = R.string.action_close),
+                                    tint = colors.inkMuted,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.sakuraDeep,
+                        unfocusedBorderColor = colors.paperLine,
+                        focusedContainerColor = colors.paperSurface,
+                        unfocusedContainerColor = colors.paperSurface,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

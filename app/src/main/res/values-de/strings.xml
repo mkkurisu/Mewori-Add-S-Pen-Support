@@ -606,4 +606,40 @@
     <string name="spen_toolbar_to_text">S-Pen zu Text</string>
     <string name="spen_toolbar_stylus_only">Nur Stift</string>
     <string name="spen_toolbar_pressure">Druck</string>
+
+    <string name="spen_section_diagnostic">Live-S-Pen-Hardwaretest</string>
+    <string name="spen_diagnostic_desc">Bewege den S-Pen über den Bildschirm oder tippe darauf und drücke die Seitentaste, um die Erkennung zu testen.</string>
+    <string name="spen_diagnostic_status_line">Stift: %1$s · Taste: %2$s · Druck: %3$d%%</string>
+    <string name="spen_diagnostic_last_gesture">Letzte erkannte Tastengeste: %1$s</string>
+    <string name="spen_diag_touching">Berührt</string>
+    <string name="spen_diag_hovering">Schwebt</string>
+    <string name="spen_diag_away">Entfernt</string>
+    <string name="spen_diag_pressed">Gedrückt</string>
+    <string name="spen_diag_released">Losgelassen</string>
+    <string name="spen_diag_gesture_hold_active">Gedrückt gehalten…</string>
+    <string name="spen_diag_gesture_hold_end">Halten beendet</string>
+    <string name="spen_diag_gesture_single">Einzelklick</string>
+    <string name="spen_diag_gesture_double">Doppelklick</string>
+
+    <string name="spen_hover_tap_customize">Erneut tippen für Spektrum</string>
+    <string name="pen_color_cat_black">Katzenschwarz</string>
+    <string name="pen_color_espresso">Espresso-Tinte</string>
+    <string name="pen_color_sakura_deep">Tiefes Sakura</string>
+    <string name="pen_color_pastel_pink">Pastellrosa</string>
+    <string name="pen_color_coral">Korallenrosa</string>
+    <string name="pen_color_sun_yellow">Sonnengelb</string>
+    <string name="pen_color_pastel_mint">Pastellminze</string>
+    <string name="pen_color_pastel_lavender">Pastelllavendel</string>
+    <string name="pen_color_pastel_sky">Pastellhimmelblau</string>
+    <string name="color_family_black">Schwarz</string>
+    <string name="color_family_white">Weiß</string>
+    <string name="color_family_gray">Grau</string>
+    <string name="color_family_red">Rot</string>
+    <string name="color_family_orange">Orange</string>
+    <string name="color_family_yellow">Gelb</string>
+    <string name="color_family_green">Grün</string>
+    <string name="color_family_cyan">Cyan</string>
+    <string name="color_family_blue">Blau</string>
+    <string name="color_family_purple">Lila</string>
+    <string name="color_family_pink">Rosa</string>
 </resources>

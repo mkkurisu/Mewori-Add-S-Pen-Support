@@ -41,11 +41,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.R
+import com.mewori.app.core.spen.SPenHardwareEventBus
+import com.mewori.app.core.spen.SPenHoverTooltip
+import com.mewori.app.core.spen.describePenColor
+import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
 import com.mewori.app.domain.model.SPenHoldAction
 import com.mewori.app.domain.model.SPenPressAction
 import com.mewori.app.domain.model.SPenWritingMode
@@ -62,9 +67,20 @@ fun SPenSettingsScreen(
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val sPen = prefs.sPenSettings
+    val telemetry by SPenHardwareEventBus.telemetry.collectAsStateWithLifecycle()
     val colors = MeworiThemeTokens.colors
+    val context = LocalContext.current
 
     var editingColorIndex by remember { mutableStateOf<Int?>(null) }
+    var lastDetectedGesture by remember { mutableStateOf("-") }
+
+    rememberSPenButtonGestureDetector(
+        enabled = sPen.enabled,
+        onHoldStart = { lastDetectedGesture = "HOLD_START" },
+        onHoldEnd = { lastDetectedGesture = "HOLD_END" },
+        onSinglePress = { lastDetectedGesture = "SINGLE_PRESS" },
+        onDoublePress = { lastDetectedGesture = "DOUBLE_PRESS" },
+    )
 
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = colors.sakuraSoft,
@@ -289,14 +305,22 @@ fun SPenSettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         sPen.customPenColors.forEachIndexed { index, argb ->
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(argb))
-                                    .border(1.5.dp, colors.inkPrimary.copy(alpha = 0.55f), CircleShape)
-                                    .clickable { editingColorIndex = index },
-                            )
+                            SPenHoverTooltip(
+                                tooltipText = describePenColor(
+                                    context = context,
+                                    argb = argb,
+                                    isSelectedForCustomize = true,
+                                ),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(argb))
+                                        .border(1.5.dp, colors.inkPrimary.copy(alpha = 0.55f), CircleShape)
+                                        .clickable { editingColorIndex = index },
+                                )
+                            }
                         }
                     }
                     Row(
@@ -310,6 +334,51 @@ fun SPenSettingsScreen(
                             )
                         }
                     }
+                }
+
+                SettingsSectionCard(title = stringResource(id = R.string.spen_section_diagnostic)) {
+                    Text(
+                        text = stringResource(id = R.string.spen_diagnostic_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSecondary,
+                    )
+                    val gestureText = when (lastDetectedGesture) {
+                        "HOLD_START" -> stringResource(id = R.string.spen_diag_gesture_hold_active)
+                        "HOLD_END" -> stringResource(id = R.string.spen_diag_gesture_hold_end)
+                        "SINGLE_PRESS" -> stringResource(id = R.string.spen_diag_gesture_single)
+                        "DOUBLE_PRESS" -> stringResource(id = R.string.spen_diag_gesture_double)
+                        else -> "-"
+                    }
+                    Text(
+                        text = stringResource(
+                            id = R.string.spen_diagnostic_status_line,
+                            if (telemetry.stylusTouching) {
+                                stringResource(id = R.string.spen_diag_touching)
+                            } else if (telemetry.stylusNear) {
+                                stringResource(id = R.string.spen_diag_hovering)
+                            } else {
+                                stringResource(id = R.string.spen_diag_away)
+                            },
+                            if (telemetry.buttonPressed) {
+                                stringResource(id = R.string.spen_diag_pressed)
+                            } else {
+                                stringResource(id = R.string.spen_diag_released)
+                            },
+                            (telemetry.pressure * 100f).roundToInt(),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.inkPrimary,
+                    )
+                    Text(
+                        text = stringResource(id = R.string.spen_diagnostic_last_gesture, gestureText),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.sakuraDeep,
+                    )
+                    Text(
+                        text = telemetry.lastRawEvent,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.inkMuted,
+                    )
                 }
             }
         }

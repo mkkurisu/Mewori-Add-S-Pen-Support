@@ -606,4 +606,40 @@
     <string name="spen_toolbar_to_text">S-Pen to Text</string>
     <string name="spen_toolbar_stylus_only">Stylus Only</string>
     <string name="spen_toolbar_pressure">Pressure</string>
+
+    <string name="spen_section_diagnostic">Live S-Pen Hardware Test</string>
+    <string name="spen_diagnostic_desc">Hover or touch this screen and press the S-Pen side button to verify hardware events in real time.</string>
+    <string name="spen_diagnostic_status_line">Stylus: %1$s · Button: %2$s · Pressure: %3$d%%</string>
+    <string name="spen_diagnostic_last_gesture">Last detected button gesture: %1$s</string>
+    <string name="spen_diag_touching">Touching</string>
+    <string name="spen_diag_hovering">Hovering</string>
+    <string name="spen_diag_away">Away</string>
+    <string name="spen_diag_pressed">Pressed</string>
+    <string name="spen_diag_released">Released</string>
+    <string name="spen_diag_gesture_hold_active">Holding…</string>
+    <string name="spen_diag_gesture_hold_end">Hold Released</string>
+    <string name="spen_diag_gesture_single">Single Press</string>
+    <string name="spen_diag_gesture_double">Double Press</string>
+
+    <string name="spen_hover_tap_customize">Tap again for spectrum</string>
+    <string name="pen_color_cat_black">Cat Black</string>
+    <string name="pen_color_espresso">Espresso Ink</string>
+    <string name="pen_color_sakura_deep">Deep Sakura</string>
+    <string name="pen_color_pastel_pink">Pastel Pink</string>
+    <string name="pen_color_coral">Coral Pink</string>
+    <string name="pen_color_sun_yellow">Sun Yellow</string>
+    <string name="pen_color_pastel_mint">Pastel Mint</string>
+    <string name="pen_color_pastel_lavender">Pastel Lavender</string>
+    <string name="pen_color_pastel_sky">Pastel Sky Blue</string>
+    <string name="color_family_black">Black</string>
+    <string name="color_family_white">White</string>
+    <string name="color_family_gray">Gray</string>
+    <string name="color_family_red">Red</string>
+    <string name="color_family_orange">Orange</string>
+    <string name="color_family_yellow">Yellow</string>
+    <string name="color_family_green">Green</string>
+    <string name="color_family_cyan">Cyan</string>
+    <string name="color_family_blue">Blue</string>
+    <string name="color_family_purple">Purple</string>
+    <string name="color_family_pink">Pink</string>
 </resources>

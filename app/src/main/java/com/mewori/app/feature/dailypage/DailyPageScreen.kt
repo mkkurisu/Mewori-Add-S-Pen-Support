@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -86,6 +87,8 @@ import com.mewori.app.core.media.VoiceNotePlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
+import com.mewori.app.core.spen.ConfigureAutoHandwriting
+import com.mewori.app.core.spen.SPenHoverTooltip
 import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
 import com.mewori.app.core.spen.sPenKeyEventHandler
 import com.mewori.app.core.util.AssetFontLoader
@@ -448,6 +451,10 @@ fun DailyPageScreen(
     val sPenEnabled = sPenSettings.enabled
     val allowFingerNavigation = (!isDrawMode || (sPenEnabled && uiState.effectivePalmRejection)) && !hasSelectedSticker
 
+    ConfigureAutoHandwriting(
+        enabled = !isDrawMode && (!sPenEnabled || uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT),
+    )
+
     val sPenButtonDetector = rememberSPenButtonGestureDetector(
         enabled = sPenEnabled,
         onHoldStart = viewModel::onSPenHoldStart,
@@ -486,35 +493,43 @@ fun DailyPageScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_back),
-                            tint = colors.inkPrimary,
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_back)) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(id = R.string.cd_back),
+                                tint = colors.inkPrimary,
+                            )
+                        }
                     }
                 },
                 actions = {
-                    IconButton(onClick = viewModel::onOpenNewSpecialDayEditor) {
-                        Icon(
-                            imageVector = Icons.Outlined.StarOutline,
-                            contentDescription = stringResource(id = R.string.cd_add_special_day),
-                            tint = colors.sakuraDeep,
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_add_special_day)) {
+                        IconButton(onClick = viewModel::onOpenNewSpecialDayEditor) {
+                            Icon(
+                                imageVector = Icons.Outlined.StarOutline,
+                                contentDescription = stringResource(id = R.string.cd_add_special_day),
+                                tint = colors.sakuraDeep,
+                            )
+                        }
                     }
-                    IconButton(onClick = { showStickerSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.EmojiEmotions,
-                            contentDescription = stringResource(id = R.string.cd_stickers),
-                            tint = colors.inkPrimary,
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_stickers)) {
+                        IconButton(onClick = { showStickerSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.EmojiEmotions,
+                                contentDescription = stringResource(id = R.string.cd_stickers),
+                                tint = colors.inkPrimary,
+                            )
+                        }
                     }
-                    IconButton(onClick = { showStyleSheet = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = stringResource(id = R.string.cd_page_style),
-                            tint = colors.inkPrimary,
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_page_style)) {
+                        IconButton(onClick = { showStyleSheet = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Palette,
+                                contentDescription = stringResource(id = R.string.cd_page_style),
+                                tint = colors.inkPrimary,
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -524,16 +539,18 @@ fun DailyPageScreen(
         },
         floatingActionButton = {
             if (!isDrawMode && uiState.activePageSlot == 0 && !hasSelectedSticker) {
-                FloatingActionButton(
-                    onClick = viewModel::onOpenNewTaskEditor,
-                    containerColor = colors.sakuraDeep,
-                    contentColor = colors.paperElevated,
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(id = R.string.cd_add_task),
-                    )
+                SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_add_task)) {
+                    FloatingActionButton(
+                        onClick = viewModel::onOpenNewTaskEditor,
+                        containerColor = colors.sakuraDeep,
+                        contentColor = colors.paperElevated,
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(id = R.string.cd_add_task),
+                        )
+                    }
                 }
             }
         },
@@ -584,25 +601,29 @@ fun DailyPageScreen(
                     ),
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = viewModel::onPreviousDay,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        contentDescription = stringResource(id = R.string.cd_previous_day),
-                        tint = colors.inkPrimary,
-                    )
+                SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_previous_day)) {
+                    IconButton(
+                        onClick = viewModel::onPreviousDay,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = stringResource(id = R.string.cd_previous_day),
+                            tint = colors.inkPrimary,
+                        )
+                    }
                 }
-                IconButton(
-                    onClick = viewModel::onNextDay,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = stringResource(id = R.string.cd_next_day),
-                        tint = colors.inkPrimary,
-                    )
+                SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_next_day)) {
+                    IconButton(
+                        onClick = viewModel::onNextDay,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = stringResource(id = R.string.cd_next_day),
+                            tint = colors.inkPrimary,
+                        )
+                    }
                 }
             }
 
@@ -633,16 +654,18 @@ fun DailyPageScreen(
 
                 var showDeleteExtraPageDialog by remember { mutableStateOf(false) }
                 if (uiState.activePageSlot > 0) {
-                    IconButton(
-                        onClick = { showDeleteExtraPageDialog = true },
-                        modifier = Modifier.size(32.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(id = R.string.cd_delete_page),
-                            tint = colors.inkMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
+                    SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_delete_page)) {
+                        IconButton(
+                            onClick = { showDeleteExtraPageDialog = true },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DeleteOutline,
+                                contentDescription = stringResource(id = R.string.cd_delete_page),
+                                tint = colors.inkMuted,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
                 if (showDeleteExtraPageDialog) {
@@ -687,16 +710,18 @@ fun DailyPageScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = viewModel::onAddExtraPage,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
-                        contentDescription = stringResource(id = R.string.cd_add_page),
-                        tint = colors.sakuraDeep,
-                        modifier = Modifier.size(20.dp),
-                    )
+                SPenHoverTooltip(tooltipText = stringResource(id = R.string.cd_add_page)) {
+                    IconButton(
+                        onClick = viewModel::onAddExtraPage,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.NoteAdd,
+                            contentDescription = stringResource(id = R.string.cd_add_page),
+                            tint = colors.sakuraDeep,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 
@@ -1164,7 +1189,7 @@ private fun ScrollablePageCanvasBox(
     onStrokeSound: (PenToolType, Boolean) -> Unit,
     onStylusButtonStateChanged: (Boolean, Boolean) -> Unit,
     onStylusTouchStarted: () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.(hasHandwritingStrokes: Boolean, handwritingMinPaperHeight: Dp) -> Unit,
 ) {
     val scrollState = rememberScrollState()
     val density = LocalDensity.current
@@ -1176,6 +1201,39 @@ private fun ScrollablePageCanvasBox(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val viewportMinHeight = maxHeight
         val refHeightPx = with(density) { viewportMinHeight.toPx() }
+        val maxStrokeNormY = remember(
+            pageStrokes,
+            drawingController.activePoints.size,
+            drawingController.activeStrokeTool,
+        ) {
+            var maxY = 0f
+            for (stroke in pageStrokes) {
+                if (stroke.tool == PenToolType.ERASER) continue
+                for (pt in stroke.points) {
+                    if (pt.y > maxY) maxY = pt.y
+                }
+            }
+            if (drawingController.activeStrokeTool != PenToolType.ERASER) {
+                for (pt in drawingController.activePoints) {
+                    if (pt.y > maxY) maxY = pt.y
+                }
+            }
+            maxY
+        }
+        val hasHandwritingStrokes = remember(
+            pageStrokes,
+            drawingController.activePoints.size,
+            drawingController.activeStrokeTool,
+        ) {
+            pageStrokes.any { it.tool != PenToolType.ERASER && it.points.isNotEmpty() } ||
+                (drawingController.activePoints.isNotEmpty() && drawingController.activeStrokeTool != PenToolType.ERASER)
+        }
+        val handwritingMinPaperHeight = if (maxStrokeNormY > 0f && refHeightPx > 0f) {
+            with(density) { (maxStrokeNormY * refHeightPx).toDp() } + 220.dp
+        } else {
+            0.dp
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1218,8 +1276,9 @@ private fun ScrollablePageCanvasBox(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = viewportMinHeight)
                         .padding(bottom = 180.dp),
-                    content = content,
-                )
+                ) {
+                    content(hasHandwritingStrokes, handwritingMinPaperHeight)
+                }
 
                 AnimatedVisibility(
                     visible = pageStickers.isNotEmpty() && !isImeVisible,
@@ -1320,7 +1379,7 @@ private fun MainDailyPageContent(
         onStrokeSound = onStrokeSound,
         onStylusButtonStateChanged = onStylusButtonStateChanged,
         onStylusTouchStarted = onStylusTouchStarted,
-    ) {
+    ) { hasHandwritingStrokes, handwritingMinPaperHeight ->
         uiState.specialDays.forEach { specialDay ->
             SpecialDayCountdownCard(
                 specialDay = specialDay,
@@ -1399,7 +1458,11 @@ private fun MainDailyPageContent(
             enabled = !isDrawMode,
             linkPreviewsEnabled = uiState.linkPreviewsEnabled,
             template = uiState.pageTemplate,
-            minPaperHeight = 360.dp,
+            minPaperHeight = maxOf(360.dp, handwritingMinPaperHeight),
+            fontAssetName = uiState.page.fontAssetName,
+            useNativeStylusToText = uiState.sPenSettings.enabled &&
+                uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT,
+            hasHandwritingStrokes = hasHandwritingStrokes,
             onPersistText = onNoteTextChange,
         )
     }
@@ -1458,7 +1521,7 @@ private fun ExtraDailyPageContent(
         onStrokeSound = onStrokeSound,
         onStylusButtonStateChanged = onStylusButtonStateChanged,
         onStylusTouchStarted = onStylusTouchStarted,
-    ) {
+    ) { hasHandwritingStrokes, handwritingMinPaperHeight ->
         MediaAttachmentsSection(
             attachments = pageMedia,
             onPickPhoto = onPickNotePhoto,
@@ -1482,7 +1545,11 @@ private fun ExtraDailyPageContent(
             enabled = !isDrawMode,
             linkPreviewsEnabled = linkPreviewsEnabled,
             template = pageTemplate,
-            minPaperHeight = 520.dp,
+            minPaperHeight = maxOf(520.dp, handwritingMinPaperHeight),
+            fontAssetName = uiState.page.fontAssetName,
+            useNativeStylusToText = uiState.sPenSettings.enabled &&
+                uiState.effectiveSPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT,
+            hasHandwritingStrokes = hasHandwritingStrokes,
             onPersistText = onNoteTextChange,
         )
     }

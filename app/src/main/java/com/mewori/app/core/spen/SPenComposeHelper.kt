@@ -3,6 +3,7 @@ package com.mewori.app.core.spen
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +36,16 @@ fun rememberSPenButtonGestureDetector(
             onSinglePress = { if (currentEnabled) currentSinglePress() },
             onDoublePress = { if (currentEnabled) currentDoublePress() },
         )
+    }
+
+    LaunchedEffect(detector, enabled) {
+        if (!enabled) return@LaunchedEffect
+        SPenHardwareEventBus.buttonSignals.collect { signal ->
+            detector.onButtonStateChanged(
+                isPressed = signal.isPressed,
+                isStylusTouching = signal.isTouching,
+            )
+        }
     }
 
     DisposableEffect(detector, enabled) {

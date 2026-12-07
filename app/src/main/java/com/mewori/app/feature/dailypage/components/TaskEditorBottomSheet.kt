@@ -1,5 +1,6 @@
 package com.mewori.app.feature.dailypage.components
 
+import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mewori.app.R
+import com.mewori.app.core.spen.LocalSPenEnabled
+import com.mewori.app.core.spen.StylusEditableTextField
 import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.feature.dailypage.TaskEditorState
@@ -204,54 +207,119 @@ fun TaskEditorBottomSheet(
                 }
             }
 
-            OutlinedTextField(
-                value = state.title,
-                onValueChange = onTitleChange,
-                label = {
-                    Text(
-                        text = stringResource(
-                            id = if (state.itemType == PlanItemType.REMINDER) {
-                                R.string.plan_type_reminder
-                            } else {
-                                R.string.task_editor_title_label
-                            },
-                        ),
-                    )
-                },
-                placeholder = { Text(text = stringResource(id = R.string.task_editor_title_hint)) },
-                isError = state.titleError,
-                supportingText = if (state.titleError) {
-                    { Text(text = stringResource(id = R.string.task_editor_title_error)) }
+            val titleLabel = stringResource(
+                id = if (state.itemType == PlanItemType.REMINDER) {
+                    R.string.plan_type_reminder
                 } else {
-                    null
+                    R.string.task_editor_title_label
                 },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.sakuraDeep,
-                    unfocusedBorderColor = colors.paperLine,
-                    focusedContainerColor = colors.paperElevated,
-                    unfocusedContainerColor = colors.paperElevated,
-                ),
             )
+            if (LocalSPenEnabled.current) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = titleLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (state.titleError) colors.alarmCoral else colors.inkSecondary,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = colors.paperElevated,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (state.titleError) colors.alarmCoral else colors.paperLine,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        StylusEditableTextField(
+                            value = state.title,
+                            onValueChange = onTitleChange,
+                            hint = stringResource(id = R.string.task_editor_title_hint),
+                            textColor = colors.inkPrimary,
+                            hintColor = colors.inkMuted,
+                            textSizeSp = 15f,
+                            singleLine = true,
+                            imeAction = EditorInfo.IME_ACTION_DONE,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                    if (state.titleError) {
+                        Text(
+                            text = stringResource(id = R.string.task_editor_title_error),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.alarmCoral,
+                        )
+                    }
+                }
 
-            OutlinedTextField(
-                value = state.notes,
-                onValueChange = onNotesChange,
-                label = { Text(text = stringResource(id = R.string.task_editor_notes_label)) },
-                placeholder = { Text(text = stringResource(id = R.string.task_editor_notes_hint)) },
-                minLines = 2,
-                maxLines = 4,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = colors.sakuraDeep,
-                    unfocusedBorderColor = colors.paperLine,
-                    focusedContainerColor = colors.paperElevated,
-                    unfocusedContainerColor = colors.paperElevated,
-                ),
-            )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(id = R.string.task_editor_notes_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.inkSecondary,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = colors.paperElevated,
+                        border = BorderStroke(1.dp, colors.paperLine),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        StylusEditableTextField(
+                            value = state.notes,
+                            onValueChange = onNotesChange,
+                            hint = stringResource(id = R.string.task_editor_notes_hint),
+                            textColor = colors.inkPrimary,
+                            hintColor = colors.inkMuted,
+                            textSizeSp = 15f,
+                            singleLine = false,
+                            minHeight = 64.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+            } else {
+                OutlinedTextField(
+                    value = state.title,
+                    onValueChange = onTitleChange,
+                    label = { Text(text = titleLabel) },
+                    placeholder = { Text(text = stringResource(id = R.string.task_editor_title_hint)) },
+                    isError = state.titleError,
+                    supportingText = if (state.titleError) {
+                        { Text(text = stringResource(id = R.string.task_editor_title_error)) }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.sakuraDeep,
+                        unfocusedBorderColor = colors.paperLine,
+                        focusedContainerColor = colors.paperElevated,
+                        unfocusedContainerColor = colors.paperElevated,
+                    ),
+                )
+
+                OutlinedTextField(
+                    value = state.notes,
+                    onValueChange = onNotesChange,
+                    label = { Text(text = stringResource(id = R.string.task_editor_notes_label)) },
+                    placeholder = { Text(text = stringResource(id = R.string.task_editor_notes_hint)) },
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.sakuraDeep,
+                        unfocusedBorderColor = colors.paperLine,
+                        focusedContainerColor = colors.paperElevated,
+                        unfocusedContainerColor = colors.paperElevated,
+                    ),
+                )
+            }
 
             ReminderColorPickerRow(
                 selectedColorArgb = state.colorArgb,

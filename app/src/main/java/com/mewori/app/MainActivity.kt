@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -25,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mewori.app.core.navigation.MeworiNavHost
+import com.mewori.app.core.spen.LocalSPenEnabled
+import com.mewori.app.core.spen.SPenHardwareEventBus
 import com.mewori.app.core.util.AppLocaleManager
 import com.mewori.app.core.util.AppLockHelper
 import com.mewori.app.core.util.ThemePrefsCache
@@ -65,6 +70,21 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         isUnlocked = false
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        SPenHardwareEventBus.onMotionEvent(ev)
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        SPenHardwareEventBus.onMotionEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        SPenHardwareEventBus.onKeyEvent(event)
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -146,21 +166,23 @@ class MainActivity : ComponentActivity() {
                 colorTheme = prefs.colorTheme,
                 paperToneMode = prefs.paperToneMode,
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    MeworiNavHost(
-                        pendingWidgetDestination = pendingWidgetDestination,
-                        onConsumeWidgetDestination = { pendingWidgetDestination = null },
-                    )
-                    if (needsLock) {
-                        AppLockOverlay(
-                            onUnlockClick = {
-                                AppLockHelper.authenticate(
-                                    context = this@MainActivity,
-                                    onSuccess = { isUnlocked = true },
-                                    onFailure = {},
-                                )
-                            },
+                CompositionLocalProvider(LocalSPenEnabled provides prefs.sPenSettings.enabled) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        MeworiNavHost(
+                            pendingWidgetDestination = pendingWidgetDestination,
+                            onConsumeWidgetDestination = { pendingWidgetDestination = null },
                         )
+                        if (needsLock) {
+                            AppLockOverlay(
+                                onUnlockClick = {
+                                    AppLockHelper.authenticate(
+                                        context = this@MainActivity,
+                                        onSuccess = { isUnlocked = true },
+                                        onFailure = {},
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }

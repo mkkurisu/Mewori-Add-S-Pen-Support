@@ -27,8 +27,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.mewori.app.core.util.StrokeHitTest
@@ -57,6 +55,7 @@ class DrawingCanvasController internal constructor() {
 
     internal var hoverPosition by mutableStateOf<Offset?>(null)
     internal var isStylusHovering by mutableStateOf(false)
+    internal var isStylusTouching by mutableStateOf(false)
 
     internal fun reconcilePersisted(strokes: List<DrawingStroke>) {
         val persistedIds = strokes.map { it.id }.toSet()
@@ -75,6 +74,7 @@ class DrawingCanvasController internal constructor() {
     internal fun clearHover() {
         hoverPosition = null
         isStylusHovering = false
+        isStylusTouching = false
     }
 
     internal fun drawCachedStrokeInto(
@@ -160,7 +160,6 @@ fun Modifier.drawingStylusInput(
 
     val hoverModifier = if (sPenEnabled) {
         Modifier.pointerInput(controller, true) {
-            var lastButtonPressed = false
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -173,27 +172,27 @@ fun Modifier.drawingStylusInput(
                             PointerEventType.Move,
                             -> {
                                 controller.hoverPosition = stylusChange.position
+                                controller.isStylusTouching = stylusChange.pressed
                                 controller.isStylusHovering = !stylusChange.pressed
                             }
                             PointerEventType.Press -> {
                                 controller.hoverPosition = stylusChange.position
+                                controller.isStylusTouching = true
                                 controller.isStylusHovering = false
                             }
                             PointerEventType.Release -> {
                                 controller.hoverPosition = stylusChange.position
+                                controller.isStylusTouching = false
                                 controller.isStylusHovering = true
                             }
-                            PointerEventType.Exit -> controller.clearHover()
+                            PointerEventType.Exit -> {
+                                controller.isStylusHovering = false
+                                if (!controller.isStylusTouching) {
+                                    controller.hoverPosition = null
+                                }
+                            }
                         }
-
-                        val buttonPressed = event.buttons.isSecondaryPressed ||
-                            event.buttons.isTertiaryPressed ||
-                            stylusChange.type == PointerType.Eraser
-                        if (buttonPressed != lastButtonPressed) {
-                            lastButtonPressed = buttonPressed
-                            currentOnButtonStateChanged?.invoke(buttonPressed, stylusChange.pressed)
-                        }
-                    } else if (event.type == PointerEventType.Exit) {
+                    } else if (event.type == PointerEventType.Exit && !controller.isStylusTouching) {
                         controller.clearHover()
                     }
                 }
@@ -255,6 +254,11 @@ fun Modifier.drawingStylusInput(
                     controller.activeStrokeTool = strokeTool
                     controller.activePoints.clear()
                     controller.pendingErasedIds = emptySet()
+                    if (isStylus) {
+                        controller.isStylusTouching = true
+                        controller.isStylusHovering = false
+                        controller.hoverPosition = down.position
+                    }
 
                     val firstPoint = StrokePoint(
                         x = (down.position.x / canvasW).coerceIn(0f, 1f),
@@ -303,6 +307,10 @@ fun Modifier.drawingStylusInput(
                         }
 
                         val changeIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+                        if (changeIsStylus) {
+                            controller.isStylusTouching = true
+                            controller.hoverPosition = change.position
+                        }
                         val pressure = mapPressure(change.pressure, changeIsStylus)
 
                         val historicalPoints = change.historical
@@ -353,6 +361,9 @@ fun Modifier.drawingStylusInput(
                     val erasedIds = controller.pendingErasedIds
                     controller.activePoints.clear()
                     controller.pendingErasedIds = emptySet()
+                    if (isStylus) {
+                        controller.isStylusTouching = false
+                    }
 
                     if (collectedPoints.isEmpty()) continue
 
@@ -427,11 +438,15 @@ fun DrawingCanvasLayer(
 
     val hiddenIds = controller.pendingErasedIds + controller.optimisticErasedIds
     val persistedIds = remember(strokes) { strokes.map { it.id }.toSet() }
-    val effectivePreviewTool = temporaryToolOverride ?: activeTool
-    val effectivePreviewWidthDp = if (effectivePreviewTool != activeTool) {
-        effectivePreviewTool.defaultWidthDp
+    val effectivePreviewTool = if (controller.isStylusTouching) {
+        controller.activeStrokeTool
     } else {
+        temporaryToolOverride ?: activeTool
+    }
+    val effectivePreviewWidthDp = if (effectivePreviewTool == activeTool) {
         activeStrokeWidthDp
+    } else {
+        effectivePreviewTool.defaultWidthDp
     }
 
     Canvas(
@@ -475,21 +490,33 @@ fun DrawingCanvasLayer(
         }
 
         val pointer = controller.hoverPosition
-        if (sPenEnabled && hoverPreviewEnabled && controller.isStylusHovering && pointer != null) {
-            val radiusPx = (effectivePreviewWidthDp.dp.toPx() * 0.5f).coerceAtLeast(3.dp.toPx())
+        if (sPenEnabled && pointer != null) {
             if (effectivePreviewTool == PenToolType.ERASER) {
-                drawCircle(
-                    color = Color.Gray.copy(alpha = 0.16f),
-                    radius = radiusPx,
-                    center = pointer,
-                )
-                drawCircle(
-                    color = Color.Gray.copy(alpha = 0.78f),
-                    radius = radiusPx,
-                    center = pointer,
-                    style = Stroke(width = 1.5.dp.toPx()),
-                )
-            } else {
+                val showEraserRing = controller.isStylusTouching ||
+                    (hoverPreviewEnabled && controller.isStylusHovering)
+                if (showEraserRing) {
+                    val radiusPx = (effectivePreviewWidthDp.dp.toPx() * if (eraseWholeStroke) 0.65f else 0.5f)
+                        .coerceAtLeast(6.dp.toPx())
+                    drawCircle(
+                        color = Color.Gray.copy(alpha = 0.14f),
+                        radius = radiusPx,
+                        center = pointer,
+                    )
+                    drawCircle(
+                        color = Color.Black.copy(alpha = 0.35f),
+                        radius = radiusPx + 1.dp.toPx(),
+                        center = pointer,
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.85f),
+                        radius = radiusPx,
+                        center = pointer,
+                        style = Stroke(width = 1.3.dp.toPx()),
+                    )
+                }
+            } else if (hoverPreviewEnabled && controller.isStylusHovering && !controller.isStylusTouching) {
+                val radiusPx = (effectivePreviewWidthDp.dp.toPx() * 0.5f).coerceAtLeast(3.dp.toPx())
                 val previewColor = Color(activeColorArgb)
                 drawCircle(
                     color = previewColor.copy(alpha = 0.22f),

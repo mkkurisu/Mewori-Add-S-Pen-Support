@@ -1,7 +1,10 @@
 package com.mewori.app.domain.model
 
+import com.mewori.app.R
 import com.mewori.app.core.spen.DrawingSessionReducer
 import com.mewori.app.core.spen.DrawingUiState
+import com.mewori.app.core.spen.classifyCustomColorFamilyRes
+import com.mewori.app.core.spen.defaultPenColorNameRes
 import com.mewori.app.core.util.StrokeHitTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -325,5 +328,18 @@ class DomainModelsTest {
         assertEquals(PenToolType.ERASER, state.temporaryToolOverride)
         state = DrawingSessionReducer.applyHoldEnd(state)
         assertEquals(null, state.temporaryToolOverride)
+    }
+
+    @Test
+    fun colorNamingHelpers_matchDefaultsAndClassifyCustomColors() {
+        assertEquals(R.string.pen_color_cat_black, defaultPenColorNameRes(MeworiPenPalette.penColors[0]))
+        assertEquals(null, defaultPenColorNameRes(0xFF00FF00L))
+
+        assertEquals(R.string.color_family_black, classifyCustomColorFamilyRes(0xFF050505L))
+        assertEquals(R.string.color_family_white, classifyCustomColorFamilyRes(0xFFFAFAFAL))
+        assertEquals(R.string.color_family_red, classifyCustomColorFamilyRes(0xFFE53935L))
+        assertEquals(R.string.color_family_green, classifyCustomColorFamilyRes(0xFF43A047L))
+        assertEquals(R.string.color_family_blue, classifyCustomColorFamilyRes(0xFF1E88E5L))
+        assertEquals(R.string.color_family_purple, classifyCustomColorFamilyRes(0xFF8E24AAL))
     }
 }

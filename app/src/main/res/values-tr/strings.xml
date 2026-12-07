@@ -606,4 +606,40 @@
     <string name="spen_toolbar_to_text">S-Pen → Metin</string>
     <string name="spen_toolbar_stylus_only">Sadece Kalem</string>
     <string name="spen_toolbar_pressure">Basınç</string>
+
+    <string name="spen_section_diagnostic">Canlı S-Pen Donanım Testi</string>
+    <string name="spen_diagnostic_desc">Kalemi ekrana yaklaştırın veya dokunun ve S-Pen yan tuşuna basarak donanım olaylarını anlık test edin.</string>
+    <string name="spen_diagnostic_status_line">Kalem: %1$s · Tuş: %2$s · Basınç: %%%3$d</string>
+    <string name="spen_diagnostic_last_gesture">Son algılanan tuş hareketi: %1$s</string>
+    <string name="spen_diag_touching">Dokunuyor</string>
+    <string name="spen_diag_hovering">Havada</string>
+    <string name="spen_diag_away">Uzak</string>
+    <string name="spen_diag_pressed">Basılı</string>
+    <string name="spen_diag_released">Bırakıldı</string>
+    <string name="spen_diag_gesture_hold_active">Basılı Tutuluyor…</string>
+    <string name="spen_diag_gesture_hold_end">Basılı Tutma Bitti</string>
+    <string name="spen_diag_gesture_single">Tek Tık</string>
+    <string name="spen_diag_gesture_double">Çift Tık</string>
+
+    <string name="spen_hover_tap_customize">Spektrum için tekrar dokun</string>
+    <string name="pen_color_cat_black">Kedi Siyahı</string>
+    <string name="pen_color_espresso">Kahve Mürekkep</string>
+    <string name="pen_color_sakura_deep">Koyu Sakura Pembe</string>
+    <string name="pen_color_pastel_pink">Pastel Pembe</string>
+    <string name="pen_color_coral">Mercan Pembe</string>
+    <string name="pen_color_sun_yellow">Parıltı Sarısı</string>
+    <string name="pen_color_pastel_mint">Pastel Nane Yeşili</string>
+    <string name="pen_color_pastel_lavender">Pastel Lavanta</string>
+    <string name="pen_color_pastel_sky">Pastel Gök Mavisi</string>
+    <string name="color_family_black">Siyah</string>
+    <string name="color_family_white">Beyaz</string>
+    <string name="color_family_gray">Gri</string>
+    <string name="color_family_red">Kırmızı</string>
+    <string name="color_family_orange">Turuncu</string>
+    <string name="color_family_yellow">Sarı</string>
+    <string name="color_family_green">Yeşil</string>
+    <string name="color_family_cyan">Turkuaz</string>
+    <string name="color_family_blue">Mavi</string>
+    <string name="color_family_purple">Mor</string>
+    <string name="color_family_pink">Pembe</string>
 </resources>

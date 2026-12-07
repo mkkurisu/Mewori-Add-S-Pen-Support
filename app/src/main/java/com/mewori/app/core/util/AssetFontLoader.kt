@@ -19,6 +19,7 @@ object AssetFontLoader {
     private const val BUILTIN_CURSIVE = "__builtin_cursive__"
 
     private val fontCache = ConcurrentHashMap<String, FontFamily>()
+    private val typefaceCache = ConcurrentHashMap<String, Typeface>()
 
     fun availableFonts(context: Context): List<NotebookFontOption> {
         val base = mutableListOf(
@@ -69,6 +70,18 @@ object AssetFontLoader {
                 val typeface = Typeface.createFromAsset(context.assets, "$FONTS_DIR/$fontId")
                 FontFamily(typeface)
             }.getOrDefault(FontFamily.SansSerif)
+        }
+    }
+
+    fun resolveTypeface(context: Context, fontId: String?): Typeface {
+        if (fontId.isNullOrBlank()) return Typeface.SANS_SERIF
+        if (fontId == BUILTIN_SERIF) return Typeface.SERIF
+        if (fontId == BUILTIN_CURSIVE) return Typeface.create("cursive", Typeface.NORMAL)
+
+        return typefaceCache.getOrPut(fontId) {
+            runCatching {
+                Typeface.createFromAsset(context.assets, "$FONTS_DIR/$fontId")
+            }.getOrDefault(Typeface.SANS_SERIF)
         }
     }
 }
