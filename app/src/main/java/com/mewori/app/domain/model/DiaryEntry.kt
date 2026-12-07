@@ -5,9 +5,10 @@ data class DiaryEntry(
     val title: String = "",
     val content: String = "",
     val mood: DailyMood? = null,
+    val strokes: List<DrawingStroke> = emptyList(),
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis(),
 ) {
     val isBlank: Boolean
-        get() = title.isBlank() && content.isBlank() && mood == null
+        get() = title.isBlank() && content.isBlank() && mood == null && strokes.isEmpty()
 }

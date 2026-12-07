@@ -8,6 +8,8 @@ import androidx.navigation.toRoute
 import com.mewori.app.R
 import com.mewori.app.core.alarm.AlarmScheduler
 import com.mewori.app.core.navigation.DailyPageRoute
+import com.mewori.app.core.spen.DrawingSessionReducer
+import com.mewori.app.core.spen.DrawingUiState
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.data.local.datastore.UserPreferencesDataStore
 import com.mewori.app.domain.model.DailyPage
@@ -16,11 +18,13 @@ import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
-import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.domain.model.PenToolType
 import com.mewori.app.domain.model.PlanItemType
 import com.mewori.app.domain.model.PlacedSticker
+import com.mewori.app.domain.model.SPenPressAction
+import com.mewori.app.domain.model.SPenSettings
+import com.mewori.app.domain.model.SPenWritingMode
 import com.mewori.app.domain.model.SpecialDay
 import com.mewori.app.domain.model.SpecialDayRepeat
 import com.mewori.app.domain.model.StickerAsset
@@ -82,20 +86,6 @@ data class SpecialDayEditorState(
     val titleError: Boolean = false,
 )
 
-data class DrawingUiState(
-    val inputMode: DailyPageInputMode = DailyPageInputMode.TEXT,
-    val activeTool: PenToolType = PenToolType.PEN,
-    val activeColorArgb: Long = MeworiPenPalette.DEFAULT_PEN_COLOR,
-    val activeWidthDp: Float = PenToolType.PEN.defaultWidthDp,
-    val eraseWholeStroke: Boolean = false,
-    val strokes: List<DrawingStroke> = emptyList(),
-    val undoStack: List<List<DrawingStroke>> = emptyList(),
-    val redoStack: List<List<DrawingStroke>> = emptyList(),
-) {
-    val canUndo: Boolean get() = undoStack.isNotEmpty()
-    val canRedo: Boolean get() = redoStack.isNotEmpty()
-}
-
 data class DailyPageUiState(
     val epochDay: Long = LocalDate.now().toEpochDay(),
     val date: LocalDate = LocalDate.now(),
@@ -109,6 +99,7 @@ data class DailyPageUiState(
     val pageTurnSoundEnabled: Boolean = true,
     val showCornerCat: Boolean = true,
     val linkPreviewsEnabled: Boolean = true,
+    val sPenSettings: SPenSettings = SPenSettings(),
     val tasks: List<TaskItem> = emptyList(),
     val specialDays: List<SpecialDay> = emptyList(),
     val stickers: List<PlacedSticker> = emptyList(),
@@ -131,6 +122,15 @@ data class DailyPageUiState(
     val totalPages: Int
         get() = 1 + extraPages.size
 
+    val effectiveSPenWritingMode: SPenWritingMode
+        get() = drawingState.effectiveWritingMode(sPenSettings)
+
+    val effectivePalmRejection: Boolean
+        get() = drawingState.effectivePalmRejection(sPenSettings)
+
+    val effectivePressureEnabled: Boolean
+        get() = drawingState.effectivePressureEnabled(sPenSettings)
+
     fun pageIndexForSlot(slot: Int): Int {
         return if (slot <= 0) 0 else extraPages.getOrNull(slot - 1)?.pageIndex ?: 0
     }
@@ -151,6 +151,7 @@ private data class PageSettingsBundle(
     val pageTurnSoundEnabled: Boolean,
     val showCornerCat: Boolean,
     val linkPreviewsEnabled: Boolean,
+    val sPenSettings: SPenSettings,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -210,6 +211,7 @@ class DailyPageViewModel @Inject constructor(
                     pageTurnSoundEnabled = prefs.pageTurnSoundEnabled,
                     showCornerCat = prefs.showCornerCat,
                     linkPreviewsEnabled = prefs.linkPreviewsEnabled,
+                    sPenSettings = prefs.sPenSettings,
                 )
             }
 
@@ -239,6 +241,7 @@ class DailyPageViewModel @Inject constructor(
                     pageTurnSoundEnabled = pageSettings.pageTurnSoundEnabled,
                     showCornerCat = pageSettings.showCornerCat,
                     linkPreviewsEnabled = pageSettings.linkPreviewsEnabled,
+                    sPenSettings = pageSettings.sPenSettings,
                     tasks = tasks,
                     specialDays = specialDays,
                     stickers = creative.stickers,
@@ -380,28 +383,22 @@ class DailyPageViewModel @Inject constructor(
     }
 
     fun onInputModeChange(mode: DailyPageInputMode) {
-        drawingControlsFlow.update { it.copy(inputMode = mode) }
+        drawingControlsFlow.update { DrawingSessionReducer.setInputMode(it, mode) }
     }
 
     fun onSelectPenTool(tool: PenToolType) {
-        drawingControlsFlow.update { current ->
-            val nextColor = if (tool == PenToolType.HIGHLIGHTER &&
-                current.activeColorArgb == MeworiPenPalette.DEFAULT_PEN_COLOR
-            ) {
-                MeworiPenPalette.DEFAULT_HIGHLIGHTER_COLOR
-            } else {
-                current.activeColorArgb
-            }
-            current.copy(
-                activeTool = tool,
-                activeWidthDp = tool.defaultWidthDp,
-                activeColorArgb = nextColor,
-            )
-        }
+        drawingControlsFlow.update { DrawingSessionReducer.selectTool(it, tool) }
     }
 
     fun onSelectPenColor(colorArgb: Long) {
-        drawingControlsFlow.update { it.copy(activeColorArgb = colorArgb) }
+        drawingControlsFlow.update { DrawingSessionReducer.selectColor(it, colorArgb) }
+    }
+
+    fun onCustomizePenColor(index: Int, colorArgb: Long) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setCustomPenColor(index, colorArgb)
+        }
+        drawingControlsFlow.update { DrawingSessionReducer.selectColor(it, colorArgb) }
     }
 
     fun onPenWidthChange(widthDp: Float) {
@@ -410,6 +407,48 @@ class DailyPageViewModel @Inject constructor(
 
     fun onToggleEraseWholeStroke(enabled: Boolean) {
         drawingControlsFlow.update { it.copy(eraseWholeStroke = enabled) }
+    }
+
+    fun onScreenSPenWritingModeChange(mode: SPenWritingMode) {
+        drawingControlsFlow.update { it.copy(writingModeOverride = mode) }
+    }
+
+    fun onScreenSPenPalmRejectionChange(enabled: Boolean) {
+        drawingControlsFlow.update { it.copy(palmRejectionOverride = enabled) }
+    }
+
+    fun onScreenSPenPressureChange(enabled: Boolean) {
+        drawingControlsFlow.update { it.copy(pressureEnabledOverride = enabled) }
+    }
+
+    fun onSPenHoldStart() {
+        val action = uiState.value.sPenSettings.holdAction
+        drawingControlsFlow.update { DrawingSessionReducer.applyHoldStart(it, action) }
+    }
+
+    fun onSPenHoldEnd() {
+        drawingControlsFlow.update { DrawingSessionReducer.applyHoldEnd(it) }
+    }
+
+    fun onSPenSinglePress() {
+        onSPenPressAction(uiState.value.sPenSettings.singlePressAction)
+    }
+
+    fun onSPenDoublePress() {
+        onSPenPressAction(uiState.value.sPenSettings.doublePressAction)
+    }
+
+    private fun onSPenPressAction(action: SPenPressAction) {
+        when (action) {
+            SPenPressAction.UNDO -> onUndoStroke()
+            SPenPressAction.REDO -> onRedoStroke()
+            else -> {
+                val settings = uiState.value.sPenSettings
+                drawingControlsFlow.update {
+                    DrawingSessionReducer.applyNonHistoryPressAction(it, action, settings)
+                }
+            }
+        }
     }
 
     private fun persistStrokesForActivePage(strokes: List<DrawingStroke>) {

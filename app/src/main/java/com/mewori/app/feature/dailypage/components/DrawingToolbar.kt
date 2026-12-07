@@ -23,6 +23,9 @@ import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +34,10 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import com.mewori.app.R
 import com.mewori.app.domain.model.MeworiPenPalette
 import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.SPenWritingMode
+import com.mewori.app.feature.settings.components.ColorSpectrumDialog
 import com.mewori.app.ui.theme.MeworiThemeTokens
 
 @Composable
@@ -57,9 +66,24 @@ fun DrawingToolbar(
     onToggleEraseWholeStroke: (Boolean) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    paletteColors: List<Long> = MeworiPenPalette.penColors,
+    onCustomizeColor: ((index: Int, colorArgb: Long) -> Unit)? = null,
+    sPenEnabled: Boolean = false,
+    sPenWritingMode: SPenWritingMode = SPenWritingMode.DIRECT_HANDWRITING,
+    sPenPalmRejectionEnabled: Boolean = true,
+    sPenPressureEnabled: Boolean = true,
+    onSPenWritingModeChange: ((SPenWritingMode) -> Unit)? = null,
+    onSPenPalmRejectionChange: ((Boolean) -> Unit)? = null,
+    onSPenPressureChange: ((Boolean) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MeworiThemeTokens.colors
+    var editingColorSlotIndex by remember { mutableStateOf<Int?>(null) }
+
+    val chipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = colors.sakuraSoft,
+        selectedLabelColor = colors.sakuraDeep,
+    )
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -155,9 +179,10 @@ fun DrawingToolbar(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MeworiPenPalette.penColors.forEach { argb ->
+                    paletteColors.forEachIndexed { index, argb ->
                         val isSelected = activeColorArgb == argb
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(if (isSelected) 30.dp else 26.dp)
                                 .clip(CircleShape)
@@ -167,8 +192,23 @@ fun DrawingToolbar(
                                     color = if (isSelected) colors.inkPrimary else colors.paperLine,
                                     shape = CircleShape,
                                 )
-                                .clickable { onSelectColor(argb) },
-                        )
+                                .clickable {
+                                    if (isSelected && onCustomizeColor != null) {
+                                        editingColorSlotIndex = index
+                                    } else {
+                                        onSelectColor(argb)
+                                    }
+                                },
+                        ) {
+                            if (isSelected && onCustomizeColor != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.85f)),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -200,7 +240,56 @@ fun DrawingToolbar(
                     ),
                 )
             }
+
+            if (sPenEnabled) {
+                HorizontalDivider(color = colors.paperLine)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChip(
+                        selected = sPenWritingMode == SPenWritingMode.DIRECT_HANDWRITING,
+                        onClick = { onSPenWritingModeChange?.invoke(SPenWritingMode.DIRECT_HANDWRITING) },
+                        label = { Text(text = stringResource(id = R.string.spen_toolbar_handwriting)) },
+                        colors = chipColors,
+                    )
+                    FilterChip(
+                        selected = sPenWritingMode == SPenWritingMode.STYLUS_TO_TEXT,
+                        onClick = { onSPenWritingModeChange?.invoke(SPenWritingMode.STYLUS_TO_TEXT) },
+                        label = { Text(text = stringResource(id = R.string.spen_toolbar_to_text)) },
+                        colors = chipColors,
+                    )
+                    FilterChip(
+                        selected = sPenPalmRejectionEnabled,
+                        onClick = { onSPenPalmRejectionChange?.invoke(!sPenPalmRejectionEnabled) },
+                        label = { Text(text = stringResource(id = R.string.spen_toolbar_stylus_only)) },
+                        colors = chipColors,
+                    )
+                    FilterChip(
+                        selected = sPenPressureEnabled,
+                        onClick = { onSPenPressureChange?.invoke(!sPenPressureEnabled) },
+                        label = { Text(text = stringResource(id = R.string.spen_toolbar_pressure)) },
+                        colors = chipColors,
+                    )
+                }
+            }
         }
+    }
+
+    val colorSlot = editingColorSlotIndex
+    if (colorSlot != null && colorSlot in paletteColors.indices) {
+        ColorSpectrumDialog(
+            title = stringResource(id = R.string.drawing_customize_color_title),
+            initialColorArgb = paletteColors[colorSlot],
+            onColorSelected = { selectedArgb ->
+                onCustomizeColor?.invoke(colorSlot, selectedArgb)
+                editingColorSlotIndex = null
+            },
+            onDismiss = { editingColorSlotIndex = null },
+        )
     }
 }
 

@@ -1,18 +1,20 @@
 package com.mewori.app.feature.dailypage.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -22,42 +24,41 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.mewori.app.core.util.StrokeHitTest
 import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.PenToolType
 import com.mewori.app.domain.model.StrokePoint
+import kotlin.math.abs
 
 private data class CachedStrokePath(
     val width: Float,
-    val height: Float,
+    val refHeight: Float,
     val pointCount: Int,
     val path: Path,
     val avgPressure: Float,
+    val hasVariablePressure: Boolean,
 )
 
-@Composable
-fun DrawingCanvasLayer(
-    strokes: List<DrawingStroke>,
-    isInteractive: Boolean,
-    activeTool: PenToolType,
-    activeColorArgb: Long,
-    activeStrokeWidthDp: Float,
-    eraseWholeStroke: Boolean,
-    onStrokeCompleted: (DrawingStroke) -> Unit,
-    onEraseWholeStrokes: (Set<Long>) -> Unit,
-    onStrokeSound: ((PenToolType, Boolean) -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    val activePoints = remember { mutableStateListOf<StrokePoint>() }
-    var pendingErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var optimisticAddedStrokes by remember { mutableStateOf<List<DrawingStroke>>(emptyList()) }
-    var optimisticErasedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    val pathCache = remember { HashMap<Long, CachedStrokePath>() }
+@Stable
+class DrawingCanvasController internal constructor() {
+    internal val activePoints = mutableStateListOf<StrokePoint>()
+    internal var activeStrokeTool by mutableStateOf(PenToolType.PEN)
+    internal var pendingErasedIds by mutableStateOf<Set<Long>>(emptySet())
+    internal var optimisticAddedStrokes by mutableStateOf<List<DrawingStroke>>(emptyList())
+    internal var optimisticErasedIds by mutableStateOf<Set<Long>>(emptySet())
+    internal val pathCache = HashMap<Long, CachedStrokePath>()
 
-    LaunchedEffect(strokes) {
+    internal var hoverPosition by mutableStateOf<Offset?>(null)
+    internal var isStylusHovering by mutableStateOf(false)
+
+    internal fun reconcilePersisted(strokes: List<DrawingStroke>) {
         val persistedIds = strokes.map { it.id }.toSet()
         if (optimisticAddedStrokes.isNotEmpty()) {
             optimisticAddedStrokes = optimisticAddedStrokes.filterNot { it.id in persistedIds }
@@ -71,145 +72,106 @@ fun DrawingCanvasLayer(
         }
     }
 
+    internal fun clearHover() {
+        hoverPosition = null
+        isStylusHovering = false
+    }
+}
+
+@Composable
+fun rememberDrawingCanvasController(): DrawingCanvasController {
+    return remember { DrawingCanvasController() }
+}
+
+/**
+ * Intercepts stylus and/or touch drawing gestures in [PointerEventPass.Initial] on a container
+ * without blocking sibling scrolling, text editing, or sticker interactions when a pointer should
+ * pass through (e.g., finger touches under palm rejection or stylus-to-text mode).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.drawingStylusInput(
+    controller: DrawingCanvasController,
+    strokes: List<DrawingStroke>,
+    isInteractive: Boolean,
+    activeTool: PenToolType,
+    activeColorArgb: Long,
+    activeStrokeWidthDp: Float,
+    eraseWholeStroke: Boolean,
+    onStrokeCompleted: (DrawingStroke) -> Unit,
+    onEraseWholeStrokes: (Set<Long>) -> Unit,
+    onStrokeSound: ((PenToolType, Boolean) -> Unit)? = null,
+    referenceHeightPx: Float? = null,
+    sPenEnabled: Boolean = false,
+    palmRejectionEnabled: Boolean = false,
+    directStylusDrawEnabled: Boolean = false,
+    pressureSensitivityEnabled: Boolean = true,
+    pressureSensitivity: Float = 1.0f,
+    temporaryToolOverride: PenToolType? = null,
+    onStylusButtonStateChanged: ((isPressed: Boolean, isTouching: Boolean) -> Unit)? = null,
+    onStylusTouchStarted: (() -> Unit)? = null,
+): Modifier = composed {
     val currentStrokes by rememberUpdatedState(strokes)
+    val currentIsInteractive by rememberUpdatedState(isInteractive)
     val currentTool by rememberUpdatedState(activeTool)
+    val currentTempTool by rememberUpdatedState(temporaryToolOverride)
     val currentColor by rememberUpdatedState(activeColorArgb)
     val currentWidth by rememberUpdatedState(activeStrokeWidthDp)
     val currentEraseWhole by rememberUpdatedState(eraseWholeStroke)
+    val currentRefHeightPx by rememberUpdatedState(referenceHeightPx)
+    val currentSPenEnabled by rememberUpdatedState(sPenEnabled)
+    val currentPalmRejection by rememberUpdatedState(palmRejectionEnabled)
+    val currentDirectStylusDraw by rememberUpdatedState(directStylusDrawEnabled)
+    val currentPressureEnabled by rememberUpdatedState(pressureSensitivityEnabled)
+    val currentPressureSensitivity by rememberUpdatedState(pressureSensitivity)
     val currentOnComplete by rememberUpdatedState(onStrokeCompleted)
     val currentOnEraseWhole by rememberUpdatedState(onEraseWholeStrokes)
     val currentOnStrokeSound by rememberUpdatedState(onStrokeSound)
+    val currentOnButtonStateChanged by rememberUpdatedState(onStylusButtonStateChanged)
+    val currentOnStylusTouchStarted by rememberUpdatedState(onStylusTouchStarted)
 
-    val gestureModifier = if (isInteractive) {
-        Modifier.pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val canvasW = size.width.toFloat().coerceAtLeast(1f)
-                val canvasH = size.height.toFloat().coerceAtLeast(1f)
-                val hitRadiusNorm = ((currentWidth.dp.toPx() * 0.65f) / minOf(canvasW, canvasH))
-                    .coerceIn(0.02f, 0.08f)
+    LaunchedEffect(sPenEnabled) {
+        if (!sPenEnabled) {
+            controller.clearHover()
+        }
+    }
 
-                val downPressure = if (down.type == PointerType.Stylus) {
-                    down.pressure.coerceIn(0.4f, 1.5f)
-                } else {
-                    1f
-                }
-
-                activePoints.clear()
-                pendingErasedIds = emptySet()
-
-                val firstPoint = StrokePoint(
-                    x = (down.position.x / canvasW).coerceIn(0f, 1f),
-                    y = (down.position.y / canvasH).coerceIn(0f, 1f),
-                    pressure = downPressure,
-                )
-                activePoints.add(firstPoint)
-                var lastSoundX = down.position.x
-                var lastSoundY = down.position.y
-                if (currentTool != PenToolType.ERASER) {
-                    currentOnStrokeSound?.invoke(currentTool, true)
-                }
-
-                if (currentTool == PenToolType.ERASER && currentEraseWhole) {
-                    pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
-                        eraserPoints = listOf(firstPoint),
-                        strokes = currentStrokes,
-                        hitRadiusNorm = hitRadiusNorm,
-                    )
-                    if (pendingErasedIds.isNotEmpty()) {
-                        currentOnStrokeSound?.invoke(PenToolType.ERASER, true)
-                    }
-                }
-                down.consume()
-
+    val hoverModifier = if (sPenEnabled) {
+        Modifier.pointerInput(controller, true) {
+            var lastButtonPressed = false
+            awaitPointerEventScope {
                 while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) {
-                        change.consume()
-                        break
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val stylusChange = event.changes.firstOrNull {
+                        it.type == PointerType.Stylus || it.type == PointerType.Eraser
                     }
-                    val pressure = if (change.type == PointerType.Stylus) {
-                        change.pressure.coerceIn(0.4f, 1.5f)
-                    } else {
-                        1f
-                    }
-                    val nextPoint = StrokePoint(
-                        x = (change.position.x / canvasW).coerceIn(0f, 1f),
-                        y = (change.position.y / canvasH).coerceIn(0f, 1f),
-                        pressure = pressure,
-                    )
-                    activePoints.add(nextPoint)
-
-                    val dx = change.position.x - lastSoundX
-                    val dy = change.position.y - lastSoundY
-                    val movedEnough = (dx * dx + dy * dy) > 196f
-
-                    if (currentTool == PenToolType.ERASER && currentEraseWhole) {
-                        val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
-                            eraserPoints = listOf(nextPoint),
-                            strokes = currentStrokes,
-                            hitRadiusNorm = hitRadiusNorm,
-                        )
-                        if (newlyTouched.isNotEmpty()) {
-                            pendingErasedIds = pendingErasedIds + newlyTouched
-                            lastSoundX = change.position.x
-                            lastSoundY = change.position.y
-                            currentOnStrokeSound?.invoke(PenToolType.ERASER, false)
+                    if (stylusChange != null) {
+                        when (event.type) {
+                            PointerEventType.Enter,
+                            PointerEventType.Move,
+                            -> {
+                                controller.hoverPosition = stylusChange.position
+                                controller.isStylusHovering = !stylusChange.pressed
+                            }
+                            PointerEventType.Press -> {
+                                controller.hoverPosition = stylusChange.position
+                                controller.isStylusHovering = false
+                            }
+                            PointerEventType.Release -> {
+                                controller.hoverPosition = stylusChange.position
+                                controller.isStylusHovering = true
+                            }
+                            PointerEventType.Exit -> controller.clearHover()
                         }
-                    } else if (movedEnough) {
-                        lastSoundX = change.position.x
-                        lastSoundY = change.position.y
-                        currentOnStrokeSound?.invoke(currentTool, false)
-                    }
-                    change.consume()
-                }
 
-                val collectedPoints = activePoints.toList()
-                val tool = currentTool
-                val erasedIds = pendingErasedIds
-                activePoints.clear()
-                pendingErasedIds = emptySet()
-
-                if (collectedPoints.isEmpty()) return@awaitEachGesture
-
-                when {
-                    tool == PenToolType.ERASER && currentEraseWhole -> {
-                        if (erasedIds.isNotEmpty()) {
-                            optimisticErasedIds = optimisticErasedIds + erasedIds
-                            currentOnEraseWhole(erasedIds)
+                        val buttonPressed = event.buttons.isSecondaryPressed ||
+                            event.buttons.isTertiaryPressed ||
+                            stylusChange.type == PointerType.Eraser
+                        if (buttonPressed != lastButtonPressed) {
+                            lastButtonPressed = buttonPressed
+                            currentOnButtonStateChanged?.invoke(buttonPressed, stylusChange.pressed)
                         }
-                    }
-                    tool == PenToolType.ERASER -> {
-                        val touchedAny = StrokeHitTest.touchesAnyStroke(
-                            eraserPoints = collectedPoints,
-                            strokes = currentStrokes,
-                            hitRadiusNorm = hitRadiusNorm,
-                        )
-                        if (touchedAny) {
-                            val eraserStroke = DrawingStroke(
-                                id = System.nanoTime(),
-                                tool = tool,
-                                colorArgb = currentColor,
-                                strokeWidthDp = currentWidth,
-                                alpha = tool.defaultAlpha,
-                                points = collectedPoints,
-                            )
-                            optimisticAddedStrokes = optimisticAddedStrokes + eraserStroke
-                            currentOnComplete(eraserStroke)
-                        }
-                    }
-                    else -> {
-                        val newStroke = DrawingStroke(
-                            id = System.nanoTime(),
-                            tool = tool,
-                            colorArgb = currentColor,
-                            strokeWidthDp = currentWidth,
-                            alpha = tool.defaultAlpha,
-                            points = collectedPoints,
-                        )
-                        optimisticAddedStrokes = optimisticAddedStrokes + newStroke
-                        currentOnComplete(newStroke)
+                    } else if (event.type == PointerEventType.Exit) {
+                        controller.clearHover()
                     }
                 }
             }
@@ -218,116 +180,393 @@ fun DrawingCanvasLayer(
         Modifier
     }
 
-    val hiddenIds = pendingErasedIds + optimisticErasedIds
+    val canDrawStylusDirect = !isInteractive && sPenEnabled && directStylusDrawEnabled
+    val gestureActive = isInteractive || canDrawStylusDirect
+
+    val gestureModifier = if (gestureActive) {
+        Modifier.pointerInput(controller, isInteractive, canDrawStylusDirect) {
+            awaitPointerEventScope {
+                while (true) {
+                    val initialEvent = awaitPointerEvent(PointerEventPass.Initial)
+                    val newlyPressed = initialEvent.changes.filter { it.pressed && !it.previousPressed }
+                    if (newlyPressed.isEmpty()) continue
+
+                    val stylusDown = newlyPressed.firstOrNull {
+                        it.type == PointerType.Stylus || it.type == PointerType.Eraser
+                    }
+                    val allowTouchDraw = currentIsInteractive && !(currentSPenEnabled && currentPalmRejection)
+                    val down = when {
+                        stylusDown != null && (currentIsInteractive || (currentSPenEnabled && currentDirectStylusDraw)) -> stylusDown
+                        allowTouchDraw -> newlyPressed.firstOrNull()
+                        else -> null
+                    } ?: continue
+
+                    val isStylus = down.type == PointerType.Stylus || down.type == PointerType.Eraser
+                    if (isStylus) {
+                        currentOnStylusTouchStarted?.invoke()
+                    }
+
+                    val canvasW = size.width.toFloat().coerceAtLeast(1f)
+                    val canvasH = size.height.toFloat().coerceAtLeast(1f)
+                    val refH = (currentRefHeightPx ?: canvasH).coerceAtLeast(1f)
+                    val maxNormY = (canvasH / refH).coerceAtLeast(1f)
+
+                    val strokeTool = when {
+                        down.type == PointerType.Eraser -> PenToolType.ERASER
+                        else -> currentTempTool ?: currentTool
+                    }
+                    val strokeWidth = if (strokeTool != currentTool) {
+                        strokeTool.defaultWidthDp
+                    } else {
+                        currentWidth
+                    }
+                    val hitRadiusNorm = ((strokeWidth.dp.toPx() * 0.65f) / minOf(canvasW, refH))
+                        .coerceIn(0.02f, 0.08f)
+
+                    fun mapPressure(raw: Float, stylus: Boolean): Float {
+                        if (!stylus || !currentPressureEnabled) return 1f
+                        val scaled = 0.35f + raw.coerceIn(0f, 1.5f) * 1.05f * currentPressureSensitivity
+                        return scaled.coerceIn(0.3f, 1.8f)
+                    }
+
+                    controller.activeStrokeTool = strokeTool
+                    controller.activePoints.clear()
+                    controller.pendingErasedIds = emptySet()
+
+                    val firstPoint = StrokePoint(
+                        x = (down.position.x / canvasW).coerceIn(0f, 1f),
+                        y = (down.position.y / refH).coerceIn(0f, maxNormY),
+                        pressure = mapPressure(down.pressure, isStylus),
+                    )
+                    controller.activePoints.add(firstPoint)
+                    var lastSoundX = down.position.x
+                    var lastSoundY = down.position.y
+                    if (strokeTool != PenToolType.ERASER) {
+                        currentOnStrokeSound?.invoke(strokeTool, true)
+                    }
+
+                    if (strokeTool == PenToolType.ERASER && currentEraseWhole) {
+                        controller.pendingErasedIds = StrokeHitTest.findTouchedStrokeIds(
+                            eraserPoints = listOf(firstPoint),
+                            strokes = currentStrokes,
+                            hitRadiusNorm = hitRadiusNorm,
+                        )
+                        if (controller.pendingErasedIds.isNotEmpty()) {
+                            currentOnStrokeSound?.invoke(PenToolType.ERASER, true)
+                        }
+                    }
+                    down.consume()
+                    if (isStylus) {
+                        initialEvent.changes.forEach { other ->
+                            if (other.id != down.id && other.type == PointerType.Touch) {
+                                other.consume()
+                            }
+                        }
+                    }
+
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (isStylus) {
+                            event.changes.forEach { other ->
+                                if (other.id != down.id && other.type == PointerType.Touch) {
+                                    other.consume()
+                                }
+                            }
+                        }
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+
+                        val changeIsStylus = change.type == PointerType.Stylus || change.type == PointerType.Eraser
+                        val pressure = mapPressure(change.pressure, changeIsStylus)
+
+                        val historicalPoints = change.historical
+                        if (historicalPoints.isNotEmpty()) {
+                            historicalPoints.forEach { hist ->
+                                controller.activePoints.add(
+                                    StrokePoint(
+                                        x = (hist.position.x / canvasW).coerceIn(0f, 1f),
+                                        y = (hist.position.y / refH).coerceIn(0f, maxNormY),
+                                        pressure = pressure,
+                                    ),
+                                )
+                            }
+                        }
+
+                        val nextPoint = StrokePoint(
+                            x = (change.position.x / canvasW).coerceIn(0f, 1f),
+                            y = (change.position.y / refH).coerceIn(0f, maxNormY),
+                            pressure = pressure,
+                        )
+                        controller.activePoints.add(nextPoint)
+
+                        val dx = change.position.x - lastSoundX
+                        val dy = change.position.y - lastSoundY
+                        val movedEnough = (dx * dx + dy * dy) > 196f
+
+                        if (strokeTool == PenToolType.ERASER && currentEraseWhole) {
+                            val newlyTouched = StrokeHitTest.findTouchedStrokeIds(
+                                eraserPoints = listOf(nextPoint),
+                                strokes = currentStrokes,
+                                hitRadiusNorm = hitRadiusNorm,
+                            )
+                            if (newlyTouched.isNotEmpty()) {
+                                controller.pendingErasedIds = controller.pendingErasedIds + newlyTouched
+                                lastSoundX = change.position.x
+                                lastSoundY = change.position.y
+                                currentOnStrokeSound?.invoke(PenToolType.ERASER, false)
+                            }
+                        } else if (movedEnough) {
+                            lastSoundX = change.position.x
+                            lastSoundY = change.position.y
+                            currentOnStrokeSound?.invoke(strokeTool, false)
+                        }
+                        change.consume()
+                    }
+
+                    val collectedPoints = controller.activePoints.toList()
+                    val erasedIds = controller.pendingErasedIds
+                    controller.activePoints.clear()
+                    controller.pendingErasedIds = emptySet()
+
+                    if (collectedPoints.isEmpty()) continue
+
+                    when {
+                        strokeTool == PenToolType.ERASER && currentEraseWhole -> {
+                            if (erasedIds.isNotEmpty()) {
+                                controller.optimisticErasedIds = controller.optimisticErasedIds + erasedIds
+                                currentOnEraseWhole(erasedIds)
+                            }
+                        }
+                        strokeTool == PenToolType.ERASER -> {
+                            val touchedAny = StrokeHitTest.touchesAnyStroke(
+                                eraserPoints = collectedPoints,
+                                strokes = currentStrokes,
+                                hitRadiusNorm = hitRadiusNorm,
+                            )
+                            if (touchedAny) {
+                                val eraserStroke = DrawingStroke(
+                                    id = System.nanoTime(),
+                                    tool = strokeTool,
+                                    colorArgb = currentColor,
+                                    strokeWidthDp = strokeWidth,
+                                    alpha = strokeTool.defaultAlpha,
+                                    points = collectedPoints,
+                                )
+                                controller.optimisticAddedStrokes = controller.optimisticAddedStrokes + eraserStroke
+                                currentOnComplete(eraserStroke)
+                            }
+                        }
+                        else -> {
+                            val newStroke = DrawingStroke(
+                                id = System.nanoTime(),
+                                tool = strokeTool,
+                                colorArgb = currentColor,
+                                strokeWidthDp = strokeWidth,
+                                alpha = strokeTool.defaultAlpha,
+                                points = collectedPoints,
+                            )
+                            controller.optimisticAddedStrokes = controller.optimisticAddedStrokes + newStroke
+                            currentOnComplete(newStroke)
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+
+    this
+        .then(hoverModifier)
+        .then(gestureModifier)
+}
+
+@Composable
+fun DrawingCanvasLayer(
+    strokes: List<DrawingStroke>,
+    activeTool: PenToolType,
+    activeColorArgb: Long,
+    activeStrokeWidthDp: Float,
+    eraseWholeStroke: Boolean,
+    controller: DrawingCanvasController = rememberDrawingCanvasController(),
+    referenceHeightPx: Float? = null,
+    sPenEnabled: Boolean = false,
+    hoverPreviewEnabled: Boolean = true,
+    temporaryToolOverride: PenToolType? = null,
+    modifier: Modifier = Modifier,
+) {
+    LaunchedEffect(strokes) {
+        controller.reconcilePersisted(strokes)
+    }
+
+    val hiddenIds = controller.pendingErasedIds + controller.optimisticErasedIds
     val persistedIds = remember(strokes) { strokes.map { it.id }.toSet() }
+    val effectivePreviewTool = temporaryToolOverride ?: activeTool
+    val effectivePreviewWidthDp = if (effectivePreviewTool != activeTool) {
+        effectivePreviewTool.defaultWidthDp
+    } else {
+        activeStrokeWidthDp
+    }
 
     Canvas(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
                 compositingStrategy = CompositingStrategy.Offscreen
-            }
-            .then(gestureModifier),
+            },
     ) {
+        val refH = (referenceHeightPx ?: size.height).coerceAtLeast(1f)
+
         strokes.forEach { stroke ->
             if (stroke.id !in hiddenIds) {
-                drawCachedStroke(stroke, pathCache)
+                drawCachedStroke(stroke, refH, controller.pathCache)
             }
         }
 
-        optimisticAddedStrokes.forEach { stroke ->
+        controller.optimisticAddedStrokes.forEach { stroke ->
             if (stroke.id !in persistedIds && stroke.id !in hiddenIds) {
-                drawCachedStroke(stroke, pathCache)
+                drawCachedStroke(stroke, refH, controller.pathCache)
             }
         }
 
-        if (activePoints.isNotEmpty() && !(activeTool == PenToolType.ERASER && eraseWholeStroke)) {
+        if (controller.activePoints.isNotEmpty() && !(controller.activeStrokeTool == PenToolType.ERASER && eraseWholeStroke)) {
+            val liveWidth = if (controller.activeStrokeTool != activeTool) {
+                controller.activeStrokeTool.defaultWidthDp
+            } else {
+                activeStrokeWidthDp
+            }
             drawLiveStroke(
                 DrawingStroke(
                     id = 0L,
-                    tool = activeTool,
+                    tool = controller.activeStrokeTool,
                     colorArgb = activeColorArgb,
-                    strokeWidthDp = activeStrokeWidthDp,
-                    alpha = activeTool.defaultAlpha,
-                    points = activePoints,
+                    strokeWidthDp = liveWidth,
+                    alpha = controller.activeStrokeTool.defaultAlpha,
+                    points = controller.activePoints,
                 ),
+                refH = refH,
             )
+        }
+
+        val pointer = controller.hoverPosition
+        if (sPenEnabled && hoverPreviewEnabled && controller.isStylusHovering && pointer != null) {
+            val radiusPx = (effectivePreviewWidthDp.dp.toPx() * 0.5f).coerceAtLeast(3.dp.toPx())
+            if (effectivePreviewTool == PenToolType.ERASER) {
+                drawCircle(
+                    color = Color.Gray.copy(alpha = 0.16f),
+                    radius = radiusPx,
+                    center = pointer,
+                )
+                drawCircle(
+                    color = Color.Gray.copy(alpha = 0.78f),
+                    radius = radiusPx,
+                    center = pointer,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            } else {
+                val previewColor = Color(activeColorArgb)
+                drawCircle(
+                    color = previewColor.copy(alpha = 0.22f),
+                    radius = radiusPx,
+                    center = pointer,
+                )
+                drawCircle(
+                    color = previewColor.copy(alpha = 0.85f),
+                    radius = radiusPx,
+                    center = pointer,
+                    style = Stroke(width = 1.3.dp.toPx()),
+                )
+            }
         }
     }
 }
 
 private fun DrawScope.drawCachedStroke(
     stroke: DrawingStroke,
+    refHeight: Float,
     cache: HashMap<Long, CachedStrokePath>,
 ) {
     if (stroke.points.isEmpty()) return
     val w = size.width
-    val h = size.height
     val existing = cache[stroke.id]
     val entry = if (
         existing != null &&
         existing.width == w &&
-        existing.height == h &&
+        existing.refHeight == refHeight &&
         existing.pointCount == stroke.points.size
     ) {
         existing
     } else {
-        val built = buildStrokePath(stroke.points, w, h)
+        val built = buildStrokePath(stroke.points, w, refHeight)
         cache[stroke.id] = built
         built
     }
-    renderStrokePath(stroke, entry.path, entry.avgPressure)
+    renderStrokePath(stroke, entry, w, refHeight)
 }
 
-private fun DrawScope.drawLiveStroke(stroke: DrawingStroke) {
+private fun DrawScope.drawLiveStroke(
+    stroke: DrawingStroke,
+    refH: Float,
+) {
     if (stroke.points.isEmpty()) return
-    val built = buildStrokePath(stroke.points, size.width, size.height)
-    renderStrokePath(stroke, built.path, built.avgPressure)
+    val built = buildStrokePath(stroke.points, size.width, refH)
+    renderStrokePath(stroke, built, size.width, refH)
 }
 
 private fun buildStrokePath(
     points: List<StrokePoint>,
     width: Float,
-    height: Float,
+    refHeight: Float,
 ): CachedStrokePath {
     var pressureSum = 0f
+    var minP = Float.MAX_VALUE
+    var maxP = Float.MIN_VALUE
     val path = Path().apply {
         val first = points[0]
         pressureSum += first.pressure
-        moveTo(first.x * width, first.y * height)
+        minP = minOf(minP, first.pressure)
+        maxP = maxOf(maxP, first.pressure)
+        moveTo(first.x * width, first.y * refHeight)
         if (points.size == 1) {
-            lineTo(first.x * width + 0.5f, first.y * height + 0.5f)
+            lineTo(first.x * width + 0.5f, first.y * refHeight + 0.5f)
         } else {
             for (i in 1 until points.size) {
                 val prev = points[i - 1]
                 val curr = points[i]
                 pressureSum += curr.pressure
+                minP = minOf(minP, curr.pressure)
+                maxP = maxOf(maxP, curr.pressure)
                 val prevX = prev.x * width
-                val prevY = prev.y * height
+                val prevY = prev.y * refHeight
                 val currX = curr.x * width
-                val currY = curr.y * height
+                val currY = curr.y * refHeight
                 quadraticTo(prevX, prevY, (prevX + currX) * 0.5f, (prevY + currY) * 0.5f)
             }
             val last = points[points.size - 1]
-            lineTo(last.x * width, last.y * height)
+            lineTo(last.x * width, last.y * refHeight)
         }
     }
-    val avgPressure = (pressureSum / points.size.toFloat()).coerceIn(0.6f, 1.4f)
+    val avgPressure = (pressureSum / points.size.toFloat()).coerceIn(0.4f, 1.8f)
     return CachedStrokePath(
         width = width,
-        height = height,
+        refHeight = refHeight,
         pointCount = points.size,
         path = path,
         avgPressure = avgPressure,
+        hasVariablePressure = points.size >= 3 && (maxP - minP) > 0.08f,
     )
 }
 
 private fun DrawScope.renderStrokePath(
     stroke: DrawingStroke,
-    path: Path,
-    avgPressure: Float,
+    cached: CachedStrokePath,
+    width: Float,
+    refHeight: Float,
 ) {
-    val strokePx = stroke.strokeWidthDp.dp.toPx() * avgPressure
+    val baseStrokePx = stroke.strokeWidthDp.dp.toPx()
     val (drawColor, blendMode, cap) = when (stroke.tool) {
         PenToolType.PEN -> Triple(
             Color(stroke.colorArgb).copy(alpha = stroke.alpha),
@@ -351,11 +590,48 @@ private fun DrawScope.renderStrokePath(
         )
     }
 
+    if (cached.hasVariablePressure && (stroke.tool == PenToolType.PEN || stroke.tool == PenToolType.PENCIL)) {
+        val pts = stroke.points
+        var lastDrawnPressure = pts[0].pressure
+        val segmentPath = Path()
+        segmentPath.moveTo(pts[0].x * width, pts[0].y * refHeight)
+
+        for (i in 1 until pts.size) {
+            val prev = pts[i - 1]
+            val curr = pts[i]
+            val midX = ((prev.x + curr.x) * 0.5f) * width
+            val midY = ((prev.y + curr.y) * 0.5f) * refHeight
+            segmentPath.quadraticTo(prev.x * width, prev.y * refHeight, midX, midY)
+
+            val isLast = i == pts.lastIndex
+            if (isLast) {
+                segmentPath.lineTo(curr.x * width, curr.y * refHeight)
+            }
+            if (isLast || abs(curr.pressure - lastDrawnPressure) >= 0.06f) {
+                val segPressure = ((lastDrawnPressure + curr.pressure) * 0.5f).coerceIn(0.35f, 1.8f)
+                drawPath(
+                    path = segmentPath,
+                    color = drawColor,
+                    style = Stroke(
+                        width = baseStrokePx * segPressure,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                    blendMode = blendMode,
+                )
+                segmentPath.reset()
+                segmentPath.moveTo(midX, midY)
+                lastDrawnPressure = curr.pressure
+            }
+        }
+        return
+    }
+
     drawPath(
-        path = path,
+        path = cached.path,
         color = drawColor,
         style = Stroke(
-            width = strokePx,
+            width = baseStrokePx * cached.avgPressure,
             cap = cap,
             join = StrokeJoin.Round,
         ),

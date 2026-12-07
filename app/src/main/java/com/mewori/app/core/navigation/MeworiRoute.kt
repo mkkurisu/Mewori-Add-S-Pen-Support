@@ -32,3 +32,6 @@ data object NotificationsRoute
 
 @Serializable
 data object SettingsRoute
+
+@Serializable
+data object SPenSettingsRoute

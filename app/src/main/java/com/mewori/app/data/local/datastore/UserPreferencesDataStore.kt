@@ -6,11 +6,17 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.mewori.app.core.util.ThemePrefsCache
 import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.domain.model.MeworiPenPalette
+import com.mewori.app.domain.model.SPenHoldAction
+import com.mewori.app.domain.model.SPenPressAction
+import com.mewori.app.domain.model.SPenSettings
+import com.mewori.app.domain.model.SPenWritingMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -47,6 +53,16 @@ class UserPreferencesDataStore @Inject constructor(
         val PERIOD_DURATION_DAYS = intPreferencesKey("period_duration_days")
         val CYCLE_COLOR_ARGB = longPreferencesKey("cycle_color_argb")
         val FERTILE_COLOR_ARGB = longPreferencesKey("fertile_color_argb")
+        val SPEN_ENABLED = booleanPreferencesKey("spen_enabled")
+        val SPEN_DEFAULT_WRITING_MODE = stringPreferencesKey("spen_default_writing_mode")
+        val SPEN_PALM_REJECTION_ENABLED = booleanPreferencesKey("spen_palm_rejection_enabled")
+        val SPEN_PRESSURE_SENSITIVITY_ENABLED = booleanPreferencesKey("spen_pressure_sensitivity_enabled")
+        val SPEN_PRESSURE_SENSITIVITY = floatPreferencesKey("spen_pressure_sensitivity")
+        val SPEN_HOVER_PREVIEW_ENABLED = booleanPreferencesKey("spen_hover_preview_enabled")
+        val SPEN_HOLD_ACTION = stringPreferencesKey("spen_hold_action")
+        val SPEN_SINGLE_PRESS_ACTION = stringPreferencesKey("spen_single_press_action")
+        val SPEN_DOUBLE_PRESS_ACTION = stringPreferencesKey("spen_double_press_action")
+        val SPEN_CUSTOM_PEN_COLORS = stringPreferencesKey("spen_custom_pen_colors")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data
@@ -100,6 +116,24 @@ class UserPreferencesDataStore @Inject constructor(
                 periodDurationDays = (prefs[Keys.PERIOD_DURATION_DAYS] ?: 5).coerceIn(2, 10),
                 cycleColorArgb = prefs[Keys.CYCLE_COLOR_ARGB] ?: UserPreferences.DEFAULT_CYCLE_COLOR_ARGB,
                 fertileColorArgb = prefs[Keys.FERTILE_COLOR_ARGB] ?: UserPreferences.DEFAULT_FERTILE_COLOR_ARGB,
+                sPenSettings = SPenSettings(
+                    enabled = prefs[Keys.SPEN_ENABLED] ?: true,
+                    defaultWritingMode = SPenWritingMode.fromName(prefs[Keys.SPEN_DEFAULT_WRITING_MODE]),
+                    palmRejectionEnabled = prefs[Keys.SPEN_PALM_REJECTION_ENABLED] ?: true,
+                    pressureSensitivityEnabled = prefs[Keys.SPEN_PRESSURE_SENSITIVITY_ENABLED] ?: true,
+                    pressureSensitivity = (prefs[Keys.SPEN_PRESSURE_SENSITIVITY] ?: 1.0f).coerceIn(0.5f, 1.5f),
+                    hoverPreviewEnabled = prefs[Keys.SPEN_HOVER_PREVIEW_ENABLED] ?: true,
+                    holdAction = SPenHoldAction.fromName(prefs[Keys.SPEN_HOLD_ACTION]),
+                    singlePressAction = SPenPressAction.fromName(
+                        prefs[Keys.SPEN_SINGLE_PRESS_ACTION],
+                        fallback = SPenPressAction.TOGGLE_DRAWING_TOOLBAR,
+                    ),
+                    doublePressAction = SPenPressAction.fromName(
+                        prefs[Keys.SPEN_DOUBLE_PRESS_ACTION],
+                        fallback = SPenPressAction.UNDO,
+                    ),
+                    customPenColors = MeworiPenPalette.parsePenPaletteCsv(prefs[Keys.SPEN_CUSTOM_PEN_COLORS]),
+                ),
             )
         }
 
@@ -217,5 +251,56 @@ class UserPreferencesDataStore @Inject constructor(
 
     suspend fun setFertileColorArgb(colorArgb: Long) {
         dataStore.edit { prefs -> prefs[Keys.FERTILE_COLOR_ARGB] = colorArgb }
+    }
+
+    suspend fun setSPenEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_ENABLED] = enabled }
+    }
+
+    suspend fun setSPenDefaultWritingMode(mode: SPenWritingMode) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_DEFAULT_WRITING_MODE] = mode.name }
+    }
+
+    suspend fun setSPenPalmRejectionEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_PALM_REJECTION_ENABLED] = enabled }
+    }
+
+    suspend fun setSPenPressureSensitivityEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_PRESSURE_SENSITIVITY_ENABLED] = enabled }
+    }
+
+    suspend fun setSPenPressureSensitivity(sensitivity: Float) {
+        dataStore.edit { prefs ->
+            prefs[Keys.SPEN_PRESSURE_SENSITIVITY] = sensitivity.coerceIn(0.5f, 1.5f)
+        }
+    }
+
+    suspend fun setSPenHoverPreviewEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_HOVER_PREVIEW_ENABLED] = enabled }
+    }
+
+    suspend fun setSPenHoldAction(action: SPenHoldAction) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_HOLD_ACTION] = action.name }
+    }
+
+    suspend fun setSPenSinglePressAction(action: SPenPressAction) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_SINGLE_PRESS_ACTION] = action.name }
+    }
+
+    suspend fun setSPenDoublePressAction(action: SPenPressAction) {
+        dataStore.edit { prefs -> prefs[Keys.SPEN_DOUBLE_PRESS_ACTION] = action.name }
+    }
+
+    suspend fun setCustomPenColor(index: Int, colorArgb: Long) {
+        if (index !in MeworiPenPalette.penColors.indices) return
+        dataStore.edit { prefs ->
+            val current = MeworiPenPalette.parsePenPaletteCsv(prefs[Keys.SPEN_CUSTOM_PEN_COLORS]).toMutableList()
+            current[index] = colorArgb and 0xFFFFFFFFL
+            prefs[Keys.SPEN_CUSTOM_PEN_COLORS] = MeworiPenPalette.encodePenPaletteCsv(current)
+        }
+    }
+
+    suspend fun resetCustomPenColors() {
+        dataStore.edit { prefs -> prefs.remove(Keys.SPEN_CUSTOM_PEN_COLORS) }
     }
 }

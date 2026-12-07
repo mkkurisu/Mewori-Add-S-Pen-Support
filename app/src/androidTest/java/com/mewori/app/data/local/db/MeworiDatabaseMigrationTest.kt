@@ -18,7 +18,7 @@ class MeworiDatabaseMigrationTest {
             .build()
 
         try {
-            assertEquals(15, DatabaseMigrations.ALL_MIGRATIONS.size)
+            assertEquals(16, DatabaseMigrations.ALL_MIGRATIONS.size)
             for (i in DatabaseMigrations.ALL_MIGRATIONS.indices) {
                 assertEquals(i + 1, DatabaseMigrations.ALL_MIGRATIONS[i].startVersion)
                 assertEquals(i + 2, DatabaseMigrations.ALL_MIGRATIONS[i].endVersion)

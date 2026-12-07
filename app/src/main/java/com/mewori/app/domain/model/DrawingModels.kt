@@ -23,6 +23,7 @@ data class StrokePoint(
     val x: Float,
     val y: Float,
     val pressure: Float = 1f,
+    val tilt: Float = 0f,
 )
 
 @Serializable
@@ -50,4 +51,21 @@ object MeworiPenPalette {
 
     const val DEFAULT_PEN_COLOR: Long = 0xFF3A2D2C
     const val DEFAULT_HIGHLIGHTER_COLOR: Long = 0xFFF4A8BC
+
+    fun parsePenPaletteCsv(raw: String?): List<Long> {
+        if (raw.isNullOrBlank()) return penColors
+        val tokens = raw.split(',').map { it.trim() }
+        return penColors.mapIndexed { index, defaultColor ->
+            val token = tokens.getOrNull(index)
+            val parsed = token?.toLongOrNull()
+            if (parsed != null) (parsed and 0xFFFFFFFFL) else defaultColor
+        }
+    }
+
+    fun encodePenPaletteCsv(colors: List<Long>): String {
+        return penColors.indices.joinToString(",") { index ->
+            val value = colors.getOrNull(index) ?: penColors[index]
+            (value and 0xFFFFFFFFL).toString()
+        }
+    }
 }

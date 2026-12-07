@@ -86,16 +86,23 @@ import com.mewori.app.core.media.VoiceNotePlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
 import com.mewori.app.core.permission.AlarmPermissionDialog
 import com.mewori.app.core.permission.AlarmPermissionHelper
+import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
+import com.mewori.app.core.spen.sPenKeyEventHandler
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
 import com.mewori.app.data.local.datastore.PageTurnStyle
 import com.mewori.app.domain.model.DailyPageInputMode
+import com.mewori.app.domain.model.DrawingStroke
 import com.mewori.app.domain.model.ExtraPage
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
+import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.SPenWritingMode
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
 import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
 import com.mewori.app.feature.dailypage.components.DrawingToolbar
+import com.mewori.app.feature.dailypage.components.drawingStylusInput
+import com.mewori.app.feature.dailypage.components.rememberDrawingCanvasController
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
 import com.mewori.app.feature.dailypage.components.MediaViewerDialog
@@ -437,8 +444,33 @@ fun DailyPageScreen(
     }
 
     val isDrawMode = uiState.drawingState.inputMode == DailyPageInputMode.DRAW
+    val sPenSettings = uiState.sPenSettings
+    val sPenEnabled = sPenSettings.enabled
+    val allowFingerNavigation = (!isDrawMode || (sPenEnabled && uiState.effectivePalmRejection)) && !hasSelectedSticker
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val sPenButtonDetector = rememberSPenButtonGestureDetector(
+        enabled = sPenEnabled,
+        onHoldStart = viewModel::onSPenHoldStart,
+        onHoldEnd = viewModel::onSPenHoldEnd,
+        onSinglePress = viewModel::onSPenSinglePress,
+        onDoublePress = viewModel::onSPenDoublePress,
+    )
+
+    val onCanvasStrokeSound: (PenToolType, Boolean) -> Unit = { tool, isStart ->
+        if (uiState.pageTurnSoundEnabled) {
+            if (tool == PenToolType.ERASER) {
+                pageTurnSoundPlayer.playEraser(force = isStart)
+            } else {
+                pageTurnSoundPlayer.playPencil(force = isStart)
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .sPenKeyEventHandler(enabled = sPenEnabled, detector = sPenButtonDetector),
+    ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = colors.paperCream,
@@ -697,6 +729,7 @@ fun DailyPageScreen(
                         if (pageSlot == 0) {
                             MainDailyPageContent(
                                 uiState = uiState,
+                                pageStrokes = pageStrokes,
                                 pageMedia = pageMedia,
                                 pageStickers = pageStickers,
                                 activeFontFamily = activeFontFamily,
@@ -710,6 +743,11 @@ fun DailyPageScreen(
                                 },
                                 onStickerTransformed = viewModel::onUpdateStickerTransform,
                                 onDeleteSticker = viewModel::onDeleteSticker,
+                                onStrokeCompleted = viewModel::onStrokeCompleted,
+                                onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
+                                onStrokeSound = onCanvasStrokeSound,
+                                onStylusButtonStateChanged = sPenButtonDetector::onButtonStateChanged,
+                                onStylusTouchStarted = sPenButtonDetector::onStylusTouchStarted,
                                 isRecording = isRecording,
                                 playingVoiceNoteId = playingVoiceNoteId,
                                 onEditSpecialDay = viewModel::onOpenEditSpecialDayEditor,
@@ -824,7 +862,9 @@ fun DailyPageScreen(
                             val extraPage = uiState.extraPages.getOrNull(pageSlot - 1)
                             if (extraPage != null) {
                                 ExtraDailyPageContent(
+                                    uiState = uiState,
                                     extraPage = extraPage,
+                                    pageStrokes = pageStrokes,
                                     pageTemplate = uiState.pageTemplate,
                                     pageMedia = pageMedia,
                                     pageStickers = pageStickers,
@@ -840,6 +880,11 @@ fun DailyPageScreen(
                                     },
                                     onStickerTransformed = viewModel::onUpdateStickerTransform,
                                     onDeleteSticker = viewModel::onDeleteSticker,
+                                    onStrokeCompleted = viewModel::onStrokeCompleted,
+                                    onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
+                                    onStrokeSound = onCanvasStrokeSound,
+                                    onStylusButtonStateChanged = sPenButtonDetector::onButtonStateChanged,
+                                    onStylusTouchStarted = sPenButtonDetector::onStylusTouchStarted,
                                     onPickNotePhoto = {
                                         notePhotoPickerLauncher.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -883,26 +928,6 @@ fun DailyPageScreen(
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                             )
                         }
-
-                        DrawingCanvasLayer(
-                            strokes = pageStrokes,
-                            isInteractive = isDrawMode && isCurrentSlot,
-                            activeTool = uiState.drawingState.activeTool,
-                            activeColorArgb = uiState.drawingState.activeColorArgb,
-                            activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
-                            eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
-                            onStrokeCompleted = viewModel::onStrokeCompleted,
-                            onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
-                            onStrokeSound = { tool, isStart ->
-                                if (uiState.pageTurnSoundEnabled) {
-                                    if (tool == com.mewori.app.domain.model.PenToolType.ERASER) {
-                                        pageTurnSoundPlayer.playEraser(force = isStart)
-                                    } else {
-                                        pageTurnSoundPlayer.playPencil(force = isStart)
-                                    }
-                                }
-                            },
-                        )
                     }
                 }
 
@@ -911,7 +936,7 @@ fun DailyPageScreen(
                         HorizontalPager(
                             state = pagerState,
                             beyondViewportPageCount = 1,
-                            userScrollEnabled = !isDrawMode && !hasSelectedSticker,
+                            userScrollEnabled = allowFingerNavigation,
                             modifier = Modifier.fillMaxSize(),
                         ) { pageSlot ->
                             val pageOffset = pagerState.getOffsetDistanceInPages(pageSlot)
@@ -936,7 +961,7 @@ fun DailyPageScreen(
                         VerticalPager(
                             state = pagerState,
                             beyondViewportPageCount = 1,
-                            userScrollEnabled = !isDrawMode && !hasSelectedSticker,
+                            userScrollEnabled = allowFingerNavigation,
                             modifier = Modifier.fillMaxSize(),
                         ) { pageSlot ->
                             val pageOffset = pagerState.getOffsetDistanceInPages(pageSlot)
@@ -949,7 +974,7 @@ fun DailyPageScreen(
                     }
                 }
 
-                if (isDrawMode) {
+                if (uiState.drawingState.isToolbarVisible) {
                     DrawingToolbar(
                         activeTool = uiState.drawingState.activeTool,
                         activeColorArgb = uiState.drawingState.activeColorArgb,
@@ -963,6 +988,15 @@ fun DailyPageScreen(
                         onToggleEraseWholeStroke = viewModel::onToggleEraseWholeStroke,
                         onUndo = viewModel::onUndoStroke,
                         onRedo = viewModel::onRedoStroke,
+                        paletteColors = sPenSettings.customPenColors,
+                        onCustomizeColor = viewModel::onCustomizePenColor,
+                        sPenEnabled = sPenEnabled,
+                        sPenWritingMode = uiState.effectiveSPenWritingMode,
+                        sPenPalmRejectionEnabled = uiState.effectivePalmRejection,
+                        sPenPressureEnabled = uiState.effectivePressureEnabled,
+                        onSPenWritingModeChange = viewModel::onScreenSPenWritingModeChange,
+                        onSPenPalmRejectionChange = viewModel::onScreenSPenPalmRejectionChange,
+                        onSPenPressureChange = viewModel::onScreenSPenPressureChange,
                         modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
@@ -1113,8 +1147,120 @@ fun DailyPageScreen(
 }
 
 @Composable
+private fun ScrollablePageCanvasBox(
+    uiState: DailyPageUiState,
+    pageStrokes: List<DrawingStroke>,
+    pageStickers: List<com.mewori.app.domain.model.PlacedSticker>,
+    isDrawMode: Boolean,
+    isCurrentSlot: Boolean,
+    isImeVisible: Boolean,
+    hasSelectedSticker: Boolean,
+    selectedStickerId: Long?,
+    onSelectedStickerIdChange: (Long?) -> Unit,
+    onStickerTransformed: (com.mewori.app.domain.model.PlacedSticker) -> Unit,
+    onDeleteSticker: (Long) -> Unit,
+    onStrokeCompleted: (DrawingStroke) -> Unit,
+    onEraseWholeStrokes: (Set<Long>) -> Unit,
+    onStrokeSound: (PenToolType, Boolean) -> Unit,
+    onStylusButtonStateChanged: (Boolean, Boolean) -> Unit,
+    onStylusTouchStarted: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val drawingController = rememberDrawingCanvasController()
+    val sPen = uiState.sPenSettings
+    val allowFingerScroll = (!isDrawMode || (sPen.enabled && uiState.effectivePalmRejection)) && !hasSelectedSticker
+    val directStylusDraw = sPen.enabled && uiState.effectiveSPenWritingMode == SPenWritingMode.DIRECT_HANDWRITING
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val viewportMinHeight = maxHeight
+        val refHeightPx = with(density) { viewportMinHeight.toPx() }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState, enabled = allowFingerScroll),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = viewportMinHeight)
+                    .then(
+                        if (isCurrentSlot) {
+                            Modifier.drawingStylusInput(
+                                controller = drawingController,
+                                strokes = pageStrokes,
+                                isInteractive = isDrawMode,
+                                activeTool = uiState.drawingState.activeTool,
+                                activeColorArgb = uiState.drawingState.activeColorArgb,
+                                activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                                eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                                onStrokeCompleted = onStrokeCompleted,
+                                onEraseWholeStrokes = onEraseWholeStrokes,
+                                onStrokeSound = onStrokeSound,
+                                referenceHeightPx = refHeightPx,
+                                sPenEnabled = sPen.enabled,
+                                palmRejectionEnabled = uiState.effectivePalmRejection,
+                                directStylusDrawEnabled = directStylusDraw,
+                                pressureSensitivityEnabled = uiState.effectivePressureEnabled,
+                                pressureSensitivity = sPen.pressureSensitivity,
+                                temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                                onStylusButtonStateChanged = onStylusButtonStateChanged,
+                                onStylusTouchStarted = onStylusTouchStarted,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = viewportMinHeight)
+                        .padding(bottom = 180.dp),
+                    content = content,
+                )
+
+                AnimatedVisibility(
+                    visible = pageStickers.isNotEmpty() && !isImeVisible,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.matchParentSize(),
+                ) {
+                    StickerCanvasLayer(
+                        stickers = pageStickers,
+                        isEditable = !isDrawMode && isCurrentSlot,
+                        onStickerTransformed = onStickerTransformed,
+                        onDeleteSticker = onDeleteSticker,
+                        externalSelectedStickerId = selectedStickerId,
+                        onSelectedStickerIdChange = onSelectedStickerIdChange,
+                        showControlBarInline = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                DrawingCanvasLayer(
+                    strokes = pageStrokes,
+                    activeTool = uiState.drawingState.activeTool,
+                    activeColorArgb = uiState.drawingState.activeColorArgb,
+                    activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                    eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                    controller = drawingController,
+                    referenceHeightPx = refHeightPx,
+                    sPenEnabled = sPen.enabled && isCurrentSlot,
+                    hoverPreviewEnabled = sPen.hoverPreviewEnabled,
+                    temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun MainDailyPageContent(
     uiState: DailyPageUiState,
+    pageStrokes: List<DrawingStroke>,
     pageMedia: List<MediaAttachment>,
     pageStickers: List<com.mewori.app.domain.model.PlacedSticker>,
     activeFontFamily: FontFamily,
@@ -1126,6 +1272,11 @@ private fun MainDailyPageContent(
     onSelectedStickerIdChange: (Long?) -> Unit,
     onStickerTransformed: (com.mewori.app.domain.model.PlacedSticker) -> Unit,
     onDeleteSticker: (Long) -> Unit,
+    onStrokeCompleted: (DrawingStroke) -> Unit,
+    onEraseWholeStrokes: (Set<Long>) -> Unit,
+    onStrokeSound: (PenToolType, Boolean) -> Unit,
+    onStylusButtonStateChanged: (Boolean, Boolean) -> Unit,
+    onStylusTouchStarted: () -> Unit,
     isRecording: Boolean,
     playingVoiceNoteId: Long?,
     onEditSpecialDay: (com.mewori.app.domain.model.SpecialDay) -> Unit,
@@ -1151,128 +1302,114 @@ private fun MainDailyPageContent(
 ) {
     val colors = MeworiThemeTokens.colors
     val metrics = uiState.pageTemplate.paperMetrics()
-    val scrollState = rememberScrollState()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val viewportMinHeight = maxHeight
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState, enabled = !isDrawMode && !hasSelectedSticker),
-        ) {
-            Column(
+    ScrollablePageCanvasBox(
+        uiState = uiState,
+        pageStrokes = pageStrokes,
+        pageStickers = pageStickers,
+        isDrawMode = isDrawMode,
+        isCurrentSlot = isCurrentSlot,
+        isImeVisible = isImeVisible,
+        hasSelectedSticker = hasSelectedSticker,
+        selectedStickerId = selectedStickerId,
+        onSelectedStickerIdChange = onSelectedStickerIdChange,
+        onStickerTransformed = onStickerTransformed,
+        onDeleteSticker = onDeleteSticker,
+        onStrokeCompleted = onStrokeCompleted,
+        onEraseWholeStrokes = onEraseWholeStrokes,
+        onStrokeSound = onStrokeSound,
+        onStylusButtonStateChanged = onStylusButtonStateChanged,
+        onStylusTouchStarted = onStylusTouchStarted,
+    ) {
+        uiState.specialDays.forEach { specialDay ->
+            SpecialDayCountdownCard(
+                specialDay = specialDay,
+                today = uiState.today,
+                onEditClick = { onEditSpecialDay(specialDay) },
+                onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
+                modifier = Modifier.padding(start = metrics.contentStartPadding, end = 16.dp, top = 10.dp),
+            )
+        }
+
+        TodoNotebookHeader(
+            completedCount = uiState.completedTaskCount,
+            totalCount = uiState.checkableTaskCount,
+            startPadding = metrics.contentStartPadding,
+        )
+
+        if (uiState.tasks.isEmpty() && !uiState.isLoading) {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = viewportMinHeight)
-                    .padding(bottom = 180.dp),
+                    .padding(start = metrics.textStartPadding, end = 24.dp, top = 12.dp),
             ) {
-                uiState.specialDays.forEach { specialDay ->
-                    SpecialDayCountdownCard(
-                        specialDay = specialDay,
-                        today = uiState.today,
-                        onEditClick = { onEditSpecialDay(specialDay) },
-                        onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
-                        modifier = Modifier.padding(start = metrics.contentStartPadding, end = 16.dp, top = 10.dp),
-                    )
-                }
-
-                TodoNotebookHeader(
-                    completedCount = uiState.completedTaskCount,
-                    totalCount = uiState.checkableTaskCount,
-                    startPadding = metrics.contentStartPadding,
-                )
-
-                if (uiState.tasks.isEmpty() && !uiState.isLoading) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = metrics.textStartPadding, end = 24.dp, top = 12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.daily_page_tasks_empty),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = activeFontFamily,
-                            ),
-                            color = colors.inkMuted,
-                        )
-                    }
-                } else {
-                    uiState.tasks.forEach { task ->
-                        TaskRowItem(
-                            task = task,
-                            onToggleCompleted = { onToggleTaskCompleted(task) },
-                            onEditClick = { onEditTask(task) },
-                            onDeleteClick = { onDeleteTask(task.id) },
-                            startPadding = metrics.contentStartPadding,
-                        )
-                    }
-                }
-
-                VoiceNotesSection(
-                    voiceNotes = uiState.voiceNotes,
-                    isRecording = isRecording,
-                    playingVoiceNoteId = playingVoiceNoteId,
-                    onToggleRecord = onToggleRecord,
-                    onAttachAudioFile = onAttachAudioFile,
-                    onTogglePlay = onTogglePlay,
-                    onDeleteVoiceNote = onDeleteVoiceNote,
-                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
-                    onPeekStart = onPeekVoiceStart,
-                    onPeekEnd = onPeekEnd,
-                )
-
-                MediaAttachmentsSection(
-                    attachments = pageMedia,
-                    onPickPhoto = onPickNotePhoto,
-                    onPickVideo = onPickNoteVideo,
-                    onCapturePhoto = onCaptureNotePhoto,
-                    onCaptureVideo = onCaptureNoteVideo,
-                    onOpenAttachment = onOpenMedia,
-                    onUpdateCaption = onUpdateMediaCaption,
-                    onDeleteAttachment = onDeleteMedia,
-                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
-                    onPeekStart = onPeekMediaStart,
-                    onPeekEnd = onPeekEnd,
-                )
-
-                NotebookNoteEditor(
-                    pageKey = "main_${uiState.epochDay}",
-                    persistedText = uiState.page.noteText,
-                    isLoaded = !uiState.isLoading,
-                    hintText = stringResource(id = R.string.daily_page_freeform_hint),
-                    activeFontFamily = activeFontFamily,
-                    enabled = !isDrawMode,
-                    linkPreviewsEnabled = uiState.linkPreviewsEnabled,
-                    template = uiState.pageTemplate,
-                    minPaperHeight = 360.dp,
-                    onPersistText = onNoteTextChange,
+                Text(
+                    text = stringResource(id = R.string.daily_page_tasks_empty),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = activeFontFamily,
+                    ),
+                    color = colors.inkMuted,
                 )
             }
-
-            AnimatedVisibility(
-                visible = pageStickers.isNotEmpty() && !isImeVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.matchParentSize(),
-            ) {
-                StickerCanvasLayer(
-                    stickers = pageStickers,
-                    isEditable = !isDrawMode && isCurrentSlot,
-                    onStickerTransformed = onStickerTransformed,
-                    onDeleteSticker = onDeleteSticker,
-                    externalSelectedStickerId = selectedStickerId,
-                    onSelectedStickerIdChange = onSelectedStickerIdChange,
-                    showControlBarInline = false,
-                    modifier = Modifier.fillMaxSize(),
+        } else {
+            uiState.tasks.forEach { task ->
+                TaskRowItem(
+                    task = task,
+                    onToggleCompleted = { onToggleTaskCompleted(task) },
+                    onEditClick = { onEditTask(task) },
+                    onDeleteClick = { onDeleteTask(task.id) },
+                    startPadding = metrics.contentStartPadding,
                 )
             }
         }
+
+        VoiceNotesSection(
+            voiceNotes = uiState.voiceNotes,
+            isRecording = isRecording,
+            playingVoiceNoteId = playingVoiceNoteId,
+            onToggleRecord = onToggleRecord,
+            onAttachAudioFile = onAttachAudioFile,
+            onTogglePlay = onTogglePlay,
+            onDeleteVoiceNote = onDeleteVoiceNote,
+            contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
+            onPeekStart = onPeekVoiceStart,
+            onPeekEnd = onPeekEnd,
+        )
+
+        MediaAttachmentsSection(
+            attachments = pageMedia,
+            onPickPhoto = onPickNotePhoto,
+            onPickVideo = onPickNoteVideo,
+            onCapturePhoto = onCaptureNotePhoto,
+            onCaptureVideo = onCaptureNoteVideo,
+            onOpenAttachment = onOpenMedia,
+            onUpdateCaption = onUpdateMediaCaption,
+            onDeleteAttachment = onDeleteMedia,
+            contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+            onPeekStart = onPeekMediaStart,
+            onPeekEnd = onPeekEnd,
+        )
+
+        NotebookNoteEditor(
+            pageKey = "main_${uiState.epochDay}",
+            persistedText = uiState.page.noteText,
+            isLoaded = !uiState.isLoading,
+            hintText = stringResource(id = R.string.daily_page_freeform_hint),
+            activeFontFamily = activeFontFamily,
+            enabled = !isDrawMode,
+            linkPreviewsEnabled = uiState.linkPreviewsEnabled,
+            template = uiState.pageTemplate,
+            minPaperHeight = 360.dp,
+            onPersistText = onNoteTextChange,
+        )
     }
 }
 
 @Composable
 private fun ExtraDailyPageContent(
+    uiState: DailyPageUiState,
     extraPage: ExtraPage,
+    pageStrokes: List<DrawingStroke>,
     pageTemplate: com.mewori.app.domain.model.PageTemplate,
     pageMedia: List<MediaAttachment>,
     pageStickers: List<com.mewori.app.domain.model.PlacedSticker>,
@@ -1286,6 +1423,11 @@ private fun ExtraDailyPageContent(
     onSelectedStickerIdChange: (Long?) -> Unit,
     onStickerTransformed: (com.mewori.app.domain.model.PlacedSticker) -> Unit,
     onDeleteSticker: (Long) -> Unit,
+    onStrokeCompleted: (DrawingStroke) -> Unit,
+    onEraseWholeStrokes: (Set<Long>) -> Unit,
+    onStrokeSound: (PenToolType, Boolean) -> Unit,
+    onStylusButtonStateChanged: (Boolean, Boolean) -> Unit,
+    onStylusTouchStarted: () -> Unit,
     onPickNotePhoto: () -> Unit,
     onPickNoteVideo: () -> Unit,
     onCaptureNotePhoto: () -> Unit,
@@ -1298,66 +1440,50 @@ private fun ExtraDailyPageContent(
     onNoteTextChange: (String) -> Unit,
 ) {
     val metrics = pageTemplate.paperMetrics()
-    val scrollState = rememberScrollState()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val viewportMinHeight = maxHeight
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState, enabled = !isDrawMode && !hasSelectedSticker),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = viewportMinHeight)
-                    .padding(bottom = 180.dp),
-            ) {
-                MediaAttachmentsSection(
-                    attachments = pageMedia,
-                    onPickPhoto = onPickNotePhoto,
-                    onPickVideo = onPickNoteVideo,
-                    onCapturePhoto = onCaptureNotePhoto,
-                    onCaptureVideo = onCaptureNoteVideo,
-                    onOpenAttachment = onOpenMedia,
-                    onUpdateCaption = onUpdateMediaCaption,
-                    onDeleteAttachment = onDeleteMedia,
-                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
-                    onPeekStart = onPeekMediaStart,
-                    onPeekEnd = onPeekEnd,
-                )
+    ScrollablePageCanvasBox(
+        uiState = uiState,
+        pageStrokes = pageStrokes,
+        pageStickers = pageStickers,
+        isDrawMode = isDrawMode,
+        isCurrentSlot = isCurrentSlot,
+        isImeVisible = isImeVisible,
+        hasSelectedSticker = hasSelectedSticker,
+        selectedStickerId = selectedStickerId,
+        onSelectedStickerIdChange = onSelectedStickerIdChange,
+        onStickerTransformed = onStickerTransformed,
+        onDeleteSticker = onDeleteSticker,
+        onStrokeCompleted = onStrokeCompleted,
+        onEraseWholeStrokes = onEraseWholeStrokes,
+        onStrokeSound = onStrokeSound,
+        onStylusButtonStateChanged = onStylusButtonStateChanged,
+        onStylusTouchStarted = onStylusTouchStarted,
+    ) {
+        MediaAttachmentsSection(
+            attachments = pageMedia,
+            onPickPhoto = onPickNotePhoto,
+            onPickVideo = onPickNoteVideo,
+            onCapturePhoto = onCaptureNotePhoto,
+            onCaptureVideo = onCaptureNoteVideo,
+            onOpenAttachment = onOpenMedia,
+            onUpdateCaption = onUpdateMediaCaption,
+            onDeleteAttachment = onDeleteMedia,
+            contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+            onPeekStart = onPeekMediaStart,
+            onPeekEnd = onPeekEnd,
+        )
 
-                NotebookNoteEditor(
-                    pageKey = "extra_${extraPage.epochDay}_${extraPage.pageIndex}",
-                    persistedText = extraPage.noteText,
-                    isLoaded = true,
-                    hintText = stringResource(id = R.string.daily_page_extra_hint),
-                    activeFontFamily = activeFontFamily,
-                    enabled = !isDrawMode,
-                    linkPreviewsEnabled = linkPreviewsEnabled,
-                    template = pageTemplate,
-                    minPaperHeight = 520.dp,
-                    onPersistText = onNoteTextChange,
-                )
-            }
-
-            AnimatedVisibility(
-                visible = pageStickers.isNotEmpty() && !isImeVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.matchParentSize(),
-            ) {
-                StickerCanvasLayer(
-                    stickers = pageStickers,
-                    isEditable = !isDrawMode && isCurrentSlot,
-                    onStickerTransformed = onStickerTransformed,
-                    onDeleteSticker = onDeleteSticker,
-                    externalSelectedStickerId = selectedStickerId,
-                    onSelectedStickerIdChange = onSelectedStickerIdChange,
-                    showControlBarInline = false,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
+        NotebookNoteEditor(
+            pageKey = "extra_${extraPage.epochDay}_${extraPage.pageIndex}",
+            persistedText = extraPage.noteText,
+            isLoaded = true,
+            hintText = stringResource(id = R.string.daily_page_extra_hint),
+            activeFontFamily = activeFontFamily,
+            enabled = !isDrawMode,
+            linkPreviewsEnabled = linkPreviewsEnabled,
+            template = pageTemplate,
+            minPaperHeight = 520.dp,
+            onPersistText = onNoteTextChange,
+        )
     }
 }

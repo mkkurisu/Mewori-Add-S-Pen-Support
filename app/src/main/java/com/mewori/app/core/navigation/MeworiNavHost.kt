@@ -33,6 +33,7 @@ import com.mewori.app.feature.diary.DiaryScreen
 import com.mewori.app.feature.gallery.MediaGalleryScreen
 import com.mewori.app.feature.notifications.NotificationsScreen
 import com.mewori.app.feature.search.SearchScreen
+import com.mewori.app.feature.settings.SPenSettingsScreen
 import com.mewori.app.feature.settings.SettingsScreen
 import com.mewori.app.feature.upcoming.UpcomingEventsScreen
 import com.mewori.app.feature.widget.MeworiWidgetRouter
@@ -249,6 +250,13 @@ fun MeworiNavHost(
 
             composable<SettingsRoute> {
                 SettingsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenSPenSettings = { navController.navigate(SPenSettingsRoute) },
+                )
+            }
+
+            composable<SPenSettingsRoute> {
+                SPenSettingsScreen(
                     onBackClick = { navController.popBackStack() },
                 )
             }

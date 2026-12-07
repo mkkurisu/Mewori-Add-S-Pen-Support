@@ -1,0 +1,79 @@
+package com.mewori.app.core.spen
+
+import android.view.KeyEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+
+@Composable
+fun rememberSPenButtonGestureDetector(
+    enabled: Boolean,
+    onHoldStart: () -> Unit,
+    onHoldEnd: () -> Unit,
+    onSinglePress: () -> Unit,
+    onDoublePress: () -> Unit,
+): SPenButtonGestureDetector {
+    val scope = rememberCoroutineScope()
+    val currentEnabled by rememberUpdatedState(enabled)
+    val currentHoldStart by rememberUpdatedState(onHoldStart)
+    val currentHoldEnd by rememberUpdatedState(onHoldEnd)
+    val currentSinglePress by rememberUpdatedState(onSinglePress)
+    val currentDoublePress by rememberUpdatedState(onDoublePress)
+
+    val detector = remember(scope) {
+        SPenButtonGestureDetector(
+            scope = scope,
+            onHoldStart = { if (currentEnabled) currentHoldStart() },
+            onHoldEnd = { currentHoldEnd() },
+            onSinglePress = { if (currentEnabled) currentSinglePress() },
+            onDoublePress = { if (currentEnabled) currentDoublePress() },
+        )
+    }
+
+    DisposableEffect(detector, enabled) {
+        if (!enabled) {
+            detector.reset()
+        }
+        onDispose {
+            detector.reset()
+        }
+    }
+
+    return detector
+}
+
+fun Modifier.sPenKeyEventHandler(
+    enabled: Boolean,
+    detector: SPenButtonGestureDetector,
+): Modifier {
+    if (!enabled) return this
+    return onPreviewKeyEvent { keyEvent ->
+        val nativeCode = keyEvent.nativeKeyEvent.keyCode
+        if (nativeCode == KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY ||
+            nativeCode == KeyEvent.KEYCODE_STYLUS_BUTTON_SECONDARY
+        ) {
+            when (keyEvent.type) {
+                KeyEventType.KeyDown -> {
+                    if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+                        detector.onButtonStateChanged(isPressed = true, isStylusTouching = false)
+                    }
+                    true
+                }
+                KeyEventType.KeyUp -> {
+                    detector.onButtonStateChanged(isPressed = false, isStylusTouching = false)
+                    true
+                }
+                else -> false
+            }
+        } else {
+            false
+        }
+    }
+}

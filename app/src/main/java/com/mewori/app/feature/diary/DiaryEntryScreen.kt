@@ -33,13 +33,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.handwriting.handwritingBounds
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EmojiEmotions
@@ -74,6 +77,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -91,12 +95,19 @@ import com.mewori.app.core.alarm.AlarmSoundPickerHelper
 import com.mewori.app.core.media.VoiceNotePlayer
 import com.mewori.app.core.media.PageTurnSoundPlayer
 import com.mewori.app.core.media.VoiceNoteRecorder
+import com.mewori.app.core.spen.rememberSPenButtonGestureDetector
+import com.mewori.app.core.spen.sPenKeyEventHandler
 import com.mewori.app.core.util.AssetFontLoader
 import com.mewori.app.core.util.LocalPhotoStorage
 import com.mewori.app.data.local.datastore.DiaryPaperStyle
+import com.mewori.app.domain.model.DailyPageInputMode
 import com.mewori.app.domain.model.MediaAttachment
 import com.mewori.app.domain.model.MediaType
+import com.mewori.app.domain.model.PenToolType
+import com.mewori.app.domain.model.SPenWritingMode
 import com.mewori.app.feature.dailypage.components.BlackCatCornerSticker
+import com.mewori.app.feature.dailypage.components.DrawingCanvasLayer
+import com.mewori.app.feature.dailypage.components.DrawingToolbar
 import com.mewori.app.feature.dailypage.components.LinkPreviewCards
 import com.mewori.app.feature.dailypage.components.MediaAttachmentsSection
 import com.mewori.app.feature.dailypage.components.MediaPeekOverlay
@@ -107,6 +118,8 @@ import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
 import com.mewori.app.feature.dailypage.components.StickerControlBar
 import com.mewori.app.feature.dailypage.components.StickerPickerSheet
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
+import com.mewori.app.feature.dailypage.components.drawingStylusInput
+import com.mewori.app.feature.dailypage.components.rememberDrawingCanvasController
 import com.mewori.app.ui.theme.MeworiThemeTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -380,7 +393,34 @@ fun DiaryEntryScreen(
         localContent.trim().split(Regex("\\s+")).count { it.isNotBlank() }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val isDrawMode = uiState.drawingState.inputMode == DailyPageInputMode.DRAW
+    val sPenSettings = uiState.sPenSettings
+    val sPenEnabled = sPenSettings.enabled
+    val focusManager = LocalFocusManager.current
+    val drawingController = rememberDrawingCanvasController()
+    val allowFingerScroll = (!isDrawMode || (sPenEnabled && uiState.effectivePalmRejection)) && !isEditingStickers
+
+    LaunchedEffect(isDrawMode) {
+        if (isDrawMode) {
+            isEditingStickers = false
+            selectedDiaryStickerId = null
+            focusManager.clearFocus()
+        }
+    }
+
+    val sPenButtonDetector = rememberSPenButtonGestureDetector(
+        enabled = sPenEnabled,
+        onHoldStart = viewModel::onSPenHoldStart,
+        onHoldEnd = viewModel::onSPenHoldEnd,
+        onSinglePress = viewModel::onSPenSinglePress,
+        onDoublePress = viewModel::onSPenDoublePress,
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .sPenKeyEventHandler(enabled = sPenEnabled, detector = sPenButtonDetector),
+    ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = colors.paperCream,
@@ -405,6 +445,29 @@ fun DiaryEntryScreen(
                     }
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val nextMode = if (isDrawMode) {
+                                DailyPageInputMode.TEXT
+                            } else {
+                                DailyPageInputMode.DRAW
+                            }
+                            viewModel.onInputModeChange(nextMode)
+                        },
+                        modifier = if (isDrawMode) {
+                            Modifier
+                                .clip(CircleShape)
+                                .background(colors.sakuraSoft)
+                        } else {
+                            Modifier
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Brush,
+                            contentDescription = stringResource(id = R.string.mode_draw),
+                            tint = if (isDrawMode) colors.sakuraDeep else colors.inkPrimary,
+                        )
+                    }
                     IconButton(onClick = { showStickerSheet = true }) {
                         Icon(
                             imageVector = Icons.Outlined.EmojiEmotions,
@@ -444,7 +507,7 @@ fun DiaryEntryScreen(
             )
         },
         bottomBar = {
-            val activeSticker = if (isEditingStickers && !isImeVisible) {
+            val activeSticker = if (isEditingStickers && !isImeVisible && !isDrawMode) {
                 uiState.stickers.firstOrNull { it.id == selectedDiaryStickerId }
             } else {
                 null
@@ -462,6 +525,31 @@ fun DiaryEntryScreen(
                         .navigationBarsPadding()
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
+            } else if (uiState.drawingState.isToolbarVisible) {
+                DrawingToolbar(
+                    activeTool = uiState.drawingState.activeTool,
+                    activeColorArgb = uiState.drawingState.activeColorArgb,
+                    activeWidthDp = uiState.drawingState.activeWidthDp,
+                    eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                    canUndo = uiState.drawingState.canUndo,
+                    canRedo = uiState.drawingState.canRedo,
+                    onSelectTool = viewModel::onSelectPenTool,
+                    onSelectColor = viewModel::onSelectPenColor,
+                    onWidthChange = viewModel::onPenWidthChange,
+                    onToggleEraseWholeStroke = viewModel::onToggleEraseWholeStroke,
+                    onUndo = viewModel::onUndoStroke,
+                    onRedo = viewModel::onRedoStroke,
+                    paletteColors = sPenSettings.customPenColors,
+                    onCustomizeColor = viewModel::onCustomizePenColor,
+                    sPenEnabled = sPenEnabled,
+                    sPenWritingMode = uiState.effectiveSPenWritingMode,
+                    sPenPalmRejectionEnabled = uiState.effectivePalmRejection,
+                    sPenPressureEnabled = uiState.effectivePressureEnabled,
+                    onSPenWritingModeChange = viewModel::onScreenSPenWritingModeChange,
+                    onSPenPalmRejectionChange = viewModel::onScreenSPenPalmRejectionChange,
+                    onSPenPressureChange = viewModel::onScreenSPenPressureChange,
+                    modifier = Modifier.navigationBarsPadding(),
+                )
             }
         },
     ) { innerPadding ->
@@ -472,7 +560,7 @@ fun DiaryEntryScreen(
                 .imePadding()
                 .verticalScroll(
                     state = rememberScrollState(),
-                    enabled = !isEditingStickers,
+                    enabled = allowFingerScroll,
                 )
                 .padding(bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -598,7 +686,42 @@ fun DiaryEntryScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
+                val diaryStrokeRefHeightPx = with(diaryDensity) { 360.dp.toPx() }
+                val directStylusDraw = sPenEnabled &&
+                    uiState.effectiveSPenWritingMode == SPenWritingMode.DIRECT_HANDWRITING
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .drawingStylusInput(
+                            controller = drawingController,
+                            strokes = uiState.drawingState.strokes,
+                            isInteractive = isDrawMode,
+                            activeTool = uiState.drawingState.activeTool,
+                            activeColorArgb = uiState.drawingState.activeColorArgb,
+                            activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                            eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                            onStrokeCompleted = viewModel::onStrokeCompleted,
+                            onEraseWholeStrokes = viewModel::onEraseWholeStrokes,
+                            onStrokeSound = { tool, isStart ->
+                                if (uiState.pageTurnSoundEnabled) {
+                                    if (tool == PenToolType.ERASER) {
+                                        soundPlayer.playEraser(force = isStart)
+                                    } else {
+                                        soundPlayer.playPencil(force = isStart)
+                                    }
+                                }
+                            },
+                            referenceHeightPx = diaryStrokeRefHeightPx,
+                            sPenEnabled = sPenEnabled,
+                            palmRejectionEnabled = uiState.effectivePalmRejection,
+                            directStylusDrawEnabled = directStylusDraw,
+                            pressureSensitivityEnabled = uiState.effectivePressureEnabled,
+                            pressureSensitivity = sPenSettings.pressureSensitivity,
+                            temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                            onStylusButtonStateChanged = sPenButtonDetector::onButtonStateChanged,
+                            onStylusTouchStarted = sPenButtonDetector::onStylusTouchStarted,
+                        ),
+                ) {
                     // Subtle top-right bookmark ribbon echoing Mewori's notebook identity
                     Box(
                         modifier = Modifier
@@ -648,6 +771,7 @@ fun DiaryEntryScreen(
                                         hasLocalEdits = true
                                         localTitle = it
                                     },
+                                    enabled = !isDrawMode,
                                     singleLine = true,
                                     textStyle = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = activeFontFamily,
@@ -655,7 +779,9 @@ fun DiaryEntryScreen(
                                         color = colors.inkPrimary,
                                     ),
                                     cursorBrush = SolidColor(colors.sakuraDeep),
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .handwritingBounds(),
                                 )
                             }
 
@@ -810,6 +936,7 @@ fun DiaryEntryScreen(
                                 },
                                 textStyle = diaryAlignedStyle,
                                 cursorBrush = SolidColor(colors.sakuraDeep),
+                                enabled = !isDrawMode,
                                 onTextLayout = { layout ->
                                     diaryTextLayout = layout
                                     if (diaryPendingEditScroll && localContentValue.selection.collapsed) {
@@ -825,6 +952,7 @@ fun DiaryEntryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 238.dp)
+                                    .handwritingBounds()
                                     .bringIntoViewRequester(diaryBringIntoViewRequester),
                             )
                         }
@@ -892,7 +1020,7 @@ fun DiaryEntryScreen(
                     ) {
                         StickerCanvasLayer(
                             stickers = uiState.stickers,
-                            isEditable = isEditingStickers,
+                            isEditable = isEditingStickers && !isDrawMode,
                             onStickerTransformed = viewModel::onUpdateStickerTransform,
                             onDeleteSticker = viewModel::onDeleteSticker,
                             externalSelectedStickerId = selectedDiaryStickerId,
@@ -901,6 +1029,20 @@ fun DiaryEntryScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
+
+                    DrawingCanvasLayer(
+                        strokes = uiState.drawingState.strokes,
+                        activeTool = uiState.drawingState.activeTool,
+                        activeColorArgb = uiState.drawingState.activeColorArgb,
+                        activeStrokeWidthDp = uiState.drawingState.activeWidthDp,
+                        eraseWholeStroke = uiState.drawingState.eraseWholeStroke,
+                        controller = drawingController,
+                        referenceHeightPx = diaryStrokeRefHeightPx,
+                        sPenEnabled = sPenEnabled,
+                        hoverPreviewEnabled = sPenSettings.hoverPreviewEnabled,
+                        temporaryToolOverride = uiState.drawingState.temporaryToolOverride,
+                        modifier = Modifier.matchParentSize(),
+                    )
                 }
             }
 

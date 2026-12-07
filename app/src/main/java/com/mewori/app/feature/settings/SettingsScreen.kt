@@ -26,7 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
@@ -92,6 +94,7 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
+    onOpenSPenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -477,6 +480,56 @@ fun SettingsScreen(
                     checked = prefs.linkPreviewsEnabled,
                     onCheckedChange = viewModel::onLinkPreviewsChange,
                 )
+
+                HorizontalDivider(color = colors.paperLine)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClick = onOpenSPenSettings)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Draw,
+                            contentDescription = null,
+                            tint = colors.sakuraDeep,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(id = R.string.settings_spen_title),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.inkPrimary,
+                            )
+                            Text(
+                                text = stringResource(
+                                    id = if (prefs.sPenSettings.enabled) {
+                                        R.string.settings_spen_desc_enabled
+                                    } else {
+                                        R.string.settings_spen_desc_disabled
+                                    },
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.inkSecondary,
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = colors.inkMuted,
+                    )
+                }
             }
 
             SettingsSectionCard(title = stringResource(id = R.string.settings_wellness_section)) {
@@ -906,7 +959,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsSectionCard(
+internal fun SettingsSectionCard(
     title: String,
     content: @Composable () -> Unit,
 ) {
@@ -932,7 +985,7 @@ private fun SettingsSectionCard(
 }
 
 @Composable
-private fun ToggleSettingRow(
+internal fun ToggleSettingRow(
     title: String,
     description: String,
     checked: Boolean,

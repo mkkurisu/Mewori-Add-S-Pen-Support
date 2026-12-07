@@ -15,6 +15,8 @@ data class DiaryEntryEntity(
     val content: String = "",
     @ColumnInfo(name = "mood")
     val mood: String? = null,
+    @ColumnInfo(name = "strokes_json", defaultValue = "'[]'")
+    val strokesJson: String = "[]",
     @ColumnInfo(name = "created_at_millis")
     val createdAtMillis: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at_millis")

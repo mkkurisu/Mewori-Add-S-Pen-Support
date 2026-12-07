@@ -1,9 +1,11 @@
 package com.mewori.app.domain.model
 
+import com.mewori.app.core.spen.DrawingSessionReducer
+import com.mewori.app.core.spen.DrawingUiState
+import com.mewori.app.core.util.StrokeHitTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
-import com.mewori.app.core.util.StrokeHitTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -252,5 +254,76 @@ class DomainModelsTest {
         assertEquals("mood_ribbon", StickerCatalog.findById("pastel_bow")?.id)
         assertEquals("season_starlight", StickerCatalog.findById("sparkles")?.id)
         assertEquals(null, StickerCatalog.findById("does_not_exist"))
+    }
+
+    @Test
+    fun legacyStrokePointJson_withoutTilt_deserializesWithDefaultZeroTilt() {
+        val json = Json { ignoreUnknownKeys = true }
+        val legacyJson = """[{"id":1,"tool":"PEN","colorArgb":4282002732,"strokeWidthDp":3.2,"alpha":1.0,"points":[{"x":0.1,"y":0.2,"pressure":0.9}]}]"""
+        val decoded = json.decodeFromString<List<DrawingStroke>>(legacyJson)
+        assertEquals(1, decoded.size)
+        assertEquals(0f, decoded.first().points.first().tilt, 0.0001f)
+        assertEquals(0.9f, decoded.first().points.first().pressure, 0.0001f)
+    }
+
+    @Test
+    fun penPaletteCsv_roundTripsAndFallsBackOnInvalidTokens() {
+        val custom = MeworiPenPalette.penColors.toMutableList()
+        custom[0] = 0xFF123456L
+        custom[4] = 0xFFABCDEFL
+        val encoded = MeworiPenPalette.encodePenPaletteCsv(custom)
+        val parsed = MeworiPenPalette.parsePenPaletteCsv(encoded)
+        assertEquals(custom, parsed)
+
+        val partial = MeworiPenPalette.parsePenPaletteCsv("not_a_number, 4278190080")
+        assertEquals(MeworiPenPalette.penColors.size, partial.size)
+        assertEquals(MeworiPenPalette.penColors[0], partial[0])
+        assertEquals(0xFF000000L, partial[1])
+        assertEquals(MeworiPenPalette.penColors[8], partial[8])
+    }
+
+    @Test
+    fun diaryEntry_withStrokesOnly_isNotBlank() {
+        val stroke = DrawingStroke(
+            id = 10L,
+            tool = PenToolType.PEN,
+            colorArgb = MeworiPenPalette.DEFAULT_PEN_COLOR,
+            strokeWidthDp = 3.2f,
+            alpha = 1f,
+            points = listOf(StrokePoint(0.2f, 0.3f)),
+        )
+        val empty = DiaryEntry(epochDay = 20000L)
+        assertTrue(empty.isBlank)
+        val handwrittenOnly = empty.copy(strokes = listOf(stroke))
+        assertFalse(handwrittenOnly.isBlank)
+    }
+
+    @Test
+    fun drawingSessionReducer_handlesButtonActionsAndHoldOverrides() {
+        val settings = SPenSettings()
+        var state = DrawingUiState()
+
+        state = DrawingSessionReducer.selectColor(state, 0xFF7BA9D9L)
+        assertEquals(0xFF7BA9D9L, state.activeColorArgb)
+        assertEquals(MeworiPenPalette.DEFAULT_PEN_COLOR, state.previousColorArgb)
+
+        state = DrawingSessionReducer.applyNonHistoryPressAction(state, SPenPressAction.PREVIOUS_COLOR, settings)
+        assertEquals(MeworiPenPalette.DEFAULT_PEN_COLOR, state.activeColorArgb)
+
+        state = DrawingSessionReducer.applyNonHistoryPressAction(state, SPenPressAction.TOGGLE_ERASER, settings)
+        assertEquals(PenToolType.ERASER, state.activeTool)
+        state = DrawingSessionReducer.applyNonHistoryPressAction(state, SPenPressAction.TOGGLE_ERASER, settings)
+        assertEquals(PenToolType.PEN, state.activeTool)
+
+        state = DrawingSessionReducer.applyNonHistoryPressAction(state, SPenPressAction.CYCLE_TOOL, settings)
+        assertEquals(PenToolType.PENCIL, state.activeTool)
+
+        state = DrawingSessionReducer.applyNonHistoryPressAction(state, SPenPressAction.SWITCH_STYLUS_WRITING_MODE, settings)
+        assertEquals(SPenWritingMode.STYLUS_TO_TEXT, state.effectiveWritingMode(settings))
+
+        state = DrawingSessionReducer.applyHoldStart(state, SPenHoldAction.TEMPORARY_ERASER)
+        assertEquals(PenToolType.ERASER, state.temporaryToolOverride)
+        state = DrawingSessionReducer.applyHoldEnd(state)
+        assertEquals(null, state.temporaryToolOverride)
     }
 }

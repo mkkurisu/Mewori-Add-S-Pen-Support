@@ -3,6 +3,7 @@ package com.mewori.app.data.local.datastore
 import androidx.annotation.StringRes
 import com.mewori.app.R
 import com.mewori.app.data.local.db.entity.DailyPageEntity
+import com.mewori.app.domain.model.SPenSettings
 
 enum class PageTurnStyle {
     HORIZONTAL_FLIP,
@@ -98,6 +99,7 @@ data class UserPreferences(
     val periodDurationDays: Int = 5,
     val cycleColorArgb: Long = DEFAULT_CYCLE_COLOR_ARGB,
     val fertileColorArgb: Long = DEFAULT_FERTILE_COLOR_ARGB,
+    val sPenSettings: SPenSettings = SPenSettings(),
 ) {
     companion object {
         const val DEFAULT_CYCLE_COLOR_ARGB: Long = 0xFFD63864L
