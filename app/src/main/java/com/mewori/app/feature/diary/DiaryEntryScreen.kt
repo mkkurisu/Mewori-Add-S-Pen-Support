@@ -36,7 +36,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.handwriting.handwritingBounds
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -779,9 +778,7 @@ fun DiaryEntryScreen(
                                         color = colors.inkPrimary,
                                     ),
                                     cursorBrush = SolidColor(colors.sakuraDeep),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .handwritingBounds(),
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
 
@@ -952,7 +949,6 @@ fun DiaryEntryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 238.dp)
-                                    .handwritingBounds()
                                     .bringIntoViewRequester(diaryBringIntoViewRequester),
                             )
                         }

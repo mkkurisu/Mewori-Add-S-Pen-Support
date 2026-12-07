@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.handwriting.handwritingBounds
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Book
@@ -150,9 +149,7 @@ fun SearchScreen(
                     focusedContainerColor = colors.paperSurface,
                     unfocusedContainerColor = colors.paperSurface,
                 ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .handwritingBounds(),
+                modifier = Modifier.fillMaxWidth(),
             )
 
             LazyRow(

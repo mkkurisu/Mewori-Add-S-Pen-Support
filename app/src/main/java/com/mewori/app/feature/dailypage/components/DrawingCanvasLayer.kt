@@ -53,7 +53,7 @@ class DrawingCanvasController internal constructor() {
     internal var pendingErasedIds by mutableStateOf<Set<Long>>(emptySet())
     internal var optimisticAddedStrokes by mutableStateOf<List<DrawingStroke>>(emptyList())
     internal var optimisticErasedIds by mutableStateOf<Set<Long>>(emptySet())
-    internal val pathCache = HashMap<Long, CachedStrokePath>()
+    private val pathCache = HashMap<Long, CachedStrokePath>()
 
     internal var hoverPosition by mutableStateOf<Offset?>(null)
     internal var isStylusHovering by mutableStateOf(false)
@@ -422,13 +422,13 @@ fun DrawingCanvasLayer(
 
         strokes.forEach { stroke ->
             if (stroke.id !in hiddenIds) {
-                drawCachedStroke(stroke, refH, controller.pathCache)
+                drawCachedStroke(stroke, refH, controller)
             }
         }
 
         controller.optimisticAddedStrokes.forEach { stroke ->
             if (stroke.id !in persistedIds && stroke.id !in hiddenIds) {
-                drawCachedStroke(stroke, refH, controller.pathCache)
+                drawCachedStroke(stroke, refH, controller)
             }
         }
 
@@ -484,14 +484,14 @@ fun DrawingCanvasLayer(
     }
 }
 
-private fun DrawScope.drawCachedStroke(
+internal fun DrawingCanvasController.drawCachedStrokeInto(
+    scope: DrawScope,
     stroke: DrawingStroke,
     refHeight: Float,
-    cache: HashMap<Long, CachedStrokePath>,
 ) {
     if (stroke.points.isEmpty()) return
-    val w = size.width
-    val existing = cache[stroke.id]
+    val w = scope.size.width
+    val existing = pathCache[stroke.id]
     val entry = if (
         existing != null &&
         existing.width == w &&
@@ -501,10 +501,18 @@ private fun DrawScope.drawCachedStroke(
         existing
     } else {
         val built = buildStrokePath(stroke.points, w, refHeight)
-        cache[stroke.id] = built
+        pathCache[stroke.id] = built
         built
     }
-    renderStrokePath(stroke, entry, w, refHeight)
+    scope.renderStrokePath(stroke, entry, w, refHeight)
+}
+
+private fun DrawScope.drawCachedStroke(
+    stroke: DrawingStroke,
+    refHeight: Float,
+    controller: DrawingCanvasController,
+) {
+    controller.drawCachedStrokeInto(this, stroke, refHeight)
 }
 
 private fun DrawScope.drawLiveStroke(

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.handwriting.handwritingBounds
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
@@ -228,9 +227,7 @@ fun TaskEditorBottomSheet(
                 },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .handwritingBounds(),
+                modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.sakuraDeep,
                     unfocusedBorderColor = colors.paperLine,
@@ -247,9 +244,7 @@ fun TaskEditorBottomSheet(
                 minLines = 2,
                 maxLines = 4,
                 shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .handwritingBounds(),
+                modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = colors.sakuraDeep,
                     unfocusedBorderColor = colors.paperLine,
