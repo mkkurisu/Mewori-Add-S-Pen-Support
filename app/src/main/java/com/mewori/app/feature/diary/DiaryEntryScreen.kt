@@ -12,6 +12,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -65,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
@@ -73,7 +77,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,6 +108,7 @@ import com.mewori.app.feature.dailypage.components.StickerControlBar
 import com.mewori.app.feature.dailypage.components.StickerPickerSheet
 import com.mewori.app.feature.dailypage.components.VoiceNotesSection
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -113,7 +120,7 @@ private enum class DiaryCameraMode {
     VIDEO,
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun DiaryEntryScreen(
     onBackClick: () -> Unit,
@@ -137,8 +144,15 @@ fun DiaryEntryScreen(
     var showStickerSheet by remember { mutableStateOf(false) }
     var isEditingStickers by remember(uiState.epochDay) { mutableStateOf(false) }
     var selectedDiaryStickerId by remember(uiState.epochDay) { mutableStateOf<Long?>(null) }
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(isEditingStickers) {
         if (!isEditingStickers) selectedDiaryStickerId = null
+    }
+    LaunchedEffect(isImeVisible) {
+        if (isImeVisible) {
+            selectedDiaryStickerId = null
+            isEditingStickers = false
+        }
     }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCameraMode by remember { mutableStateOf(DiaryCameraMode.PHOTO) }
@@ -309,14 +323,28 @@ fun DiaryEntryScreen(
 
     val pageKey = uiState.epochDay
     var localTitle by remember(pageKey) { mutableStateOf(uiState.entry.title) }
-    var localContent by remember(pageKey) { mutableStateOf(uiState.entry.content) }
+    var localContentValue by remember(pageKey) {
+        mutableStateOf(
+            TextFieldValue(
+                text = uiState.entry.content,
+                selection = TextRange(uiState.entry.content.length),
+            ),
+        )
+    }
+    val localContent = localContentValue.text
     var localMood by remember(pageKey) { mutableStateOf(uiState.entry.mood) }
     var hasLocalEdits by remember(pageKey) { mutableStateOf(false) }
+    val diaryBringIntoViewRequester = remember { BringIntoViewRequester() }
+    var diaryBringIntoViewJob by remember(pageKey) { mutableStateOf<Job?>(null) }
+    var diaryPendingEditScroll by remember(pageKey) { mutableStateOf(false) }
 
     LaunchedEffect(pageKey, uiState.entry, uiState.isLoading) {
         if (!hasLocalEdits && !uiState.isLoading) {
             localTitle = uiState.entry.title
-            localContent = uiState.entry.content
+            localContentValue = TextFieldValue(
+                text = uiState.entry.content,
+                selection = TextRange(uiState.entry.content.length),
+            )
             localMood = uiState.entry.mood
         }
     }
@@ -416,7 +444,7 @@ fun DiaryEntryScreen(
             )
         },
         bottomBar = {
-            val activeSticker = if (isEditingStickers) {
+            val activeSticker = if (isEditingStickers && !isImeVisible) {
                 uiState.stickers.firstOrNull { it.id == selectedDiaryStickerId }
             } else {
                 null
@@ -712,6 +740,28 @@ fun DiaryEntryScreen(
                                     }
                                 },
                         ) {
+                            val extraBottomPx = with(diaryDensity) { 72.dp.toPx() }
+                            val selectionEdgeMarginPx = with(diaryDensity) { 56.dp.toPx() }
+                            fun bringDiaryOffsetIntoView(
+                                layout: TextLayoutResult,
+                                offset: Int,
+                                topMarginPx: Float,
+                                bottomMarginPx: Float,
+                            ) {
+                                val safeOffset = offset.coerceIn(0, layout.layoutInput.text.length)
+                                val cursorRect = runCatching { layout.getCursorRect(safeOffset) }.getOrNull() ?: return
+                                val padded = Rect(
+                                    left = cursorRect.left,
+                                    top = (cursorRect.top - topMarginPx).coerceAtLeast(0f),
+                                    right = cursorRect.right,
+                                    bottom = cursorRect.bottom + bottomMarginPx,
+                                )
+                                diaryBringIntoViewJob?.cancel()
+                                diaryBringIntoViewJob = scope.launch {
+                                    diaryBringIntoViewRequester.bringIntoView(padded)
+                                }
+                            }
+
                             if (localContent.isEmpty()) {
                                 Text(
                                     text = stringResource(id = R.string.diary_content_hint),
@@ -719,17 +769,63 @@ fun DiaryEntryScreen(
                                 )
                             }
                             BasicTextField(
-                                value = localContent,
-                                onValueChange = {
-                                    hasLocalEdits = true
-                                    localContent = it
+                                value = localContentValue,
+                                onValueChange = { updated ->
+                                    val previousText = localContentValue.text
+                                    val previousSelection = localContentValue.selection
+                                    val textChanged = updated.text != previousText
+                                    if (textChanged) {
+                                        hasLocalEdits = true
+                                    }
+                                    localContentValue = updated
+
+                                    if (textChanged && updated.selection.collapsed) {
+                                        diaryPendingEditScroll = true
+                                        diaryTextLayout?.let { layout ->
+                                            if (updated.text.length <= layout.layoutInput.text.length) {
+                                                bringDiaryOffsetIntoView(
+                                                    layout = layout,
+                                                    offset = updated.selection.end,
+                                                    topMarginPx = 0f,
+                                                    bottomMarginPx = extraBottomPx,
+                                                )
+                                                diaryPendingEditScroll = false
+                                            }
+                                        }
+                                    } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
+                                        diaryTextLayout?.let { layout ->
+                                            val activeOffset = if (updated.selection.start != previousSelection.start) {
+                                                updated.selection.start
+                                            } else {
+                                                updated.selection.end
+                                            }
+                                            bringDiaryOffsetIntoView(
+                                                layout = layout,
+                                                offset = activeOffset,
+                                                topMarginPx = selectionEdgeMarginPx,
+                                                bottomMarginPx = selectionEdgeMarginPx,
+                                            )
+                                        }
+                                    }
                                 },
                                 textStyle = diaryAlignedStyle,
                                 cursorBrush = SolidColor(colors.sakuraDeep),
-                                onTextLayout = { layout -> diaryTextLayout = layout },
+                                onTextLayout = { layout ->
+                                    diaryTextLayout = layout
+                                    if (diaryPendingEditScroll && localContentValue.selection.collapsed) {
+                                        diaryPendingEditScroll = false
+                                        bringDiaryOffsetIntoView(
+                                            layout = layout,
+                                            offset = localContentValue.selection.end,
+                                            topMarginPx = 0f,
+                                            bottomMarginPx = extraBottomPx,
+                                        )
+                                    }
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 238.dp),
+                                    .heightIn(min = 238.dp)
+                                    .bringIntoViewRequester(diaryBringIntoViewRequester),
                             )
                         }
 
@@ -775,7 +871,6 @@ fun DiaryEntryScreen(
 
                     // Render corner cat ABOVE the lined/dotted diary paper rules so lines never slice through it,
                     // and fade it out while the keyboard is open so it never overlaps the typing cursor.
-                    val isImeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                     androidx.compose.animation.AnimatedVisibility(
                         visible = uiState.showCornerCat && !isImeVisible,
                         enter = fadeIn(),
@@ -789,7 +884,12 @@ fun DiaryEntryScreen(
                         )
                     }
 
-                    if (uiState.stickers.isNotEmpty()) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = uiState.stickers.isNotEmpty() && !isImeVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                        modifier = Modifier.matchParentSize(),
+                    ) {
                         StickerCanvasLayer(
                             stickers = uiState.stickers,
                             isEditable = isEditingStickers,
@@ -798,7 +898,7 @@ fun DiaryEntryScreen(
                             externalSelectedStickerId = selectedDiaryStickerId,
                             onSelectedStickerIdChange = { selectedDiaryStickerId = it },
                             showControlBarInline = false,
-                            modifier = Modifier.matchParentSize(),
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
@@ -1013,7 +1113,7 @@ fun DiaryEntryScreen(
                         showDeleteEntryDialog = false
                         hasLocalEdits = false
                         localTitle = ""
-                        localContent = ""
+                        localContentValue = TextFieldValue("")
                         localMood = null
                         viewModel.onDeleteEntry()
                     },

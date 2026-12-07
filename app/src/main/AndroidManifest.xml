@@ -79,7 +79,8 @@
         </receiver>
 
         <receiver
-            android:name=".feature.widget.MeworiWidgetProvider"
+            android:name="com.tempestian.mewori.widget.MeworiWidgetProvider"
+            android:enabled="true"
             android:exported="true"
             android:label="@string/widget_name">
             <intent-filter>
@@ -91,7 +92,8 @@
         </receiver>
 
         <receiver
-            android:name=".feature.widget.MeworiPlannedWidgetProvider"
+            android:name="com.tempestian.mewori.widget.MeworiPlannedWidgetProvider"
+            android:enabled="true"
             android:exported="true"
             android:label="@string/widget_planned_name">
             <intent-filter>
@@ -103,7 +105,8 @@
         </receiver>
 
         <receiver
-            android:name=".feature.widget.MeworiDiaryMoodWidgetProvider"
+            android:name="com.tempestian.mewori.widget.MeworiDiaryMoodWidgetProvider"
+            android:enabled="true"
             android:exported="true"
             android:label="@string/widget_diary_name">
             <intent-filter>
@@ -115,7 +118,8 @@
         </receiver>
 
         <receiver
-            android:name=".feature.widget.MeworiCycleWidgetProvider"
+            android:name="com.tempestian.mewori.widget.MeworiCycleWidgetProvider"
+            android:enabled="true"
             android:exported="true"
             android:label="@string/widget_cycle_name">
             <intent-filter>

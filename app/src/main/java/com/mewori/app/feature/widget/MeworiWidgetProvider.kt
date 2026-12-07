@@ -18,7 +18,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-class MeworiWidgetProvider : AppWidgetProvider() {
+open class MeworiWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,

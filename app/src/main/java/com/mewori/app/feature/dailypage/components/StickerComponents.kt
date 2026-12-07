@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,8 +60,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.Alignment
@@ -89,8 +91,10 @@ fun StickerPickerSheet(
 ) {
     val colors = MeworiThemeTokens.colors
     val isDarkTheme = MeworiThemeTokens.isDarkTheme
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     var selectedPack by remember { mutableStateOf<StickerPackId?>(null) }
+    var isDismissing by remember { mutableStateOf(false) }
     val packs = remember { StickerCatalog.availablePacks }
     val visibleStickers = remember(selectedPack) { StickerCatalog.stickersForPack(selectedPack) }
 
@@ -103,6 +107,7 @@ fun StickerPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight(0.88f)
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -148,7 +153,7 @@ fun StickerPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp),
+                    .weight(1f),
             ) {
                 items(
                     items = visibleStickers,
@@ -161,8 +166,14 @@ fun StickerPickerSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
+                                if (isDismissing) return@clickable
+                                isDismissing = true
                                 onSelectSticker(asset)
-                                onDismiss()
+                                scope.launch {
+                                    sheetState.hide()
+                                }.invokeOnCompletion {
+                                    onDismiss()
+                                }
                             },
                     ) {
                         Column(

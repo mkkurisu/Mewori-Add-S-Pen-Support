@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mewori.app.domain.model.PageTemplate
 import com.mewori.app.ui.theme.MeworiThemeTokens
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -66,6 +67,8 @@ fun NotebookNoteEditor(
     }
     var lastSavedText by remember(pageKey) { mutableStateOf(persistedText) }
     var hasLocalEdits by remember(pageKey) { mutableStateOf(false) }
+    var pendingTextEditScroll by remember(pageKey) { mutableStateOf(false) }
+    var bringIntoViewJob by remember(pageKey) { mutableStateOf<Job?>(null) }
     var debouncedPreviewText by remember(pageKey) { mutableStateOf(persistedText) }
     var lastLayoutResult by remember(pageKey) { mutableStateOf<TextLayoutResult?>(null) }
 
@@ -113,6 +116,7 @@ fun NotebookNoteEditor(
 
     val ruledLineHeightSp = with(density) { metrics.lineSpacing.toSp() }
     val extraBottomPx = with(density) { 72.dp.toPx() }
+    val selectionEdgeMarginPx = with(density) { 56.dp.toPx() }
     val alignedTextStyle = MaterialTheme.typography.bodyLarge.copy(
         fontFamily = activeFontFamily,
         lineHeight = ruledLineHeightSp,
@@ -123,16 +127,22 @@ fun NotebookNoteEditor(
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
 
-    fun bringCursorIntoView(layout: TextLayoutResult, value: TextFieldValue) {
-        val offset = value.selection.end.coerceIn(0, value.text.length)
-        val cursorRect = runCatching { layout.getCursorRect(offset) }.getOrNull() ?: return
+    fun bringOffsetIntoView(
+        layout: TextLayoutResult,
+        offset: Int,
+        topMarginPx: Float,
+        bottomMarginPx: Float,
+    ) {
+        val safeOffset = offset.coerceIn(0, layout.layoutInput.text.length)
+        val cursorRect = runCatching { layout.getCursorRect(safeOffset) }.getOrNull() ?: return
         val padded = Rect(
             left = cursorRect.left,
-            top = cursorRect.top,
+            top = (cursorRect.top - topMarginPx).coerceAtLeast(0f),
             right = cursorRect.right,
-            bottom = cursorRect.bottom + extraBottomPx,
+            bottom = cursorRect.bottom + bottomMarginPx,
         )
-        scope.launch {
+        bringIntoViewJob?.cancel()
+        bringIntoViewJob = scope.launch {
             bringIntoViewRequester.bringIntoView(padded)
         }
     }
@@ -265,18 +275,53 @@ fun NotebookNoteEditor(
             BasicTextField(
                 value = fieldValue,
                 onValueChange = { updated ->
-                    hasLocalEdits = true
+                    val previousText = fieldValue.text
+                    val previousSelection = fieldValue.selection
+                    val textChanged = updated.text != previousText
+                    if (textChanged) {
+                        hasLocalEdits = true
+                    }
                     fieldValue = updated
-                    lastLayoutResult?.let { layout ->
-                        if (updated.text.length <= layout.layoutInput.text.length) {
-                            bringCursorIntoView(layout, updated)
+
+                    if (textChanged && updated.selection.collapsed) {
+                        pendingTextEditScroll = true
+                        lastLayoutResult?.let { layout ->
+                            if (updated.text.length <= layout.layoutInput.text.length) {
+                                bringOffsetIntoView(
+                                    layout = layout,
+                                    offset = updated.selection.end,
+                                    topMarginPx = 0f,
+                                    bottomMarginPx = extraBottomPx,
+                                )
+                                pendingTextEditScroll = false
+                            }
+                        }
+                    } else if (!textChanged && updated.selection != previousSelection && !updated.selection.collapsed) {
+                        lastLayoutResult?.let { layout ->
+                            val activeOffset = if (updated.selection.start != previousSelection.start) {
+                                updated.selection.start
+                            } else {
+                                updated.selection.end
+                            }
+                            bringOffsetIntoView(
+                                layout = layout,
+                                offset = activeOffset,
+                                topMarginPx = selectionEdgeMarginPx,
+                                bottomMarginPx = selectionEdgeMarginPx,
+                            )
                         }
                     }
                 },
                 onTextLayout = { layout ->
                     lastLayoutResult = layout
-                    if (hasLocalEdits) {
-                        bringCursorIntoView(layout, fieldValue)
+                    if (pendingTextEditScroll && fieldValue.selection.collapsed) {
+                        pendingTextEditScroll = false
+                        bringOffsetIntoView(
+                            layout = layout,
+                            offset = fieldValue.selection.end,
+                            topMarginPx = 0f,
+                            bottomMarginPx = extraBottomPx,
+                        )
                     }
                 },
                 enabled = enabled,

@@ -14,7 +14,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
+open class MeworiDiaryMoodWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,

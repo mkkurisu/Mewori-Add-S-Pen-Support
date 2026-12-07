@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-class MeworiPlannedWidgetProvider : AppWidgetProvider() {
+open class MeworiPlannedWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(
         context: Context,

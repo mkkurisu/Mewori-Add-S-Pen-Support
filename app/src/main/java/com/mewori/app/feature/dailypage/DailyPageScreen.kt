@@ -13,19 +13,19 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -106,6 +107,7 @@ import com.mewori.app.feature.dailypage.components.paperMetrics
 import com.mewori.app.feature.dailypage.components.SpecialDayCountdownCard
 import com.mewori.app.feature.dailypage.components.SpecialDayEditorDialog
 import com.mewori.app.feature.dailypage.components.StickerCanvasLayer
+import com.mewori.app.feature.dailypage.components.StickerControlBar
 import com.mewori.app.feature.dailypage.components.StickerPickerSheet
 import com.mewori.app.feature.dailypage.components.TaskEditorBottomSheet
 import com.mewori.app.feature.dailypage.components.TaskRowItem
@@ -176,10 +178,17 @@ fun DailyPageScreen(
     )
     var lastSettledPage by remember { mutableIntStateOf(0) }
     var lastEpochDay by remember { mutableLongStateOf(uiState.epochDay) }
-    var hasSelectedSticker by remember { mutableStateOf(false) }
+    var selectedStickerId by remember { mutableStateOf<Long?>(null) }
+    val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val hasSelectedSticker = selectedStickerId != null && !isImeVisible
 
     LaunchedEffect(uiState.activePageSlot, uiState.drawingState.inputMode, uiState.epochDay) {
-        hasSelectedSticker = false
+        selectedStickerId = null
+    }
+    LaunchedEffect(isImeVisible) {
+        if (isImeVisible) {
+            selectedStickerId = null
+        }
     }
 
     LaunchedEffect(uiState.epochDay) {
@@ -689,8 +698,18 @@ fun DailyPageScreen(
                             MainDailyPageContent(
                                 uiState = uiState,
                                 pageMedia = pageMedia,
+                                pageStickers = pageStickers,
                                 activeFontFamily = activeFontFamily,
                                 isDrawMode = isDrawMode,
+                                isCurrentSlot = isCurrentSlot,
+                                isImeVisible = isImeVisible,
+                                hasSelectedSticker = hasSelectedSticker,
+                                selectedStickerId = if (isCurrentSlot) selectedStickerId else null,
+                                onSelectedStickerIdChange = { id ->
+                                    if (isCurrentSlot) selectedStickerId = id
+                                },
+                                onStickerTransformed = viewModel::onUpdateStickerTransform,
+                                onDeleteSticker = viewModel::onDeleteSticker,
                                 isRecording = isRecording,
                                 playingVoiceNoteId = playingVoiceNoteId,
                                 onEditSpecialDay = viewModel::onOpenEditSpecialDayEditor,
@@ -791,7 +810,6 @@ fun DailyPageScreen(
                                 onNoteTextChange = viewModel::onPageNoteTextChange,
                             )
 
-                            val isImeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = uiState.showCornerCat && !hasSelectedSticker && !isImeVisible,
                                 enter = fadeIn(),
@@ -809,9 +827,19 @@ fun DailyPageScreen(
                                     extraPage = extraPage,
                                     pageTemplate = uiState.pageTemplate,
                                     pageMedia = pageMedia,
+                                    pageStickers = pageStickers,
                                     linkPreviewsEnabled = uiState.linkPreviewsEnabled,
                                     activeFontFamily = activeFontFamily,
                                     isDrawMode = isDrawMode,
+                                    isCurrentSlot = isCurrentSlot,
+                                    isImeVisible = isImeVisible,
+                                    hasSelectedSticker = hasSelectedSticker,
+                                    selectedStickerId = if (isCurrentSlot) selectedStickerId else null,
+                                    onSelectedStickerIdChange = { id ->
+                                        if (isCurrentSlot) selectedStickerId = id
+                                    },
+                                    onStickerTransformed = viewModel::onUpdateStickerTransform,
+                                    onDeleteSticker = viewModel::onDeleteSticker,
                                     onPickNotePhoto = {
                                         notePhotoPickerLauncher.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -836,17 +864,25 @@ fun DailyPageScreen(
                             }
                         }
 
-                        StickerCanvasLayer(
-                            stickers = pageStickers,
-                            isEditable = !isDrawMode && isCurrentSlot,
-                            onStickerTransformed = viewModel::onUpdateStickerTransform,
-                            onDeleteSticker = viewModel::onDeleteSticker,
-                            onSelectionChanged = { selected ->
-                                if (isCurrentSlot) {
-                                    hasSelectedSticker = selected
-                                }
-                            },
-                        )
+                        val activePageSticker = if (!isDrawMode && isCurrentSlot && !isImeVisible) {
+                            pageStickers.firstOrNull { it.id == selectedStickerId }
+                        } else {
+                            null
+                        }
+                        if (activePageSticker != null) {
+                            StickerControlBar(
+                                sticker = activePageSticker,
+                                onUpdate = viewModel::onUpdateStickerTransform,
+                                onDelete = {
+                                    selectedStickerId = null
+                                    viewModel.onDeleteSticker(activePageSticker.id)
+                                },
+                                onDone = { selectedStickerId = null },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            )
+                        }
 
                         DrawingCanvasLayer(
                             strokes = pageStrokes,
@@ -1080,8 +1116,16 @@ fun DailyPageScreen(
 private fun MainDailyPageContent(
     uiState: DailyPageUiState,
     pageMedia: List<MediaAttachment>,
+    pageStickers: List<com.mewori.app.domain.model.PlacedSticker>,
     activeFontFamily: FontFamily,
     isDrawMode: Boolean,
+    isCurrentSlot: Boolean,
+    isImeVisible: Boolean,
+    hasSelectedSticker: Boolean,
+    selectedStickerId: Long?,
+    onSelectedStickerIdChange: (Long?) -> Unit,
+    onStickerTransformed: (com.mewori.app.domain.model.PlacedSticker) -> Unit,
+    onDeleteSticker: (Long) -> Unit,
     isRecording: Boolean,
     playingVoiceNoteId: Long?,
     onEditSpecialDay: (com.mewori.app.domain.model.SpecialDay) -> Unit,
@@ -1107,108 +1151,121 @@ private fun MainDailyPageContent(
 ) {
     val colors = MeworiThemeTokens.colors
     val metrics = uiState.pageTemplate.paperMetrics()
+    val scrollState = rememberScrollState()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = !isDrawMode,
-        contentPadding = PaddingValues(bottom = 180.dp),
-    ) {
-        items(
-            items = uiState.specialDays,
-            key = { special -> "special_${special.id}" },
-        ) { specialDay ->
-            SpecialDayCountdownCard(
-                specialDay = specialDay,
-                today = uiState.today,
-                onEditClick = { onEditSpecialDay(specialDay) },
-                onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
-                modifier = Modifier.padding(start = metrics.contentStartPadding, end = 16.dp, top = 10.dp),
-            )
-        }
-
-        item(key = "todo_header") {
-            TodoNotebookHeader(
-                completedCount = uiState.completedTaskCount,
-                totalCount = uiState.checkableTaskCount,
-                startPadding = metrics.contentStartPadding,
-            )
-        }
-
-        if (uiState.tasks.isEmpty() && !uiState.isLoading) {
-            item(key = "empty_tasks") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = metrics.textStartPadding, end = 24.dp, top = 12.dp),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.daily_page_tasks_empty),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = activeFontFamily,
-                        ),
-                        color = colors.inkMuted,
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val viewportMinHeight = maxHeight
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState, enabled = !isDrawMode && !hasSelectedSticker),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = viewportMinHeight)
+                    .padding(bottom = 180.dp),
+            ) {
+                uiState.specialDays.forEach { specialDay ->
+                    SpecialDayCountdownCard(
+                        specialDay = specialDay,
+                        today = uiState.today,
+                        onEditClick = { onEditSpecialDay(specialDay) },
+                        onDeleteClick = { onDeleteSpecialDay(specialDay.id) },
+                        modifier = Modifier.padding(start = metrics.contentStartPadding, end = 16.dp, top = 10.dp),
                     )
                 }
-            }
-        } else {
-            items(
-                items = uiState.tasks,
-                key = { task -> task.id },
-            ) { task ->
-                TaskRowItem(
-                    task = task,
-                    onToggleCompleted = { onToggleTaskCompleted(task) },
-                    onEditClick = { onEditTask(task) },
-                    onDeleteClick = { onDeleteTask(task.id) },
+
+                TodoNotebookHeader(
+                    completedCount = uiState.completedTaskCount,
+                    totalCount = uiState.checkableTaskCount,
                     startPadding = metrics.contentStartPadding,
                 )
+
+                if (uiState.tasks.isEmpty() && !uiState.isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = metrics.textStartPadding, end = 24.dp, top = 12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.daily_page_tasks_empty),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = activeFontFamily,
+                            ),
+                            color = colors.inkMuted,
+                        )
+                    }
+                } else {
+                    uiState.tasks.forEach { task ->
+                        TaskRowItem(
+                            task = task,
+                            onToggleCompleted = { onToggleTaskCompleted(task) },
+                            onEditClick = { onEditTask(task) },
+                            onDeleteClick = { onDeleteTask(task.id) },
+                            startPadding = metrics.contentStartPadding,
+                        )
+                    }
+                }
+
+                VoiceNotesSection(
+                    voiceNotes = uiState.voiceNotes,
+                    isRecording = isRecording,
+                    playingVoiceNoteId = playingVoiceNoteId,
+                    onToggleRecord = onToggleRecord,
+                    onAttachAudioFile = onAttachAudioFile,
+                    onTogglePlay = onTogglePlay,
+                    onDeleteVoiceNote = onDeleteVoiceNote,
+                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
+                    onPeekStart = onPeekVoiceStart,
+                    onPeekEnd = onPeekEnd,
+                )
+
+                MediaAttachmentsSection(
+                    attachments = pageMedia,
+                    onPickPhoto = onPickNotePhoto,
+                    onPickVideo = onPickNoteVideo,
+                    onCapturePhoto = onCaptureNotePhoto,
+                    onCaptureVideo = onCaptureNoteVideo,
+                    onOpenAttachment = onOpenMedia,
+                    onUpdateCaption = onUpdateMediaCaption,
+                    onDeleteAttachment = onDeleteMedia,
+                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+                    onPeekStart = onPeekMediaStart,
+                    onPeekEnd = onPeekEnd,
+                )
+
+                NotebookNoteEditor(
+                    pageKey = "main_${uiState.epochDay}",
+                    persistedText = uiState.page.noteText,
+                    isLoaded = !uiState.isLoading,
+                    hintText = stringResource(id = R.string.daily_page_freeform_hint),
+                    activeFontFamily = activeFontFamily,
+                    enabled = !isDrawMode,
+                    linkPreviewsEnabled = uiState.linkPreviewsEnabled,
+                    template = uiState.pageTemplate,
+                    minPaperHeight = 360.dp,
+                    onPersistText = onNoteTextChange,
+                )
             }
-        }
 
-        item(key = "voice_notes") {
-            VoiceNotesSection(
-                voiceNotes = uiState.voiceNotes,
-                isRecording = isRecording,
-                playingVoiceNoteId = playingVoiceNoteId,
-                onToggleRecord = onToggleRecord,
-                onAttachAudioFile = onAttachAudioFile,
-                onTogglePlay = onTogglePlay,
-                onDeleteVoiceNote = onDeleteVoiceNote,
-                contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 8.dp),
-                onPeekStart = onPeekVoiceStart,
-                onPeekEnd = onPeekEnd,
-            )
-        }
-
-        item(key = "media_attachments") {
-            MediaAttachmentsSection(
-                attachments = pageMedia,
-                onPickPhoto = onPickNotePhoto,
-                onPickVideo = onPickNoteVideo,
-                onCapturePhoto = onCaptureNotePhoto,
-                onCaptureVideo = onCaptureNoteVideo,
-                onOpenAttachment = onOpenMedia,
-                onUpdateCaption = onUpdateMediaCaption,
-                onDeleteAttachment = onDeleteMedia,
-                contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
-                onPeekStart = onPeekMediaStart,
-                onPeekEnd = onPeekEnd,
-            )
-        }
-
-        item(key = "freeform_note") {
-            NotebookNoteEditor(
-                pageKey = "main_${uiState.epochDay}",
-                persistedText = uiState.page.noteText,
-                isLoaded = !uiState.isLoading,
-                hintText = stringResource(id = R.string.daily_page_freeform_hint),
-                activeFontFamily = activeFontFamily,
-                enabled = !isDrawMode,
-                linkPreviewsEnabled = uiState.linkPreviewsEnabled,
-                template = uiState.pageTemplate,
-                minPaperHeight = 360.dp,
-                onPersistText = onNoteTextChange,
-            )
+            AnimatedVisibility(
+                visible = pageStickers.isNotEmpty() && !isImeVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.matchParentSize(),
+            ) {
+                StickerCanvasLayer(
+                    stickers = pageStickers,
+                    isEditable = !isDrawMode && isCurrentSlot,
+                    onStickerTransformed = onStickerTransformed,
+                    onDeleteSticker = onDeleteSticker,
+                    externalSelectedStickerId = selectedStickerId,
+                    onSelectedStickerIdChange = onSelectedStickerIdChange,
+                    showControlBarInline = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
@@ -1218,9 +1275,17 @@ private fun ExtraDailyPageContent(
     extraPage: ExtraPage,
     pageTemplate: com.mewori.app.domain.model.PageTemplate,
     pageMedia: List<MediaAttachment>,
+    pageStickers: List<com.mewori.app.domain.model.PlacedSticker>,
     linkPreviewsEnabled: Boolean,
     activeFontFamily: FontFamily,
     isDrawMode: Boolean,
+    isCurrentSlot: Boolean,
+    isImeVisible: Boolean,
+    hasSelectedSticker: Boolean,
+    selectedStickerId: Long?,
+    onSelectedStickerIdChange: (Long?) -> Unit,
+    onStickerTransformed: (com.mewori.app.domain.model.PlacedSticker) -> Unit,
+    onDeleteSticker: (Long) -> Unit,
     onPickNotePhoto: () -> Unit,
     onPickNoteVideo: () -> Unit,
     onCaptureNotePhoto: () -> Unit,
@@ -1235,37 +1300,64 @@ private fun ExtraDailyPageContent(
     val metrics = pageTemplate.paperMetrics()
     val scrollState = rememberScrollState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState, enabled = !isDrawMode)
-            .padding(bottom = 180.dp),
-    ) {
-        MediaAttachmentsSection(
-            attachments = pageMedia,
-            onPickPhoto = onPickNotePhoto,
-            onPickVideo = onPickNoteVideo,
-            onCapturePhoto = onCaptureNotePhoto,
-            onCaptureVideo = onCaptureNoteVideo,
-            onOpenAttachment = onOpenMedia,
-            onUpdateCaption = onUpdateMediaCaption,
-            onDeleteAttachment = onDeleteMedia,
-            contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
-            onPeekStart = onPeekMediaStart,
-            onPeekEnd = onPeekEnd,
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val viewportMinHeight = maxHeight
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState, enabled = !isDrawMode && !hasSelectedSticker),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = viewportMinHeight)
+                    .padding(bottom = 180.dp),
+            ) {
+                MediaAttachmentsSection(
+                    attachments = pageMedia,
+                    onPickPhoto = onPickNotePhoto,
+                    onPickVideo = onPickNoteVideo,
+                    onCapturePhoto = onCaptureNotePhoto,
+                    onCaptureVideo = onCaptureNoteVideo,
+                    onOpenAttachment = onOpenMedia,
+                    onUpdateCaption = onUpdateMediaCaption,
+                    onDeleteAttachment = onDeleteMedia,
+                    contentPadding = PaddingValues(start = metrics.contentStartPadding, end = 16.dp, top = 12.dp),
+                    onPeekStart = onPeekMediaStart,
+                    onPeekEnd = onPeekEnd,
+                )
 
-        NotebookNoteEditor(
-            pageKey = "extra_${extraPage.epochDay}_${extraPage.pageIndex}",
-            persistedText = extraPage.noteText,
-            isLoaded = true,
-            hintText = stringResource(id = R.string.daily_page_extra_hint),
-            activeFontFamily = activeFontFamily,
-            enabled = !isDrawMode,
-            linkPreviewsEnabled = linkPreviewsEnabled,
-            template = pageTemplate,
-            minPaperHeight = 520.dp,
-            onPersistText = onNoteTextChange,
-        )
+                NotebookNoteEditor(
+                    pageKey = "extra_${extraPage.epochDay}_${extraPage.pageIndex}",
+                    persistedText = extraPage.noteText,
+                    isLoaded = true,
+                    hintText = stringResource(id = R.string.daily_page_extra_hint),
+                    activeFontFamily = activeFontFamily,
+                    enabled = !isDrawMode,
+                    linkPreviewsEnabled = linkPreviewsEnabled,
+                    template = pageTemplate,
+                    minPaperHeight = 520.dp,
+                    onPersistText = onNoteTextChange,
+                )
+            }
+
+            AnimatedVisibility(
+                visible = pageStickers.isNotEmpty() && !isImeVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.matchParentSize(),
+            ) {
+                StickerCanvasLayer(
+                    stickers = pageStickers,
+                    isEditable = !isDrawMode && isCurrentSlot,
+                    onStickerTransformed = onStickerTransformed,
+                    onDeleteSticker = onDeleteSticker,
+                    externalSelectedStickerId = selectedStickerId,
+                    onSelectedStickerIdChange = onSelectedStickerIdChange,
+                    showControlBarInline = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
     }
 }

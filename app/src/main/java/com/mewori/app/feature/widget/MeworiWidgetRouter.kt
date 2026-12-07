@@ -55,10 +55,10 @@ object MeworiWidgetRouter {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
         val providers = listOf(
-            MeworiWidgetProvider::class.java,
-            MeworiPlannedWidgetProvider::class.java,
-            MeworiDiaryMoodWidgetProvider::class.java,
-            MeworiCycleWidgetProvider::class.java,
+            com.tempestian.mewori.widget.MeworiWidgetProvider::class.java,
+            com.tempestian.mewori.widget.MeworiPlannedWidgetProvider::class.java,
+            com.tempestian.mewori.widget.MeworiDiaryMoodWidgetProvider::class.java,
+            com.tempestian.mewori.widget.MeworiCycleWidgetProvider::class.java,
         )
         providers.forEach { clazz ->
             val ids = manager.getAppWidgetIds(ComponentName(appContext, clazz))
