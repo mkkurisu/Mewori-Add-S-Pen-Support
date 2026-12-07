@@ -76,6 +76,29 @@ class DrawingCanvasController internal constructor() {
         hoverPosition = null
         isStylusHovering = false
     }
+
+    internal fun drawCachedStrokeInto(
+        scope: DrawScope,
+        stroke: DrawingStroke,
+        refHeight: Float,
+    ) {
+        if (stroke.points.isEmpty()) return
+        val w = scope.size.width
+        val existing = pathCache[stroke.id]
+        val entry = if (
+            existing != null &&
+            existing.width == w &&
+            existing.refHeight == refHeight &&
+            existing.pointCount == stroke.points.size
+        ) {
+            existing
+        } else {
+            val built = buildStrokePath(stroke.points, w, refHeight)
+            pathCache[stroke.id] = built
+            built
+        }
+        scope.renderStrokePath(stroke, entry, w, refHeight)
+    }
 }
 
 @Composable
@@ -482,29 +505,6 @@ fun DrawingCanvasLayer(
             }
         }
     }
-}
-
-internal fun DrawingCanvasController.drawCachedStrokeInto(
-    scope: DrawScope,
-    stroke: DrawingStroke,
-    refHeight: Float,
-) {
-    if (stroke.points.isEmpty()) return
-    val w = scope.size.width
-    val existing = pathCache[stroke.id]
-    val entry = if (
-        existing != null &&
-        existing.width == w &&
-        existing.refHeight == refHeight &&
-        existing.pointCount == stroke.points.size
-    ) {
-        existing
-    } else {
-        val built = buildStrokePath(stroke.points, w, refHeight)
-        pathCache[stroke.id] = built
-        built
-    }
-    scope.renderStrokePath(stroke, entry, w, refHeight)
 }
 
 private fun DrawScope.drawCachedStroke(
